@@ -15,8 +15,8 @@ public final class ModuleCategories {
     static {
         put(Category.COMBAT,
                 AimAssist.class, AutoClicker.class, AutoWeapon.class, BackTrack.class, HitBox.class, HitSelect.class, KnockbackDelay.class, LagRange.class,
-                Piercing.class, Reach.class, SprintReset.class, TimerRange.class, Velocity.class, BlockHit.class,
-                KillAura.class, NoDelay.class, JumpReset.class, Wtap.class,
+                Piercing.class, Reach.class, SprintReset.class, TimerRange.class, TimerBurst.class, TimerBurstV2.class, Velocity.class, BlockHit.class,
+                KillAura.class, NoiseAura.class, NoDelay.class, JumpReset.class, Wtap.class,
                 MoreKB.class, KeepRange.class, Hitflick.class, InvulnTiming.class, InvulnBlink.class, FightBrain.class,
                 SpeedBlocker.class,
                 Humanization.class);
@@ -35,7 +35,7 @@ public final class ModuleCategories {
                 ViewClip.class, Trajectories.class, BlockOverlay.class,
                 BreakProgress.class, Indicators.class, Radar.class, TeamHealthDisplay.class, RenderFixes.class,
                 AntiDebuff.class, BedPlates.class, TNTTimer.class, DamageTags.class, ItemTags.class,
-                EntityCulling.class, Freecam.class, FallIndicator.class, Pointers.class);
+                EntityCulling.class, Freecam.class, FallIndicator.class, Pointers.class, AntiStrike.class);
         put(Category.WORLD,
                 Scaffold.class, AutoBlockIn.class, AutoBedDef.class, AutoHeadHitter.class, BedNuker.class,
                 ChestAura.class, ChestStealer.class, FastPlace.class, SpeedMine.class, Timer.class,

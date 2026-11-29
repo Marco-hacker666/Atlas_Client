@@ -211,9 +211,13 @@ public class ClickAssits extends Module {
     @Override
     public void onEnabled() {
         try {
-            this.bot = new Robot();
-        } catch (AWTException e) {
+            this.bot = atlas.util.Platform.isAndroid() ? null : new Robot();
+        } catch (Throwable e) {
+            this.bot = null;
+        }
+        if (this.bot == null) {
             this.setEnabled(false);
+            return;
         }
         this.ignoreNextLeft = false;
         this.ignoreNextRight = false;

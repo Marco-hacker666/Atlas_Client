@@ -90,11 +90,7 @@ public class ConfigCommand extends Command {
                 case "folder":
                 case "dir":
                 case "directory":
-                    try {
-                        Desktop.getDesktop().open(new File("./config/Atlas/"));
-                    } catch (Exception e) {
-                        ChatUtil.sendFormatted(String.format("%sFailed to open (&o%s&r)&r", Atlas.clientName, "./config/Atlas/"));
-                    }
+                    atlas.util.Platform.open(new File("./config/Atlas/"));
                     return;
                 default:
                     ChatUtil.sendFormatted(String.format("%sInvalid argument (&o%s&r)&r", Atlas.clientName, args.get(1)));

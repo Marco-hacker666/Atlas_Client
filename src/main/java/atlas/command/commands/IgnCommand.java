@@ -25,10 +25,9 @@ public class IgnCommand extends Command {
         if (session != null) {
             String username = session.getUsername();
             if (!StringUtils.isNullOrEmpty(username)) {
-                try {
-                    Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(username), null);
+                if (atlas.util.Platform.copy(username)) {
                     ChatUtil.sendFormatted(String.format("%sYour username has been copied to the clipboard (&o%s&r)&r", Atlas.clientName, username));
-                } catch (Exception e) {
+                } else {
                     ChatUtil.sendFormatted(String.format("%sFailed to copy&r", Atlas.clientName));
                 }
             }

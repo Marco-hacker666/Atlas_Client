@@ -28,7 +28,7 @@ public class FileProperty extends Property<String> {
                 this.file.createNewFile();
             }
 
-            Desktop.getDesktop().open(this.file);
+            atlas.util.Platform.open(this.file);
         } catch (Exception e) {
             e.printStackTrace();
         }

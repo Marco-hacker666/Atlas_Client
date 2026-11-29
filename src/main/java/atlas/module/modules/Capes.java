@@ -90,12 +90,10 @@ public class Capes extends Module {
             loadCapes();
         } else if (name.equals("Open folder") && btnOpenFolder.getValue()) {
             btnOpenFolder.setValue(false);
-            try {
-                Desktop.getDesktop().open(directory);
-            } catch (IOException ex) {
+            if (!directory.exists()) {
                 directory.mkdirs();
-                ChatUtil.display("&cError locating folder, recreated.");
             }
+            atlas.util.Platform.open(directory);
         }
     }
 

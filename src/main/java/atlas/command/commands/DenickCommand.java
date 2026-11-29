@@ -57,7 +57,7 @@ public class DenickCommand extends Command {
                             )
                     );
                     if (!uuid.isEmpty() && !uuid.equals("?")) {
-                        Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(uuid), null);
+                        atlas.util.Platform.copy(uuid);
                     }
                 } else {
                     ChatUtil.sendRaw(

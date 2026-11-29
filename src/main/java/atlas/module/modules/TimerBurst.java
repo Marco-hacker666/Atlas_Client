@@ -55,6 +55,7 @@ public class TimerBurst extends Module implements TimerHook.Listener {
     private long worldChangeAt = System.currentTimeMillis();
     private WorldClient lastWorld;
     private volatile boolean delayingIncoming;
+    private boolean burstHolds;
     private int pattern;
     private int patternTick = 2;
     private int additionalStopMs;
@@ -81,8 +82,13 @@ public class TimerBurst extends Module implements TimerHook.Listener {
 
     @EventTarget(whenDisabled = true)
     public void onLoadWorld(LoadWorldEvent event) {
-        this.held.clear();
         this.delayingIncoming = false;
+        // the old world's packets were let go ahead of the packet that ended it (onPacket); anything still held
+        // came after it and belongs to the new world, so it is let go in order on the next frame, not dropped.
+        // Only a closed connection drops them. (No release here: this can run inside the game loop's task run.)
+        if (event.isUnload()) {
+            this.held.clear();
+        }
     }
 
     @Override
@@ -123,8 +129,17 @@ public class TimerBurst extends Module implements TimerHook.Listener {
         if (event.getType() != EventType.RECEIVE || event.isCancelled() || mc.thePlayer == null) {
             return;
         }
+        if (PacketQueue.endsWorld(event.getPacket())) {
+            this.delayingIncoming = false;
+            this.held.release();
+            return;
+        }
         if (this.fixMode.getValue() != 0 && mc.thePlayer.ticksExisted > 10 && this.delayingIncoming) {
             if (!this.held.hold(event)) {
+                this.held.release();
+            } else if (!this.delayingIncoming || !this.isEnabled()) {
+                // the stop ended (or the module was turned off) while this packet was being taken in: the
+                // release that ran then found nothing, so let it go now, or it could stay held
                 this.held.release();
             }
         } else if (this.held.size() > 0) {
@@ -188,8 +203,14 @@ public class TimerBurst extends Module implements TimerHook.Listener {
         if (!this.isEnabled()) {
             return;
         }
-        this.delayingIncoming = false;
-        if (this.allowed()) {
+        this.burstHolds = false;
+        // The debt hold goes by the time since the last game tick. A burst chosen while in debt was stopped by
+        // the hold in the same frame, and choosing it restarted that time, so with the target still in reach no
+        // game tick could ever run again. As before, no burst gets through while in debt, but none is chosen
+        // either: once the hold has passed, game ticks run and pay the debt off, then bursts may come again.
+        boolean inDebt = this.balanceCheck.getValue() && this.balanceMs > 0L;
+        boolean debtHeld = inDebt && System.currentTimeMillis() - this.recoveryStart < this.balanceMs + this.additionalStopMs;
+        if (!inDebt && this.allowed()) {
             long now = System.currentTimeMillis();
             EntityLivingBase auraTarget = Auras.target();
             if (now - this.activationStart >= this.delay.getValue() && (auraTarget != null || !this.onlyAura.getValue())) {
@@ -214,16 +235,16 @@ public class TimerBurst extends Module implements TimerHook.Listener {
                 }
             }
         }
-        if (this.balanceCheck.getValue() && this.balanceMs > 0L) {
-            long wait = this.balanceMs + this.additionalStopMs;
-            if (System.currentTimeMillis() - this.recoveryStart < wait) {
-                // stop as the original does: drop the frame's time and its fraction too, so everything is drawn
-                // where the last tick left it instead of sliding forward and snapping back each tick
-                stop(timer);
-                this.delayingIncoming = true;
-            }
+        boolean delay = this.burstHolds;
+        if (debtHeld) {
+            // stop as the original does: drop the frame's time and its fraction too, so everything is drawn
+            // where the last tick left it instead of sliding forward and snapping back each tick
+            stop(timer);
+            delay = true;
         }
-        if (!this.delayingIncoming && this.held.size() > 0) {
+        // set once, at the end: the network thread never sees a passing "not holding" in the middle of a stop
+        this.delayingIncoming = delay;
+        if (!delay && this.held.size() > 0) {
             this.held.release();
         }
     }
@@ -288,7 +309,7 @@ public class TimerBurst extends Module implements TimerHook.Listener {
             int low = this.additionalStop.low();
             int high = this.additionalStop.high();
             this.additionalStopMs = low >= high ? low : low + (int) (Math.random() * (high - low + 1));
-            this.delayingIncoming = this.fixMode.getValue() == 2;
+            this.burstHolds = this.fixMode.getValue() == 2;
             this.recoveryStart = System.currentTimeMillis();
             this.activationStart = System.currentTimeMillis();
             this.patternTick = 0;

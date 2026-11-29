@@ -351,7 +351,7 @@ public class AntiStrike extends Module {
     }
 
     /** The client's own messages carry colour codes in their text ("\u00a77[\u00a7bAtlas\u00a77]\u00a7r ..."). */
-    static boolean isClientMessage(String text) {
+    public static boolean isClientMessage(String text) {
         String plain = net.minecraft.util.EnumChatFormatting.getTextWithoutFormattingCodes(text);
         return plain != null && plain.startsWith("[Atlas]");
     }

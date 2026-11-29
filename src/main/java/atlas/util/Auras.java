@@ -40,14 +40,25 @@ public final class Auras {
         return old != null && old.isEnabled() && old.blocksByItself();
     }
 
+    /**
+     * The reach of the aura whose target {@link #target()} gives, so a check on that target uses its own reach
+     * (NoiseAura's moves with its range mode). With no target: KillAura's if it is on, else NoiseAura's.
+     */
     public static float attackRange(float fallback) {
         KillAura old = old();
-        if (old != null && old.isEnabled()) {
+        boolean oldOn = old != null && old.isEnabled();
+        if (oldOn && old.getTarget() != null) {
             return old.attackReach();
         }
-        // NoiseAura's reach moves with its range mode; the timer and backtrack checks must use the same one
         Module module = Atlas.moduleManager == null ? null : Atlas.moduleManager.modules.get(atlas.module.modules.NoiseAura.class);
-        return module instanceof atlas.module.modules.NoiseAura && module.isEnabled()
-                ? ((atlas.module.modules.NoiseAura) module).attackReach() : fallback;
+        atlas.module.modules.NoiseAura noise = module instanceof atlas.module.modules.NoiseAura
+                ? (atlas.module.modules.NoiseAura) module : null;
+        if (noise != null && noise.getTarget() != null) {
+            return noise.attackReach();
+        }
+        if (oldOn) {
+            return old.attackReach();
+        }
+        return noise != null && noise.isEnabled() ? noise.attackReach() : fallback;
     }
 }

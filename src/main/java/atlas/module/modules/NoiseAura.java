@@ -197,7 +197,9 @@ public class NoiseAura extends Module {
             RotationHelper.handBack();
         }
         this.rotating = false;
-        this.unblock();
+        if (this.blocking) {
+            this.unblock();
+        }
         this.clicks.holding = false;
     }
 
@@ -368,6 +370,9 @@ public class NoiseAura extends Module {
                 out[1] = pitch;
             }
         }
+        // the engine works in [-180, 180] but the sent yaw is continuous (the camera's yaw is never wrapped):
+        // keep the turn the short way from the last sent yaw, or the packet would jump a whole 360
+        out[0] = yaw + MathHelper.wrapAngleTo180_float(out[0] - yaw);
         float[] fixed = RotationUtil.gcd(new float[]{out[0], out[1]}, new float[]{yaw, pitch});
         return new float[]{fixed[0], MathHelper.clamp_float(fixed[1], -90.0F, 90.0F)};
     }
@@ -426,6 +431,19 @@ public class NoiseAura extends Module {
             return;
         }
         this.rotation = this.noRotation.getValue() ? null : this.computeRotation(this.target);
+        if (this.rotation != null) {
+            // through RotationHelper: its move fix keeps walking on the camera's direction (the silent move
+            // fix), and a module with a higher priority keeps the look it asked for
+            this.rotation = RotationHelper.request(this, this.rotation[0], this.rotation[1], 1,
+                    this.moveFix.getValue() ? RotationHelper.MOVE_FIX : RotationHelper.MOVE_CAMERA, false,
+                    RotationHelper.NO_LIMIT, 360.0F);
+            if (this.rotation == null) {
+                // another module owns the look this tick: hitting along our own look would not match it
+                this.hit = null;
+                return;
+            }
+            this.rotating = true;
+        }
         this.updateRange();
         this.combat();
         if (this.blockMode.getValue() == BLOCK_PRE) {
@@ -452,7 +470,7 @@ public class NoiseAura extends Module {
     private void selectTarget() {
         this.previousTarget = this.target;
         this.target = null;
-        if (!this.holdsWeapon()) {
+        if (!this.holdsWeapon() || this.scaffolding()) {
             return;
         }
         float yaw = RotationHelper.serverYaw();
@@ -478,6 +496,13 @@ public class NoiseAura extends Module {
         }
         this.lastValidTarget = chosen;
         this.target = chosen;
+    }
+
+    /** Scaffold turns the look to its blocks, so the aura stands down while it runs (as the original does). */
+    private boolean scaffolding() {
+        Module scaffold = atlas.Atlas.moduleManager == null ? null
+                : atlas.Atlas.moduleManager.getModule(Scaffold.class);
+        return scaffold != null && scaffold.isEnabled();
     }
 
     private void updateRange() {
@@ -817,13 +842,5 @@ public class NoiseAura extends Module {
             }
             return;
         }
-        if (event.getType() != EventType.PRE || this.rotation == null || this.target == null) {
-            return;
-        }
-        event.setRotation(this.rotation[0], this.rotation[1], 1);
-        if (this.moveFix.getValue()) {
-            event.setPervRotation(this.rotation[0], 1);
-        }
-        this.rotating = true;
     }
 }

@@ -42,6 +42,12 @@ public final class Auras {
 
     public static float attackRange(float fallback) {
         KillAura old = old();
-        return old != null && old.isEnabled() ? old.attackReach() : fallback;
+        if (old != null && old.isEnabled()) {
+            return old.attackReach();
+        }
+        // NoiseAura's reach moves with its range mode; the timer and backtrack checks must use the same one
+        Module module = Atlas.moduleManager == null ? null : Atlas.moduleManager.modules.get(atlas.module.modules.NoiseAura.class);
+        return module instanceof atlas.module.modules.NoiseAura && module.isEnabled()
+                ? ((atlas.module.modules.NoiseAura) module).attackReach() : fallback;
     }
 }

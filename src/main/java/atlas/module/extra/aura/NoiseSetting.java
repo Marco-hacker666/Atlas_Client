@@ -21,6 +21,8 @@ public final class NoiseSetting implements PropertyGroup {
     private final boolean normalized;
     private final float stepMs;
     private float phaseOffset = (float) ThreadLocalRandom.current().nextDouble();
+    /** Phase offsets of further equal layers averaged in with the first (none for a single wave). */
+    private float[] moreOffsets = new float[0];
     private float phase;
 
     private NoiseSetting(FloatRange interval, FloatProperty strength, ModeProperty wave, FloatProperty rate,
@@ -43,6 +45,21 @@ public final class NoiseSetting implements PropertyGroup {
     public static NoiseSetting quietInterval(String key, float low, float high, float lowest, float highest,
                                              BooleanSupplier visible) {
         return new NoiseSetting(new FloatRange(key, low, high, lowest, highest, visible), null, null, null, false, 50.0F);
+    }
+
+    /**
+     * A variance made of {@code layers} equal waves (same rate, each with its own random phase) averaged, as a
+     * noise setting with that many layers of the same weight: the sum keeps the rate but its swing is a random
+     * fraction of one wave's.
+     */
+    public static NoiseSetting layeredVariance(String key, float value, float lowest, float highest, float stepMs,
+                                               int layers, BooleanSupplier visible) {
+        NoiseSetting out = variance(key, value, lowest, highest, stepMs, visible);
+        out.moreOffsets = new float[Math.max(0, layers - 1)];
+        for (int i = 0; i < out.moreOffsets.length; i++) {
+            out.moreOffsets[i] = (float) ThreadLocalRandom.current().nextDouble();
+        }
+        return out;
     }
 
     public static NoiseSetting variance(String key, float value, float lowest, float highest, float stepMs,
@@ -94,7 +111,14 @@ public final class NoiseSetting implements PropertyGroup {
     }
 
     public double wave(float offset) {
-        float at = this.phaseOffset + offset;
+        double sum = this.layer(this.phaseOffset + offset);
+        for (float more : this.moreOffsets) {
+            sum += this.layer(more + offset);
+        }
+        return sum / (1 + this.moreOffsets.length);
+    }
+
+    private double layer(float at) {
         return this.noiseWave() ? Simplex.noise(this.phase, at) : Math.sin(this.phase * 2.0 * Math.PI + at);
     }
 

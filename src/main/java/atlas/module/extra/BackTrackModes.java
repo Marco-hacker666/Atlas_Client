@@ -526,9 +526,16 @@ public final class BackTrackModes implements PropertyGroup {
             if (this.outgoing.size() < MAX_HELD && atlas.management.PacketHub.take(event, "BacktrackOut")) {
                 this.outgoing.add(packet);
             }
-        } else if (!this.outgoing.isEmpty() && this.isDelayableOutgoing()) {
-            event.setCancelled(true);
-            this.flushOutgoingThen(packet);
+        } else {
+            // A drain on another thread (releaseAll from the network thread) may have taken the last held
+            // packet and still be sending it: wait for it under the same lock, then decide on a fresh look at
+            // the queue, so this packet never overtakes one that was held before it.
+            synchronized (this.outgoingLock) {
+                if (!this.outgoing.isEmpty() && this.isDelayableOutgoing()) {
+                    event.setCancelled(true);
+                    this.flushOutgoingThen(packet);
+                }
+            }
         }
     }
 

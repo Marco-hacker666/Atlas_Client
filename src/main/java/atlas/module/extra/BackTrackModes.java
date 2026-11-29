@@ -410,7 +410,7 @@ public final class BackTrackModes implements PropertyGroup {
             } else {
                 at = new double[]{realPos.xCoord, realPos.yCoord, realPos.zCoord};
             }
-            Vec3 eyes = player.getPositionEyes(1.0F);
+            Vec3 eyes = this.eyes(player);
             double heldDistance = eyes.distanceTo(nearest(eyes, boxAt(t, server)));
             double realDistance = eyes.distanceTo(nearest(eyes, boxAt(t, new Vec3(at[0], at[1], at[2]))));
             if (this.passesClickCheck() && this.checkHurtTime(player)
@@ -448,7 +448,7 @@ public final class BackTrackModes implements PropertyGroup {
         if (t == null || player.ticksExisted < 10) {
             return;
         }
-        Vec3 eyes = player.getPositionEyes(1.0F);
+        Vec3 eyes = this.eyes(player);
         double held = eyes.distanceTo(nearest(eyes, boxAt(t, serverPosition(t))));
         double realDistance = eyes.distanceTo(nearest(eyes, boxAt(t, this.realOf(t))));
         if (this.exceedsThreshold(realDistance, held)
@@ -528,8 +528,7 @@ public final class BackTrackModes implements PropertyGroup {
             }
         } else if (!this.outgoing.isEmpty() && this.isDelayableOutgoing()) {
             event.setCancelled(true);
-            this.flushOutgoing();
-            PacketUtil.sendPacketNoEvent(packet);
+            this.flushOutgoingThen(packet);
         }
     }
 
@@ -567,6 +566,7 @@ public final class BackTrackModes implements PropertyGroup {
         if (player == null || mc.theWorld == null) {
             return;
         }
+        this.snapshot(player);
         this.earlyTick(player);
         EntityLivingBase found = this.findTarget();
         if (found != this.target) {
@@ -625,7 +625,7 @@ public final class BackTrackModes implements PropertyGroup {
             this.classicActive = false;
             return;
         }
-        Vec3 eyes = player.getPositionEyes(1.0F);
+        Vec3 eyes = this.eyes(player);
         double shown = eyes.distanceTo(nearest(eyes, boxAt(t, new Vec3(t.posX, t.posY, t.posZ))));
         double realDistance = eyes.distanceTo(nearest(eyes, boxAt(t, this.realOf(t))));
         double px = player.prevPosX + (player.posX - player.prevPosX) / 3.0;
@@ -655,7 +655,7 @@ public final class BackTrackModes implements PropertyGroup {
         this.gommeTicks++;
         boolean keep = false;
         if (t != null) {
-            Vec3 eyes = player.getPositionEyes(1.0F);
+            Vec3 eyes = this.eyes(player);
             double shown = eyes.distanceTo(nearest(eyes, boxAt(t, new Vec3(t.posX, t.posY, t.posZ))));
             double realDistance = eyes.distanceTo(nearest(eyes, boxAt(t, this.realOf(t))));
             boolean start = this.checkAbortAndStartDistance(player, this.gommeDelaying, t);
@@ -701,7 +701,7 @@ public final class BackTrackModes implements PropertyGroup {
         EntityLivingBase t = this.target;
         EntityPlayerSP player = mc.thePlayer;
         if (t != null && player != null && mc.theWorld != null) {
-            Vec3 eyes = player.getPositionEyes(1.0F);
+            Vec3 eyes = this.eyes(player);
             double held = eyes.distanceTo(nearest(eyes, boxAt(t, serverPosition(t))));
             double realDistance = eyes.distanceTo(nearest(eyes, boxAt(t, this.realOf(t))));
             boolean start = this.checkAbortAndStartDistance(player, this.lagTrackActive, t);
@@ -724,9 +724,9 @@ public final class BackTrackModes implements PropertyGroup {
     }
 
     private boolean checkAbortAndStartDistance(EntityPlayerSP player, boolean holding, EntityLivingBase t) {
-        Vec3 eyes = player.getPositionEyes(1.0F);
+        Vec3 eyes = this.eyes(player);
         int abort = this.abortCriterion.getValue();
-        boolean range = eyes.distanceTo(nearest(eyes, t.getEntityBoundingBox())) > this.stopOnAttackRange.getValue()
+        boolean range = eyes.distanceTo(nearest(eyes, this.targetBox(t))) > this.stopOnAttackRange.getValue()
                 || t.hurtTime > this.stopOnAttackMaxHurtTime.getValue();
         if (holding) {
             if (abort == 0) {
@@ -744,7 +744,7 @@ public final class BackTrackModes implements PropertyGroup {
 
     private boolean withinMaxHitRange(EntityPlayerSP player, EntityLivingBase t) {
         Vec3 realPos = this.realOf(t);
-        return new Vec3(player.posX, player.posY, player.posZ).distanceTo(realPos) < this.drawnHitRange;
+        return this.feet(player).distanceTo(realPos) < this.drawnHitRange;
     }
 
     public boolean withinServerHitRange(EntityLivingBase t, float reach) {
@@ -766,7 +766,7 @@ public final class BackTrackModes implements PropertyGroup {
     }
 
     private boolean passesClickCheck() {
-        return !this.clickCheck.getValue() || KeyBindUtil.isKeyDown(mc.gameSettings.keyBindAttack.getKeyCode());
+        return !this.clickCheck.getValue() || this.snapAttack;
     }
 
     private boolean checkHurtTime(EntityPlayerSP player) {
@@ -917,7 +917,7 @@ public final class BackTrackModes implements PropertyGroup {
         if (this.incoming.isEmpty() || t == null || player == null) {
             return;
         }
-        Vec3 eyes = player.getPositionEyes(1.0F);
+        Vec3 eyes = this.eyes(player);
         List<Held> before = new ArrayList<Held>();
         Iterator<Held> it = this.incoming.iterator();
         while (it.hasNext()) {
@@ -939,15 +939,56 @@ public final class BackTrackModes implements PropertyGroup {
         }
     }
 
+    private final Object outgoingLock = new Object();
+
     private void flushOutgoing() {
-        if (mc.getNetHandler() == null) {
-            this.outgoing.clear();
-            return;
+        this.flushOutgoingThen(null);
+    }
+
+    private void flushOutgoingThen(Packet<?> last) {
+        synchronized (this.outgoingLock) {
+            if (mc.getNetHandler() == null) {
+                this.outgoing.clear();
+                return;
+            }
+            Packet<?> packet;
+            while ((packet = this.outgoing.poll()) != null) {
+                PacketUtil.sendPacketNoEvent(packet);
+            }
+            if (last != null) {
+                PacketUtil.sendPacketNoEvent(last);
+            }
         }
-        Packet<?> packet;
-        while ((packet = this.outgoing.poll()) != null) {
-            PacketUtil.sendPacketNoEvent(packet);
-        }
+    }
+
+    private volatile Vec3 snapEyes;
+    private volatile Vec3 snapFeet;
+    private volatile boolean snapAttack;
+    private volatile AxisAlignedBB snapTargetBox;
+    private volatile EntityLivingBase snapTarget;
+
+    private void snapshot(EntityPlayerSP player) {
+        this.snapEyes = player.getPositionEyes(1.0F);
+        this.snapFeet = new Vec3(player.posX, player.posY, player.posZ);
+        this.snapAttack = KeyBindUtil.isKeyDown(mc.gameSettings.keyBindAttack.getKeyCode());
+        EntityLivingBase t = this.target;
+        this.snapTarget = t;
+        this.snapTargetBox = t == null ? null : t.getEntityBoundingBox();
+    }
+
+    private Vec3 eyes(EntityPlayerSP player) {
+        Vec3 v = this.snapEyes;
+        return v != null ? v : player.getPositionEyes(1.0F);
+    }
+
+    private Vec3 feet(EntityPlayerSP player) {
+        Vec3 v = this.snapFeet;
+        return v != null ? v : new Vec3(player.posX, player.posY, player.posZ);
+    }
+
+    private AxisAlignedBB targetBox(EntityLivingBase t) {
+        AxisAlignedBB box = this.snapTargetBox;
+        return box != null && this.snapTarget == t ? box : t.getEntityBoundingBox();
     }
 
     @SuppressWarnings("unchecked")

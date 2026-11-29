@@ -99,6 +99,19 @@ public class TimerBurstV2 extends Module implements TimerHook.Listener {
         this.incoming.clear();
         this.outgoing.clear();
         this.tracked = null;
+        this.real = null;
+        this.prevReal = null;
+        this.sent = null;
+        this.prevSent = null;
+        this.stage = 0;
+        this.canTimer = false;
+        this.preStopDone = false;
+        this.plannedTicks = 0;
+        this.initialPlanned = 0;
+        this.elapsedStageTicks = 0;
+        this.delayingIncoming = false;
+        this.extremeActive = false;
+        this.cooldownStart = System.currentTimeMillis();
     }
 
     @Override
@@ -195,6 +208,8 @@ public class TimerBurstV2 extends Module implements TimerHook.Listener {
         if (!this.isEnabled() || mc.thePlayer == null || mc.theWorld == null) {
             return;
         }
+
+        int vanillaTicks = timer.elapsedTicks;
         EntityLivingBase target = this.tracked;
         int ticks = this.timerTicks.getValue();
         this.preStopDone = this.lagTicks.getValue() <= 0 && !this.dynamicLagTicks.getValue() || this.preStopDone;
@@ -255,7 +270,12 @@ public class TimerBurstV2 extends Module implements TimerHook.Listener {
         if (run) {
             this.runStage(timer);
         }
-        this.elapsedStageTicks += timer.elapsedTicks;
+        this.elapsedStageTicks += vanillaTicks;
+        if (this.stage != 0 && this.elapsedStageTicks > 40) {
+            this.reset();
+            this.preStopDone = false;
+            this.delayingIncoming = false;
+        }
         if (!this.delayingIncoming && this.incoming.size() > 0) {
             this.incoming.release();
         }

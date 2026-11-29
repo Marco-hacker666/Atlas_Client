@@ -592,7 +592,7 @@ public class NoiseAura extends Module {
         int mode = this.blockMode.getValue();
         boolean sword = mc.thePlayer.getHeldItem() != null && mc.thePlayer.getHeldItem().getItem() instanceof ItemSword;
         if (mode == BLOCK_NONE || !sword || !this.canBlock()) {
-            if (this.blocking && mode != BLOCK_NONE) {
+            if (this.blocking) {
                 this.unblock();
             }
             if (!mc.thePlayer.isUsingItem()) {

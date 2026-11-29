@@ -24,11 +24,16 @@ public class MixinRefmapTest {
         }
     }
 
-    private static void mapped(JsonObject all, String mixin, String... names) {
+    private static void mapped(JsonObject all, StringBuilder missing, String mixin, String... names) {
         JsonObject entries = all.getAsJsonObject("atlas/mixin/" + mixin);
-        assertNotNull(mixin + " has no refmap entries", entries);
+        if (entries == null) {
+            missing.append(mixin).append(" has no refmap entries\n");
+            return;
+        }
         for (String name : names) {
-            assertTrue(mixin + " has no entry for " + name + ": " + keys(entries), entries.has(name));
+            if (!entries.has(name)) {
+                missing.append(mixin).append(" has no entry for ").append(name).append(": ").append(keys(entries)).append('\n');
+            }
         }
     }
 
@@ -43,16 +48,19 @@ public class MixinRefmapTest {
     @Test
     public void everyQuietHookIsMapped() throws Exception {
         JsonObject all = mappings();
-        mapped(all, "MixinAntiStrikeBook", "drawScreen", "bookImageWidth", "bookImageHeight");
-        mapped(all, "MixinAntiStrikeFont", "renderString", "getStringWidth");
-        mapped(all, "MixinAntiStrikeGuiChest", "drawGuiContainerForegroundLayer");
-        mapped(all, "MixinAntiStrikeGuiScreen", "renderToolTip");
-        mapped(all, "MixinAntiStrikeLivingName", "renderName(Lnet/minecraft/entity/EntityLivingBase;DDD)V");
-        mapped(all, "MixinAntiStrikeMap", "render");
-        mapped(all, "MixinAntiStrikeRender", "renderLivingLabel");
-        mapped(all, "MixinAntiStrikeTabList", "renderPlayerlist");
-        mapped(all, "MixinTimerHook", "updateTimer");
-        mapped(all, "MixinGuiNewChat", "drawChat", "getChatComponent",
+        StringBuilder missing = new StringBuilder();
+        // (@Shadow fields are renamed in the class itself at reobf, so they have no refmap entry)
+        mapped(all, missing, "MixinAntiStrikeBook", "drawScreen");
+        mapped(all, missing, "MixinAntiStrikeFont", "renderString", "getStringWidth");
+        mapped(all, missing, "MixinAntiStrikeGuiChest", "drawGuiContainerForegroundLayer");
+        mapped(all, missing, "MixinAntiStrikeGuiScreen", "renderToolTip");
+        mapped(all, missing, "MixinAntiStrikeLivingName", "renderName(Lnet/minecraft/entity/EntityLivingBase;DDD)V");
+        mapped(all, missing, "MixinAntiStrikeMap", "render");
+        mapped(all, missing, "MixinAntiStrikeRender", "renderLivingLabel");
+        mapped(all, missing, "MixinAntiStrikeTabList", "renderPlayerlist");
+        mapped(all, missing, "MixinTimerHook", "updateTimer");
+        mapped(all, missing, "MixinGuiNewChat", "drawChat", "getChatComponent",
                 "Lnet/minecraft/client/gui/GuiNewChat;scrollPos:I");
+        assertTrue(missing.toString(), missing.length() == 0);
     }
 }

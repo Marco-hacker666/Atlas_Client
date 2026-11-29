@@ -61,6 +61,8 @@ public class AntiStrike extends Module {
     private volatile String lineServerIp = "";
     private volatile String titleServerName = "";
     private volatile String lineServerName = "";
+    /** Sidebar lines and title holding a domain, as drawn (written on the client tick, read when drawing). */
+    private volatile java.util.Set<String> shownLines = java.util.Collections.emptySet();
 
     private final PatternCache serverIpCache = new PatternCache();
     private final PatternCache titleIpCache = new PatternCache();
@@ -164,11 +166,13 @@ public class AntiStrike extends Module {
             return;
         }
         Scoreboard scoreboard = mc.theWorld.getScoreboard();
-        ScoreObjective objective = scoreboard == null ? null : scoreboard.getObjectiveInDisplaySlot(1);
+        ScoreObjective objective = scoreboard == null ? null : sidebar(scoreboard);
         if (objective == null) {
+            this.shownLines = java.util.Collections.emptySet();
             return;
         }
         this.updateLineServer("");
+        java.util.Set<String> lines = new java.util.HashSet<String>();
         Collection<Score> scores = scoreboard.getSortedScores(objective);
         List<Score> shown = new ArrayList<Score>();
         for (Score score : scores) {
@@ -184,14 +188,57 @@ public class AntiStrike extends Module {
                     score.getPlayerName());
             if (DOMAIN_PATTERN.matcher(line).find()) {
                 this.updateLineServer(line);
+                lines.add(line);
             }
         }
         String title = objective.getDisplayName();
         if (title != null && DOMAIN_PATTERN.matcher(title).find()) {
             this.updateTitleServer(title);
+            lines.add(title);
         } else {
             this.updateTitleServer("");
         }
+        this.shownLines = lines;
+    }
+
+    /** The objective the sidebar shows: the player's team colour slot first, as the game draws it. */
+    private static ScoreObjective sidebar(Scoreboard scoreboard) {
+        if (mc.thePlayer != null) {
+            ScorePlayerTeam team = scoreboard.getPlayersTeam(mc.thePlayer.getName());
+            if (team != null) {
+                int slot = team.getChatFormat().getColorIndex();
+                if (slot >= 0) {
+                    ScoreObjective objective = scoreboard.getObjectiveInDisplaySlot(3 + slot);
+                    if (objective != null) {
+                        return objective;
+                    }
+                }
+            }
+        }
+        return scoreboard.getObjectiveInDisplaySlot(1);
+    }
+
+    /**
+     * A sidebar line or title that holds a domain is drawn as its leading formatting codes plus the address
+     * replacement, the whole line at once, so colour codes inside the domain do not let it through.
+     */
+    private String sidebarLine(String text) {
+        if (!this.shownLines.contains(text)) {
+            return null;
+        }
+        return leadingCodes(text.split("\\.")[0]) + this.addressReplacement.getValue();
+    }
+
+    /** Every formatting code in the text, in order (what the line's first part was drawn with). */
+    static String leadingCodes(String text) {
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i + 1 < text.length(); i++) {
+            if (text.charAt(i) == '\u00a7') {
+                out.append(text, i, i + 2);
+                i++;
+            }
+        }
+        return out.toString();
     }
 
     private void updateTitleServer(String text) {
@@ -267,6 +314,10 @@ public class AntiStrike extends Module {
 
     private String apply(String text, boolean drawing) {
         if (this.replaceServerName.getValue()) {
+            String line = this.sidebarLine(text);
+            if (line != null) {
+                text = line;
+            }
             boolean loose = this.advancedFilter.getValue();
             String address = this.addressReplacement.getValue();
             String name = this.nameReplacement.getValue();
@@ -297,11 +348,17 @@ public class AntiStrike extends Module {
         return text;
     }
 
+    /** The client's own messages carry colour codes in their text ("\u00a77[\u00a7bAtlas\u00a77]\u00a7r ..."). */
+    static boolean isClientMessage(String text) {
+        String plain = net.minecraft.util.EnumChatFormatting.getTextWithoutFormattingCodes(text);
+        return plain != null && plain.startsWith("[Atlas]");
+    }
+
     public static List<ChatLine> clientLines(List<ChatLine> lines) {
         List<ChatLine> kept = new ArrayList<ChatLine>();
         for (ChatLine line : lines) {
             if (line != null && line.getChatComponent() != null
-                    && line.getChatComponent().getUnformattedText().startsWith("[Atlas]")) {
+                    && isClientMessage(line.getChatComponent().getUnformattedText())) {
                 kept.add(line);
             }
         }

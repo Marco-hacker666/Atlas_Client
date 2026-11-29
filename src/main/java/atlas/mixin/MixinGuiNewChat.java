@@ -3,6 +3,7 @@ package atlas.mixin;
 import atlas.module.modules.RenderFixes;
 import net.minecraft.client.gui.ChatLine;
 import net.minecraft.client.gui.GuiNewChat;
+import net.minecraft.util.IChatComponent;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.spongepowered.asm.mixin.Final;
@@ -11,7 +12,9 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
 
@@ -28,16 +31,47 @@ public abstract class MixinGuiNewChat {
     @Shadow
     private boolean isScrolled;
 
+    /** AntiStrike hides chat and the modern chat is off: the lines vanilla drawChat draws instead, unscrolled. */
+    private List<ChatLine> atlas$shownLines;
+
     @Inject(method = {"drawChat"}, at = @At("HEAD"), cancellable = true)
     private void atlas$renderModernChat(int updateCounter, CallbackInfo callbackInfo) {
+        this.atlas$shownLines = null;
         if (atlas.module.modules.AntiStrike.hidesChat()) {
-            RenderFixes.renderChat((GuiNewChat) (Object) this, updateCounter,
-                    atlas.module.modules.AntiStrike.clientLines(this.drawnChatLines), 0, false);
-            callbackInfo.cancel();
+            List<ChatLine> kept = atlas.module.modules.AntiStrike.clientLines(this.drawnChatLines);
+            if (RenderFixes.renderChat((GuiNewChat) (Object) this, updateCounter, kept, 0, false)) {
+                callbackInfo.cancel();
+            } else {
+                // the modern chat did not draw: let vanilla draw only the client's lines
+                this.atlas$shownLines = kept;
+            }
             return;
         }
         if (RenderFixes.renderChat((GuiNewChat) (Object) this, updateCounter, this.drawnChatLines, this.scrollPos, this.isScrolled)) {
             callbackInfo.cancel();
+        }
+    }
+
+    @Redirect(method = "drawChat", at = @At(value = "INVOKE", target = "Ljava/util/List;size()I"))
+    private int atlas$shownSize(List<?> list) {
+        return this.atlas$shownLines != null && list == this.drawnChatLines ? this.atlas$shownLines.size() : list.size();
+    }
+
+    @Redirect(method = "drawChat", at = @At(value = "INVOKE", target = "Ljava/util/List;get(I)Ljava/lang/Object;"))
+    private Object atlas$shownGet(List<?> list, int index) {
+        return this.atlas$shownLines != null && list == this.drawnChatLines ? this.atlas$shownLines.get(index) : list.get(index);
+    }
+
+    @Redirect(method = "drawChat", at = @At(value = "FIELD", target = "Lnet/minecraft/client/gui/GuiNewChat;scrollPos:I"))
+    private int atlas$shownScroll(GuiNewChat chat) {
+        return this.atlas$shownLines != null ? 0 : this.scrollPos;
+    }
+
+    /** Hidden chat lines must not answer hover or click either (their hover text would show). */
+    @Inject(method = "getChatComponent", at = @At("HEAD"), cancellable = true)
+    private void atlas$hiddenComponent(int mouseX, int mouseY, CallbackInfoReturnable<IChatComponent> cir) {
+        if (atlas.module.modules.AntiStrike.hidesChat()) {
+            cir.setReturnValue(null);
         }
     }
 

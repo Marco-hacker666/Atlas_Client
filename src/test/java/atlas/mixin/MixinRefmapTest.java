@@ -59,8 +59,18 @@ public class MixinRefmapTest {
         mapped(all, missing, "MixinAntiStrikeRender", "renderLivingLabel");
         mapped(all, missing, "MixinAntiStrikeTabList", "renderPlayerlist");
         mapped(all, missing, "MixinTimerHook", "updateTimer");
-        mapped(all, missing, "MixinGuiNewChat", "drawChat", "getChatComponent",
+        mapped(all, missing, "MixinGuiNewChat", "drawChat", "getChatComponent", "setChatLine",
                 "Lnet/minecraft/client/gui/GuiNewChat;scrollPos:I");
+        assertTrue(missing.toString(), missing.length() == 0);
+    }
+
+    /** Accessors the packet holders need: an unmapped one would fail when the game starts, not here. */
+    @Test
+    public void thePacketHolderAccessorsAreMapped() throws Exception {
+        JsonObject all = mappings();
+        StringBuilder missing = new StringBuilder();
+        mapped(all, missing, "IAccessorMinecraft", "scheduledTasks");
+        mapped(all, missing, "IAccessorS14PacketEntity", "entityId");
         assertTrue(missing.toString(), missing.length() == 0);
     }
 }

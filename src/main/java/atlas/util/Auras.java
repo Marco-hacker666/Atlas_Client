@@ -21,7 +21,13 @@ public final class Auras {
 
     public static EntityLivingBase target() {
         KillAura old = old();
-        return old != null && old.isEnabled() ? old.getTarget() : null;
+        EntityLivingBase t = old != null && old.isEnabled() ? old.getTarget() : null;
+        return t != null ? t : noiseTarget();
+    }
+
+    private static EntityLivingBase noiseTarget() {
+        Module module = Atlas.moduleManager == null ? null : Atlas.moduleManager.modules.get(atlas.module.modules.NoiseAura.class);
+        return module instanceof atlas.module.modules.NoiseAura ? ((atlas.module.modules.NoiseAura) module).getTarget() : null;
     }
 
     public static EntityLivingBase attackingTarget() {

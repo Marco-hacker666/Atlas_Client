@@ -71,7 +71,12 @@ public final class PlayerSim {
             if (dz != mz) {
                 mz = 0.0;
             }
-            my = ground ? 0.0 : (my - 0.08) * 0.98;
+            // as the game: a vertical collision stops the fall, then gravity applies every tick, so a player on
+            // the ground keeps pressing into it (-0.0784) and the next tick still finds the floor
+            if (dy != my) {
+                my = 0.0;
+            }
+            my = (my - 0.08) * 0.98;
             mx *= slip;
             mz *= slip;
             out.add(new Vec3(x, y, z));

@@ -217,13 +217,21 @@ public class TimerBurst extends Module implements TimerHook.Listener {
         if (this.balanceCheck.getValue() && this.balanceMs > 0L) {
             long wait = this.balanceMs + this.additionalStopMs;
             if (System.currentTimeMillis() - this.recoveryStart < wait) {
-                timer.elapsedTicks = 0;
+                // stop as the original does: drop the frame's time and its fraction too, so everything is drawn
+                // where the last tick left it instead of sliding forward and snapping back each tick
+                stop(timer);
                 this.delayingIncoming = true;
             }
         }
         if (!this.delayingIncoming && this.held.size() > 0) {
             this.held.release();
         }
+    }
+
+    private static void stop(Timer timer) {
+        timer.elapsedTicks = 0;
+        timer.elapsedPartialTicks = 0.0F;
+        timer.renderPartialTicks = 0.0F;
     }
 
     private void tryBurst(Timer timer, EntityOtherPlayerMP target, int ticks, int frameTicks) {
@@ -274,6 +282,9 @@ public class TimerBurst extends Module implements TimerHook.Listener {
         if (best >= 0) {
             this.pattern = best;
             timer.elapsedTicks = ticks;
+            // the original sets the frame's time to exactly these ticks: no fraction carries over
+            timer.elapsedPartialTicks = 0.0F;
+            timer.renderPartialTicks = 0.0F;
             int low = this.additionalStop.low();
             int high = this.additionalStop.high();
             this.additionalStopMs = low >= high ? low : low + (int) (Math.random() * (high - low + 1));

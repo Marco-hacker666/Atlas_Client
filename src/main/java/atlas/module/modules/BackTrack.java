@@ -227,7 +227,7 @@ public class BackTrack extends Module {
         espCurrent = null;
         espAlpha = 0.0F;
         espAlphaPrevious = 0.0F;
-        modes.onLoadWorld();
+        modes.onLoadWorld(event.isUnload());
     }
 
     private int baseDelay() {

@@ -252,6 +252,7 @@ public final class BackTrackModes implements PropertyGroup {
         this.pingModeActive = true;
         this.target = null;
         this.real = null;
+        this.snap = null;
     }
 
     public void onDisabled() {
@@ -259,15 +260,27 @@ public final class BackTrackModes implements PropertyGroup {
         this.flushOutgoing();
         this.target = null;
         this.real = null;
+        this.snap = null;
     }
 
-    public void onLoadWorld() {
-        synchronized (this.lock) {
+    /**
+     * No lock on the incoming side here: a world load runs inside the game loop's own run of the client-thread
+     * tasks, and a release on the network thread holds that lock while it hands packets to those tasks.
+     * The old world's packets were let go ahead of the packet that ended it (onIncoming); anything still held came
+     * after it and belongs to the new world, so it goes out in order with the next packet. Only a closed
+     * connection drops it.
+     */
+    public void onLoadWorld(boolean unload) {
+        if (unload) {
             this.incoming.clear();
+        }
+        synchronized (this.outgoingLock) {
             this.outgoing.clear();
         }
         this.target = null;
         this.real = null;
+        this.previousReal = null;
+        this.snap = null;
         this.delayingIncoming = false;
     }
 
@@ -277,6 +290,7 @@ public final class BackTrackModes implements PropertyGroup {
         this.delayingIncoming = false;
         this.real = null;
         this.previousReal = null;
+        this.snap = null;
     }
 
     public void onPacket(PacketEvent event) {
@@ -310,7 +324,25 @@ public final class BackTrackModes implements PropertyGroup {
                 this.receivedVelocity = true;
                 this.waitingForHurtTime = true;
             }
-            EntityLivingBase t = this.target;
+            if (PacketQueue.endsWorld(packet)) {
+                // the old world's packets go first, then this one; the old target is gone with its world
+                this.flushIncoming();
+                this.delayingIncoming = false;
+                this.target = null;
+                this.real = null;
+                this.previousReal = null;
+                this.snap = null;
+                return;
+            }
+            Snap s = this.snap;
+            if (s == null || s.world != mc.theWorld) {
+                // no client-thread picture of this world yet (just turned on, or the world changed): hold
+                // nothing, and let go what is held first so the order stays
+                this.flushIncoming();
+                this.delayingIncoming = false;
+                return;
+            }
+            EntityLivingBase t = s.target;
             Vec3 moved = t == null ? null : this.advance(t, packet);
             if (moved != null) {
                 this.previousReal = this.real != null ? this.real : serverPosition(t);
@@ -523,8 +555,17 @@ public final class BackTrackModes implements PropertyGroup {
                 break;
         }
         if (delayed) {
-            if (this.outgoing.size() < MAX_HELD && atlas.management.PacketHub.take(event, "BacktrackOut")) {
-                this.outgoing.add(packet);
+            if (this.outgoing.size() < MAX_HELD) {
+                // (take refuses only a packet that must pass held ones: the PingFix keep-alive)
+                if (atlas.management.PacketHub.take(event, "BacktrackOut")) {
+                    this.outgoing.add(packet);
+                }
+            } else {
+                // full: this packet must not overtake the held ones, so all of them go first, then it
+                synchronized (this.outgoingLock) {
+                    event.setCancelled(true);
+                    this.flushOutgoingThen(packet);
+                }
             }
         } else {
             // A drain on another thread (releaseAll from the network thread) may have taken the last held
@@ -573,7 +614,7 @@ public final class BackTrackModes implements PropertyGroup {
         if (player == null || mc.theWorld == null) {
             return;
         }
-        this.snapshot(player);
+        this.snapshot(player, this.target);
         this.earlyTick(player);
         EntityLivingBase found = this.findTarget();
         if (found != this.target) {
@@ -582,6 +623,8 @@ public final class BackTrackModes implements PropertyGroup {
             this.previousReal = null;
         }
         this.target = found;
+        // published again with the target just chosen, so the network thread reads one consistent picture
+        this.snapshot(player, found);
         switch (this.mode.getValue()) {
             case BACKTRACK:
                 if (found != null) {
@@ -773,7 +816,8 @@ public final class BackTrackModes implements PropertyGroup {
     }
 
     private boolean passesClickCheck() {
-        return !this.clickCheck.getValue() || this.snapAttack;
+        Snap s = this.snap;
+        return !this.clickCheck.getValue() || s != null && s.attack;
     }
 
     private boolean checkHurtTime(EntityPlayerSP player) {
@@ -835,7 +879,8 @@ public final class BackTrackModes implements PropertyGroup {
     private Vec3 advance(EntityLivingBase t, Packet<?> packet) {
         if (packet instanceof S14PacketEntity) {
             S14PacketEntity p = (S14PacketEntity) packet;
-            if (p.getEntity(mc.theWorld) != t) {
+            // by id: looking the entity up in the world is not safe on the network thread
+            if (((atlas.mixin.IAccessorS14PacketEntity) p).getEntityId() != t.getEntityId()) {
                 return null;
             }
             Vec3 from = this.real != null ? this.real : serverPosition(t);
@@ -968,34 +1013,54 @@ public final class BackTrackModes implements PropertyGroup {
         }
     }
 
-    private volatile Vec3 snapEyes;
-    private volatile Vec3 snapFeet;
-    private volatile boolean snapAttack;
-    private volatile AxisAlignedBB snapTargetBox;
-    private volatile EntityLivingBase snapTarget;
+    /**
+     * What the receive side may know of the client, taken on the client thread: one object, so the target and
+     * its box always belong together, and tied to the world it was taken in.
+     */
+    private static final class Snap {
+        final net.minecraft.world.World world;
+        final Vec3 eyes;
+        final Vec3 feet;
+        final boolean attack;
+        final EntityLivingBase target;
+        final AxisAlignedBB targetBox;
 
-    private void snapshot(EntityPlayerSP player) {
-        this.snapEyes = player.getPositionEyes(1.0F);
-        this.snapFeet = new Vec3(player.posX, player.posY, player.posZ);
-        this.snapAttack = KeyBindUtil.isKeyDown(mc.gameSettings.keyBindAttack.getKeyCode());
-        EntityLivingBase t = this.target;
-        this.snapTarget = t;
-        this.snapTargetBox = t == null ? null : t.getEntityBoundingBox();
+        Snap(net.minecraft.world.World world, Vec3 eyes, Vec3 feet, boolean attack, EntityLivingBase target,
+             AxisAlignedBB targetBox) {
+            this.world = world;
+            this.eyes = eyes;
+            this.feet = feet;
+            this.attack = attack;
+            this.target = target;
+            this.targetBox = targetBox;
+        }
+    }
+
+    private volatile Snap snap;
+
+    private void snapshot(EntityPlayerSP player, EntityLivingBase t) {
+        this.snap = new Snap(mc.theWorld, player.getPositionEyes(1.0F), new Vec3(player.posX, player.posY, player.posZ),
+                KeyBindUtil.isKeyDown(mc.gameSettings.keyBindAttack.getKeyCode()), t,
+                t == null ? null : t.getEntityBoundingBox());
     }
 
     private Vec3 eyes(EntityPlayerSP player) {
-        Vec3 v = this.snapEyes;
-        return v != null ? v : player.getPositionEyes(1.0F);
+        Snap s = this.snap;
+        return s != null ? s.eyes : player.getPositionEyes(1.0F);
     }
 
     private Vec3 feet(EntityPlayerSP player) {
-        Vec3 v = this.snapFeet;
-        return v != null ? v : new Vec3(player.posX, player.posY, player.posZ);
+        Snap s = this.snap;
+        return s != null ? s.feet : new Vec3(player.posX, player.posY, player.posZ);
     }
 
     private AxisAlignedBB targetBox(EntityLivingBase t) {
-        AxisAlignedBB box = this.snapTargetBox;
-        return box != null && this.snapTarget == t ? box : t.getEntityBoundingBox();
+        Snap s = this.snap;
+        if (s != null && s.target == t && s.targetBox != null) {
+            return s.targetBox;
+        }
+        // only the client thread reads the live box; the network thread goes by where the server has it
+        return mc.isCallingFromMinecraftThread() ? t.getEntityBoundingBox() : boxAt(t, serverPosition(t));
     }
 
     @SuppressWarnings("unchecked")
@@ -1003,6 +1068,8 @@ public final class BackTrackModes implements PropertyGroup {
         if (mc.getNetHandler() == null) {
             return;
         }
+        // on the client thread this packet is applied at once: what the network thread let go before it first
+        PacketQueue.applyQueuedFirst();
         try {
             packet.processPacket((T) mc.getNetHandler());
         } catch (ThreadQuickExitException ignored) {

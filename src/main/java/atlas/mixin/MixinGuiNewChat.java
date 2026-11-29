@@ -30,6 +30,12 @@ public abstract class MixinGuiNewChat {
 
     @Inject(method = {"drawChat"}, at = @At("HEAD"), cancellable = true)
     private void atlas$renderModernChat(int updateCounter, CallbackInfo callbackInfo) {
+        if (atlas.module.modules.AntiStrike.hidesChat()) {
+            RenderFixes.renderChat((GuiNewChat) (Object) this, updateCounter,
+                    atlas.module.modules.AntiStrike.clientLines(this.drawnChatLines), 0, false);
+            callbackInfo.cancel();
+            return;
+        }
         if (RenderFixes.renderChat((GuiNewChat) (Object) this, updateCounter, this.drawnChatLines, this.scrollPos, this.isScrolled)) {
             callbackInfo.cancel();
         }

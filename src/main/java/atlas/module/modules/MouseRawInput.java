@@ -64,6 +64,10 @@ public class MouseRawInput extends Module {
     }
 
     private static void startInputThread() {
+        if (atlas.util.Platform.isAndroid()) {
+            running = false;
+            return;
+        }
         if (inputThread != null && inputThread.isAlive()) {
             running = true;
             return;

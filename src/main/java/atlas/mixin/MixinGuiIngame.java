@@ -22,6 +22,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MixinGuiIngame {
     @Inject(method = {"renderScoreboard"}, at = @At("HEAD"), cancellable = true)
     private void atlas$renderModernScoreboard(ScoreObjective objective, ScaledResolution scaledRes, CallbackInfo callbackInfo) {
+        if (atlas.module.modules.AntiStrike.hidesScoreboard()) {
+            callbackInfo.cancel();
+            return;
+        }
         if (RenderFixes.renderScoreboard(objective, scaledRes)) {
             callbackInfo.cancel();
         }

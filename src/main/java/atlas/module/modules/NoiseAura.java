@@ -387,7 +387,8 @@ public class NoiseAura extends Module {
         EntityLivingBase best = null;
         double bestDistance = limit;
         for (Entity entity : mc.theWorld.loadedEntityList) {
-            if (!(entity instanceof EntityLivingBase) || entity == mc.thePlayer) {
+            // the entities the game's own crosshair can land on: what is in the way takes the hit, as with a click
+            if (!(entity instanceof EntityLivingBase) || entity == mc.thePlayer || !entity.canBeCollidedWith()) {
                 continue;
             }
             double grow = entity.getCollisionBorderSize();
@@ -438,8 +439,10 @@ public class NoiseAura extends Module {
                     this.moveFix.getValue() ? RotationHelper.MOVE_FIX : RotationHelper.MOVE_CAMERA, false,
                     RotationHelper.NO_LIMIT, 360.0F);
             if (this.rotation == null) {
-                // another module owns the look this tick: hitting along our own look would not match it
+                // another module owns the look this tick: hitting along our own look would not match it.
+                // A block this module raised is still let go if blocking is no longer wanted.
                 this.hit = null;
+                this.releaseUnwantedBlock();
                 return;
             }
             this.rotating = true;
@@ -738,12 +741,28 @@ public class NoiseAura extends Module {
         if (held == null || !(held.getItem() instanceof ItemSword) || !this.canBlock()) {
             return;
         }
+        // the block is this module's only when it starts the item use: a block the player raised is theirs
+        boolean alreadyUsing = mc.thePlayer.isUsingItem();
         if (this.interactBlock.getValue()) {
             ((IAccessorMinecraft) mc).callRightClickMouse();
         } else {
             mc.playerController.sendUseItem(mc.thePlayer, mc.theWorld, held);
         }
-        this.blocking = true;
+        if (!alreadyUsing && mc.thePlayer.isUsingItem()) {
+            this.blocking = true;
+        }
+    }
+
+    /** Lets go of a block this module raised once blocking is off (mode NONE, no sword, or not allowed now). */
+    private void releaseUnwantedBlock() {
+        if (!this.blocking) {
+            return;
+        }
+        ItemStack held = mc.thePlayer.getHeldItem();
+        boolean sword = held != null && held.getItem() instanceof ItemSword;
+        if (this.blockMode.getValue() == BLOCK_NONE || !sword || !this.canBlock()) {
+            this.unblock();
+        }
     }
 
     private void unblock() {
@@ -837,7 +856,9 @@ public class NoiseAura extends Module {
         }
         if (event.getType() == EventType.POST) {
             this.noise.noteSent(event.getYaw(), event.getPitch());
-            if (this.target != null && this.blockMode.getValue() == BLOCK_POST || this.target != null && this.blockMode.getValue() == BLOCK_SPAM) {
+            // not with a screen open: the tick already let the block go there, and the game does not use items
+            int mode = this.blockMode.getValue();
+            if (this.target != null && mc.currentScreen == null && (mode == BLOCK_POST || mode == BLOCK_SPAM)) {
                 this.block();
             }
             return;

@@ -96,7 +96,12 @@ public class TimerBurstV2 extends Module implements TimerHook.Listener {
 
     @EventTarget(whenDisabled = true)
     public void onLoadWorld(LoadWorldEvent event) {
-        this.incoming.clear();
+        // the old world's packets were let go ahead of the packet that ended it (onPacket): what is still held
+        // came after it, belongs to the new world and is let go in order on the next frame. Only a closed
+        // connection drops them. (No release here: this can run inside the game loop's own task run.)
+        if (event.isUnload()) {
+            this.incoming.clear();
+        }
         this.outgoing.clear();
         this.tracked = null;
         this.real = null;
@@ -169,8 +174,17 @@ public class TimerBurstV2 extends Module implements TimerHook.Listener {
         if (event.getType() != EventType.RECEIVE) {
             return;
         }
+        if (PacketQueue.endsWorld(event.getPacket())) {
+            this.delayingIncoming = false;
+            this.incoming.release();
+            return;
+        }
         if (this.fixMode.getValue() != 0 && mc.thePlayer.ticksExisted > 10 && this.delayingIncoming) {
             if (!this.incoming.hold(event)) {
+                this.incoming.release();
+            } else if (!this.delayingIncoming) {
+                // the stop ended (or the world changed) while this packet was being taken in: the release that
+                // ran then found nothing, so let it go now
                 this.incoming.release();
             }
         } else if (this.incoming.size() > 0) {
@@ -205,7 +219,13 @@ public class TimerBurstV2 extends Module implements TimerHook.Listener {
 
     @Override
     public void afterTimer(Timer timer) {
-        if (!this.isEnabled() || mc.thePlayer == null || mc.theWorld == null) {
+        if (!this.isEnabled()) {
+            return;
+        }
+        if (mc.thePlayer == null || mc.theWorld == null) {
+            // out of the game nothing may stay held for the next connection
+            this.incoming.clear();
+            this.outgoing.clear();
             return;
         }
 

@@ -186,13 +186,15 @@ public class AntiStrike extends Module {
         for (Score score : shown) {
             String line = ScorePlayerTeam.formatPlayerName(scoreboard.getPlayersTeam(score.getPlayerName()),
                     score.getPlayerName());
-            if (DOMAIN_PATTERN.matcher(line).find()) {
+            // the domain is looked for without the colour codes ("play.§aexample.§bcom"); the set keeps the
+            // line as drawn, which is what the font hook looks up
+            if (DOMAIN_PATTERN.matcher(stripCodes(line)).find()) {
                 this.updateLineServer(line);
                 lines.add(line);
             }
         }
         String title = objective.getDisplayName();
-        if (title != null && DOMAIN_PATTERN.matcher(title).find()) {
+        if (title != null && DOMAIN_PATTERN.matcher(stripCodes(title)).find()) {
             this.updateTitleServer(title);
             lines.add(title);
         } else {
@@ -354,11 +356,19 @@ public class AntiStrike extends Module {
         return plain != null && plain.startsWith("[Atlas]");
     }
 
-    public static List<ChatLine> clientLines(List<ChatLine> lines) {
+    /**
+     * The drawn rows of the client's own messages. The game wraps a long message into several rows before it
+     * stores them, and only the first row starts with the prefix: {@code clientRows} holds every row of a message
+     * that was classified whole when it was added (the chat mixin marks them).
+     */
+    public static List<ChatLine> clientLines(List<ChatLine> lines, java.util.Set<ChatLine> clientRows) {
         List<ChatLine> kept = new ArrayList<ChatLine>();
         for (ChatLine line : lines) {
-            if (line != null && line.getChatComponent() != null
-                    && isClientMessage(line.getChatComponent().getUnformattedText())) {
+            if (line == null) {
+                continue;
+            }
+            if (clientRows != null && clientRows.contains(line)
+                    || line.getChatComponent() != null && isClientMessage(line.getChatComponent().getUnformattedText())) {
                 kept.add(line);
             }
         }

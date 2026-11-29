@@ -16,7 +16,10 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import java.util.Collections;
 import java.util.List;
+import java.util.Set;
+import java.util.WeakHashMap;
 
 @SideOnly(Side.CLIENT)
 @Mixin(value = {GuiNewChat.class}, priority = 9999)
@@ -34,11 +37,46 @@ public abstract class MixinGuiNewChat {
     /** AntiStrike hides chat and the modern chat is off: the lines vanilla drawChat draws instead, unscrolled. */
     private List<ChatLine> atlas$shownLines;
 
+    /**
+     * Every drawn row of the client's own messages. A long message is wrapped into rows before it is stored and
+     * only its first row carries the prefix, so the whole message is classified once, as its rows are added.
+     * (Weak: rows the chat drops are forgotten with it. Made on first use, not in a field initializer.)
+     */
+    private Set<ChatLine> atlas$clientRows;
+
+    private boolean atlas$addingClientRows;
+
+    @Inject(method = "setChatLine", at = @At("HEAD"), require = 0)
+    private void atlas$classifyMessage(IChatComponent component, int chatLineId, int updateCounter, boolean displayOnly,
+                                       CallbackInfo ci) {
+        this.atlas$addingClientRows = component != null
+                && atlas.module.modules.AntiStrike.isClientMessage(component.getUnformattedText());
+    }
+
+    @Inject(method = "setChatLine", at = @At(value = "INVOKE", target = "Ljava/util/List;add(ILjava/lang/Object;)V",
+            shift = At.Shift.AFTER), require = 0)
+    private void atlas$markRow(IChatComponent component, int chatLineId, int updateCounter, boolean displayOnly,
+                               CallbackInfo ci) {
+        // a row (or, last, the whole message) was just put first in its list: the newest drawn row is index 0
+        if (this.atlas$addingClientRows && !this.drawnChatLines.isEmpty()) {
+            if (this.atlas$clientRows == null) {
+                this.atlas$clientRows = Collections.newSetFromMap(new WeakHashMap<ChatLine, Boolean>());
+            }
+            this.atlas$clientRows.add(this.drawnChatLines.get(0));
+        }
+    }
+
+    @Inject(method = "setChatLine", at = @At("RETURN"), require = 0)
+    private void atlas$messageAdded(IChatComponent component, int chatLineId, int updateCounter, boolean displayOnly,
+                                    CallbackInfo ci) {
+        this.atlas$addingClientRows = false;
+    }
+
     @Inject(method = {"drawChat"}, at = @At("HEAD"), cancellable = true)
     private void atlas$renderModernChat(int updateCounter, CallbackInfo callbackInfo) {
         this.atlas$shownLines = null;
         if (atlas.module.modules.AntiStrike.hidesChat()) {
-            List<ChatLine> kept = atlas.module.modules.AntiStrike.clientLines(this.drawnChatLines);
+            List<ChatLine> kept = atlas.module.modules.AntiStrike.clientLines(this.drawnChatLines, this.atlas$clientRows);
             if (RenderFixes.renderChat((GuiNewChat) (Object) this, updateCounter, kept, 0, false)) {
                 callbackInfo.cancel();
             } else {

@@ -429,7 +429,7 @@ public class BackTrack extends Module {
         if (event.getTarget() instanceof EntityLivingBase) {
             lastAttacked = (EntityLivingBase) event.getTarget();
             lastAttackTime = System.currentTimeMillis();
-            if (hitStats.getValue()) {
+            if (hitStats.getValue() && !modes.active()) { // the Atlas mode's statistics: only its own hits
                 swings++;
                 swingPendingAt = lastAttackTime;
             }

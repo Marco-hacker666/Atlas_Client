@@ -323,10 +323,16 @@ public class TimerBurstV2 extends Module implements TimerHook.Listener {
                 if (this.plannedTicks - this.lagTickDiff.getValue() > 0) {
                     timer.elapsedTicks = this.lagTicks.getValue();
                     this.abort();
+                } else {
+                    // no lag to pay back, so the plan is retried each frame as the original does; but nothing is
+                    // held while it does not fit, or the game would tick on without server packets meanwhile
+                    this.delayingIncoming = false;
                 }
             } else if (this.lagTicks.getValue() > 0) {
                 timer.elapsedTicks = this.lagTicks.getValue();
                 this.abort();
+            } else {
+                this.delayingIncoming = false;
             }
         } else if (this.stage == 3) {
             int payBack = this.dynamicLagTicks.getValue()

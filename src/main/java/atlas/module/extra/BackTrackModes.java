@@ -173,12 +173,31 @@ public final class BackTrackModes implements PropertyGroup {
         final long at = System.currentTimeMillis();
 
         final Vec3 targetPos;
+        /** The connection it arrived on: it is never applied on another. */
+        final Object origin;
 
-        Held(Packet<?> packet, Vec3 targetPos) {
+        Held(Packet<?> packet, Vec3 targetPos, Object origin) {
             this.packet = packet;
             this.targetPos = targetPos;
+            this.origin = origin;
         }
     }
+
+    private static final java.util.function.Function<Held, Packet<?>> HELD_PACKET =
+            new java.util.function.Function<Held, Packet<?>>() {
+                @Override
+                public Packet<?> apply(Held held) {
+                    return held.packet;
+                }
+            };
+
+    private static final java.util.function.Function<Held, Object> HELD_ORIGIN =
+            new java.util.function.Function<Held, Object>() {
+                @Override
+                public Object apply(Held held) {
+                    return held.origin;
+                }
+            };
 
     public BackTrackModes(Predicate<EntityLivingBase> validTarget, Supplier<EntityLivingBase> auraTarget) {
         this.validTarget = validTarget;
@@ -382,7 +401,7 @@ public final class BackTrackModes implements PropertyGroup {
                 this.flushIncoming();
                 return;
             }
-            this.incoming.add(new Held(packet, moved));
+            this.incoming.add(new Held(packet, moved, PacketQueue.originOf(event)));
             if (!this.running || !this.active()) {
                 // turned off (or switched to the Atlas mode) while this packet was being taken in: the flush
                 // that ran then missed it, and nothing would let it go later
@@ -590,6 +609,10 @@ public final class BackTrackModes implements PropertyGroup {
             // A drain on another thread (releaseAll from the network thread) may have taken the last held
             // packet and still be sending it: wait for it under the same lock, then decide on a fresh look at
             // the queue, so this packet never overtakes one that was held before it.
+            if (atlas.module.modules.PingFix.exempt(packet)) {
+                // an exempt keep-alive passes held packets, as when it is not delayed in the first place
+                return;
+            }
             synchronized (this.outgoingLock) {
                 if (!this.outgoing.isEmpty() && this.isDelayableOutgoing()) {
                     event.setCancelled(true);
@@ -636,14 +659,18 @@ public final class BackTrackModes implements PropertyGroup {
         this.snapshot(player, this.target);
         this.earlyTick(player);
         EntityLivingBase found = this.findTarget();
-        if (found != this.target) {
-            this.flushIncoming();
-            this.real = null;
-            this.previousReal = null;
+        // under the receive lock: a decision in flight on the network thread finishes before the switch (its
+        // write of the old target's position is then reset), or starts after it with the new picture
+        synchronized (this.lock) {
+            if (found != this.target) {
+                this.flushIncoming();
+                this.real = null;
+                this.previousReal = null;
+            }
+            this.target = found;
+            // published again with the target just chosen, so the network thread reads one consistent picture
+            this.snapshot(player, found);
         }
-        this.target = found;
-        // published again with the target just chosen, so the network thread reads one consistent picture
-        this.snapshot(player, found);
         switch (this.mode.getValue()) {
             case BACKTRACK:
                 if (found != null) {
@@ -962,13 +989,12 @@ public final class BackTrackModes implements PropertyGroup {
      * release holds {@code lock} and waits for that run to end.
      */
     private void flushIncoming() {
-        PacketQueue.releaseInOrder(new Supplier<Packet<?>>() {
+        PacketQueue.releaseInOrder(new Supplier<Held>() {
             @Override
-            public Packet<?> get() {
-                Held held = BackTrackModes.this.incoming.poll();
-                return held == null ? null : held.packet;
+            public Held get() {
+                return BackTrackModes.this.incoming.poll();
             }
-        });
+        }, HELD_PACKET, HELD_ORIGIN);
     }
 
     public void releaseAll() {
@@ -978,16 +1004,16 @@ public final class BackTrackModes implements PropertyGroup {
 
     private void flushExpired(final int ms) {
         final long now = System.currentTimeMillis();
-        PacketQueue.releaseInOrder(new Supplier<Packet<?>>() {
+        PacketQueue.releaseInOrder(new Supplier<Held>() {
             @Override
-            public Packet<?> get() {
+            public Held get() {
                 Held held = BackTrackModes.this.incoming.peek();
                 if (held == null || now - held.at < ms) {
                     return null;
                 }
-                return BackTrackModes.this.incoming.remove(held) ? held.packet : null;
+                return BackTrackModes.this.incoming.remove(held) ? held : null;
             }
-        });
+        }, HELD_PACKET, HELD_ORIGIN);
     }
 
     private void flushUntilTargetRange(double distance, EntityLivingBase t) {
@@ -1008,12 +1034,12 @@ public final class BackTrackModes implements PropertyGroup {
             last = held;
         }
         if (last != null) {
-            PacketQueue.releaseInOrder(new Through(last));
+            PacketQueue.releaseInOrder(new Through(last), HELD_PACKET, HELD_ORIGIN);
         }
     }
 
     /** The held packets from the oldest through {@code last}; nothing if another release took {@code last} already. */
-    private final class Through implements Supplier<Packet<?>> {
+    private final class Through implements Supplier<Held> {
         private final Held last;
         private boolean started;
         private boolean done;
@@ -1023,7 +1049,7 @@ public final class BackTrackModes implements PropertyGroup {
         }
 
         @Override
-        public Packet<?> get() {
+        public Held get() {
             if (this.done) {
                 return null;
             }
@@ -1038,7 +1064,7 @@ public final class BackTrackModes implements PropertyGroup {
             if (held == null || held == this.last) {
                 this.done = true;
             }
-            return held == null ? null : held.packet;
+            return held;
         }
     }
 

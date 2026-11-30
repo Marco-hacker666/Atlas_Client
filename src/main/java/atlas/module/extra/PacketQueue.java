@@ -4,6 +4,8 @@ import atlas.events.PacketEvent;
 import atlas.mixin.IAccessorMinecraft;
 import atlas.util.PacketUtil;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.network.NetHandlerPlayClient;
+import net.minecraft.network.INetHandler;
 import net.minecraft.network.Packet;
 import net.minecraft.network.ThreadQuickExitException;
 import net.minecraft.network.play.server.S01PacketJoinGame;
@@ -11,9 +13,10 @@ import net.minecraft.network.play.server.S07PacketRespawn;
 import net.minecraft.network.play.server.S40PacketDisconnect;
 import net.minecraft.util.Util;
 
-import java.util.Queue;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.FutureTask;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 public final class PacketQueue {
     private final String holder;
@@ -42,20 +45,19 @@ public final class PacketQueue {
         return true;
     }
 
-    public synchronized void release() {
-        Minecraft mc = Minecraft.getMinecraft();
-        if (mc.getNetHandler() == null) {
-            this.queue.clear();
+    public void release() {
+        if (this.incoming) {
+            // no lock of this queue: see OrderedRelease (the order is kept by the task queue's lock)
+            releaseInOrder(this.queue::poll);
             return;
         }
-        if (this.incoming && !this.queue.isEmpty()) {
-            applyQueuedFirst();
-        }
-        Packet<?> p;
-        while ((p = this.queue.poll()) != null) {
-            if (this.incoming) {
-                process(p);
-            } else {
+        synchronized (this) {
+            if (Minecraft.getMinecraft().getNetHandler() == null) {
+                this.queue.clear();
+                return;
+            }
+            Packet<?> p;
+            while ((p = this.queue.poll()) != null) {
                 PacketUtil.sendPacketNoEvent(p);
             }
         }
@@ -74,33 +76,45 @@ public final class PacketQueue {
                 || packet instanceof S40PacketDisconnect;
     }
 
+    private static final Supplier<NetHandlerPlayClient> CONNECTION = new Supplier<NetHandlerPlayClient>() {
+        @Override
+        public NetHandlerPlayClient get() {
+            return Minecraft.getMinecraft().getNetHandler();
+        }
+    };
+
+    private static final Consumer<Packet<?>> APPLY = new Consumer<Packet<?>>() {
+        @Override
+        public void accept(Packet<?> packet) {
+            apply(packet, Minecraft.getMinecraft().getNetHandler());
+        }
+    };
+
+    private static final Consumer<FutureTask<?>> RUN = new Consumer<FutureTask<?>>() {
+        @Override
+        public void accept(FutureTask<?> task) {
+            Util.runTask(task, ((IAccessorMinecraft) Minecraft.getMinecraft()).getLogger());
+        }
+    };
+
     /**
-     * A held packet let go on the network thread is not applied there: vanilla queues it for the client thread.
-     * One let go on the client thread is applied at once. So before applying held packets on the client thread,
-     * run what the network thread already queued (those came first), or a later packet would overtake them.
-     * Inside the game loop's own run of those tasks nothing is done: the loop goes on with them in order.
+     * Lets go the incoming packets {@code source} gives, in the order they were held, from any thread
+     * (see {@link OrderedRelease}): queued behind the client thread's tasks, applied there, and only on the
+     * connection they were let go on.
      */
-    public static void applyQueuedFirst() {
+    public static int releaseInOrder(Supplier<Packet<?>> source) {
         Minecraft mc = Minecraft.getMinecraft();
-        if (!mc.isCallingFromMinecraftThread()) {
-            return;
-        }
-        Queue<FutureTask<?>> tasks = ((IAccessorMinecraft) mc).getScheduledTasks();
-        if (tasks == null || Thread.holdsLock(tasks)) {
-            return;
-        }
-        synchronized (tasks) {
-            FutureTask<?> task;
-            while ((task = tasks.poll()) != null) {
-                Util.runTask(task, ((IAccessorMinecraft) mc).getLogger());
-            }
-        }
+        return OrderedRelease.release(((IAccessorMinecraft) mc).getScheduledTasks(), source, APPLY, CONNECTION,
+                mc.isCallingFromMinecraftThread(), RUN);
     }
 
     @SuppressWarnings("unchecked")
-    private static <T extends net.minecraft.network.INetHandler> void process(Packet<T> packet) {
+    private static <T extends INetHandler> void apply(Packet<T> packet, NetHandlerPlayClient handler) {
+        if (handler == null) {
+            return;
+        }
         try {
-            packet.processPacket((T) Minecraft.getMinecraft().getNetHandler());
+            packet.processPacket((T) handler);
         } catch (ThreadQuickExitException ignored) {
         }
     }

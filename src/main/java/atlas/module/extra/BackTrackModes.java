@@ -134,7 +134,6 @@ public final class BackTrackModes implements PropertyGroup {
 
     private volatile Vec3 real;
     private volatile Vec3 previousReal;
-    private final double[] predicted = new double[3];
 
     private volatile boolean delayingIncoming;
     /** Between onEnabled and onDisabled: a packet taken in outside that is let go at once. */
@@ -272,6 +271,7 @@ public final class BackTrackModes implements PropertyGroup {
         this.target = null;
         this.real = null;
         this.snap = null;
+        this.endedFor = null;
         this.running = true;
     }
 
@@ -346,7 +346,9 @@ public final class BackTrackModes implements PropertyGroup {
                 this.waitingForHurtTime = true;
             }
             if (PacketQueue.endsWorld(packet)) {
-                // the old world's packets go first, then this one; the old target is gone with its world
+                // the old world's packets go first, then this one; the old target is gone with its world, and
+                // no picture of this player counts until the client has applied the change
+                this.endedFor = player;
                 this.flushIncoming();
                 this.delayingIncoming = false;
                 this.target = null;
@@ -356,7 +358,7 @@ public final class BackTrackModes implements PropertyGroup {
                 return;
             }
             Snap s = this.snap;
-            if (s == null || s.world != mc.theWorld) {
+            if (s == null || s.world != mc.theWorld || s.player != player || s.player == this.endedFor) {
                 // no client-thread picture of this world yet (just turned on, or the world changed): hold
                 // nothing, and let go what is held first so the order stays
                 this.flushIncoming();
@@ -472,10 +474,10 @@ public final class BackTrackModes implements PropertyGroup {
             Vec3 server = serverPosition(t);
             Vec3 realPos = this.realOf(t);
             double[] at;
-            if (this.predict.getValue() && !realPos.equals(server)) {
-                synchronized (this.predicted) {
-                    at = this.predicted.clone();
-                }
+            Snap s = this.current();
+            double[] predicted = s != null && s.target == t ? s.predicted : null;
+            if (this.predict.getValue() && !realPos.equals(server) && predicted != null) {
+                at = predicted.clone();
             } else {
                 at = new double[]{realPos.xCoord, realPos.yCoord, realPos.zCoord};
             }
@@ -656,7 +658,13 @@ public final class BackTrackModes implements PropertyGroup {
         if (player == null || mc.theWorld == null) {
             return;
         }
-        this.snapshot(player, this.target);
+        if (this.endedFor != null && this.endedFor != player) {
+            // the change was applied (a new player): forget the old one, so its world is not kept
+            this.endedFor = null;
+        }
+        Snap last = this.snap;
+        EntityLivingBase before = this.target;
+        this.snapshot(player, before, last != null && last.target == before ? last.predicted : null);
         this.earlyTick(player);
         EntityLivingBase found = this.findTarget();
         // under the receive lock: a decision in flight on the network thread finishes before the switch (its
@@ -668,17 +676,13 @@ public final class BackTrackModes implements PropertyGroup {
                 this.previousReal = null;
             }
             this.target = found;
-            // published again with the target just chosen, so the network thread reads one consistent picture
-            this.snapshot(player, found);
+            // published again with the target just chosen and its prediction, so the network thread reads one
+            // consistent picture
+            double[] predicted = this.mode.getValue() == BACKTRACK && found != null ? this.predictTarget(found) : null;
+            this.snapshot(player, found, predicted);
         }
         switch (this.mode.getValue()) {
             case BACKTRACK:
-                if (found != null) {
-                    double[] next = this.predictTarget(found);
-                    synchronized (this.predicted) {
-                        System.arraycopy(next, 0, this.predicted, 0, 3);
-                    }
-                }
                 if (System.currentTimeMillis() - this.backtrackStart >= this.currentDelayMs
                         && this.forceDelay.getValue() && this.delayingIncoming) {
                     this.flushIncoming();
@@ -1107,34 +1111,51 @@ public final class BackTrackModes implements PropertyGroup {
     }
 
     /**
-     * What the receive side may know of the client, taken on the client thread: one object, so the target and
-     * its box always belong together, and tied to the world it was taken in.
+     * What the receive side may know of the client, taken on the client thread: one object, so the target, its
+     * box and its predicted position always belong together, tied to the world and the player it was taken for.
      */
     private static final class Snap {
         final net.minecraft.world.World world;
+        final EntityPlayerSP player;
         final Vec3 eyes;
         final Vec3 feet;
         final boolean attack;
         final EntityLivingBase target;
         final AxisAlignedBB targetBox;
+        /** Where BACKTRACK predicts this target next tick, or null. */
+        final double[] predicted;
 
-        Snap(net.minecraft.world.World world, Vec3 eyes, Vec3 feet, boolean attack, EntityLivingBase target,
-             AxisAlignedBB targetBox) {
+        Snap(net.minecraft.world.World world, EntityPlayerSP player, Vec3 eyes, Vec3 feet, boolean attack,
+             EntityLivingBase target, AxisAlignedBB targetBox, double[] predicted) {
             this.world = world;
+            this.player = player;
             this.eyes = eyes;
             this.feet = feet;
             this.attack = attack;
             this.target = target;
             this.targetBox = targetBox;
+            this.predicted = predicted;
         }
     }
 
     private volatile Snap snap;
 
-    private void snapshot(EntityPlayerSP player, EntityLivingBase t) {
-        this.snap = new Snap(mc.theWorld, player.getPositionEyes(1.0F), new Vec3(player.posX, player.posY, player.posZ),
+    /**
+     * The player whose world a join, respawn or disconnect has ended. Until the client has applied that packet
+     * (it then has a new player), a picture of that player is out of date: none is published, and the receive
+     * side ignores one published just before.
+     */
+    private volatile EntityPlayerSP endedFor;
+
+    private void snapshot(EntityPlayerSP player, EntityLivingBase t, double[] predicted) {
+        if (player == this.endedFor) {
+            this.snap = null;
+            return;
+        }
+        this.snap = new Snap(mc.theWorld, player, player.getPositionEyes(1.0F),
+                new Vec3(player.posX, player.posY, player.posZ),
                 KeyBindUtil.isKeyDown(mc.gameSettings.keyBindAttack.getKeyCode()), t,
-                t == null ? null : t.getEntityBoundingBox());
+                t == null ? null : t.getEntityBoundingBox(), predicted);
     }
 
     private final ThreadLocal<Snap> pinned = new ThreadLocal<Snap>();

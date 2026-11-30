@@ -271,7 +271,7 @@ public final class BackTrackModes implements PropertyGroup {
         this.target = null;
         this.real = null;
         this.snap = null;
-        this.endedFor = null;
+        this.endedFor.set(null);
         this.running = true;
     }
 
@@ -348,7 +348,7 @@ public final class BackTrackModes implements PropertyGroup {
             if (PacketQueue.endsWorld(packet)) {
                 // the old world's packets go first, then this one; the old target is gone with its world, and
                 // no picture of this player counts until the client has applied the change
-                this.endedFor = player;
+                this.endedFor.set(player);
                 this.flushIncoming();
                 this.delayingIncoming = false;
                 this.target = null;
@@ -358,7 +358,7 @@ public final class BackTrackModes implements PropertyGroup {
                 return;
             }
             Snap s = this.snap;
-            if (s == null || s.world != mc.theWorld || s.player != player || s.player == this.endedFor) {
+            if (s == null || s.world != mc.theWorld || s.player != player || s.player == this.endedFor.get()) {
                 // no client-thread picture of this world yet (just turned on, or the world changed): hold
                 // nothing, and let go what is held first so the order stays
                 this.flushIncoming();
@@ -658,9 +658,11 @@ public final class BackTrackModes implements PropertyGroup {
         if (player == null || mc.theWorld == null) {
             return;
         }
-        if (this.endedFor != null && this.endedFor != player) {
-            // the change was applied (a new player): forget the old one, so its world is not kept
-            this.endedFor = null;
+        EntityPlayerSP ended = this.endedFor.get();
+        if (ended != null && ended != player) {
+            // the change was applied (a new player): forget the old one, so its world is not kept. Only that
+            // one: if the network thread has just recorded another world end, it stays.
+            this.endedFor.compareAndSet(ended, null);
         }
         Snap last = this.snap;
         EntityLivingBase before = this.target;
@@ -694,7 +696,9 @@ public final class BackTrackModes implements PropertyGroup {
                 break;
             case LAGTRACK:
                 if (player.ticksExisted >= 10 && this.countMode.getValue() == 0) {
-                    if (this.effectiveLagPackets > this.drawnMaxLagPackets) {
+                    // the count is taken now, not from the last received packet, so a gap in incoming packets
+                    // cannot stretch the lag past its budget
+                    if (this.lagTrackActive && this.lagPacketsNow() > this.drawnMaxLagPackets) {
                         // the original sends a flush marker down the receive path here: the lag decision runs
                         // as for a received packet, so the budget ends the lag (outgoing let go, cooldown
                         // started) even when no packet arrives
@@ -783,6 +787,12 @@ public final class BackTrackModes implements PropertyGroup {
         }
     }
 
+    /** The lag counted so far, less the own ping when lag-subtract-ping is on. */
+    private int lagPacketsNow() {
+        return this.subtractPingLag.getValue()
+                ? (int) (Math.max(0, this.lagPacketCount * 50 - Ping.own()) / 50.0) : this.lagPacketCount;
+    }
+
     /** The receive-side LAGTRACK decision for the original's flush marker: no packet of its own to hold. */
     private void lagTrackMarker() {
         synchronized (this.lock) {
@@ -821,8 +831,7 @@ public final class BackTrackModes implements PropertyGroup {
             double held = eyes.distanceTo(nearest(eyes, boxAt(t, serverPosition(t))));
             double realDistance = eyes.distanceTo(nearest(eyes, boxAt(t, this.realOf(t))));
             boolean start = this.checkAbortAndStartDistance(player, this.lagTrackActive, t);
-            this.effectiveLagPackets = this.subtractPingLag.getValue()
-                    ? (int) (Math.max(0, this.lagPacketCount * 50 - Ping.own()) / 50.0) : this.lagPacketCount;
+            this.effectiveLagPackets = this.lagPacketsNow();
             if (this.passesClickCheck() && this.checkHurtTime(player)
                     && System.currentTimeMillis() - this.betweenLagsStart >= this.delayBetweenLags.getValue()
                     && (this.outgoingReady && this.incomingReady || this.lagTrackActive) && start
@@ -1145,10 +1154,11 @@ public final class BackTrackModes implements PropertyGroup {
      * (it then has a new player), a picture of that player is out of date: none is published, and the receive
      * side ignores one published just before.
      */
-    private volatile EntityPlayerSP endedFor;
+    private final java.util.concurrent.atomic.AtomicReference<EntityPlayerSP> endedFor =
+            new java.util.concurrent.atomic.AtomicReference<EntityPlayerSP>();
 
     private void snapshot(EntityPlayerSP player, EntityLivingBase t, double[] predicted) {
-        if (player == this.endedFor) {
+        if (player == this.endedFor.get()) {
             this.snap = null;
             return;
         }

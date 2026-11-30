@@ -192,7 +192,8 @@ public class BackTrack extends Module {
 
     @Override
     public void onEnabled() {
-        incomingQueue.clear();
+        // not cleared: a packet the network thread took in across a quick off and on is let go, not dropped
+        releaseIncoming();
         realPosition = null;
         backtrackStartTime = 0L;
         rolledDelay = 0;

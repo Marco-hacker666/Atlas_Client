@@ -117,6 +117,12 @@ public final class SessionLog {
                 + nz(identity.tabDisplayName) + "\t" + tex);
     }
 
+    public void npc(UUID uuid, String shown, String why) {
+        if (this.open && uuid != null) {
+            this.queue("NPC	" + nz(shown) + "	" + uuid + "(v" + uuid.version() + ")	" + why);
+        }
+    }
+
     public void sweep(List<ResolvedIdentity> online) {
         if (!this.open) {
             return;

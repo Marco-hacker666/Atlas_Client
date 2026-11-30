@@ -22,6 +22,8 @@ public final class IdentityResolver {
     private static final int MAX_KNOWN_NAMES = 8192;
     private static final long RETRY_AFTER_ERROR_MS = 60_000L;
 
+    private static final long NPC_TAB_MS = 5_000L;
+
     private final IdentityCache cache;
     private final MojangApiClient mojang;
     private final NickSettings settings;
@@ -30,6 +32,10 @@ public final class IdentityResolver {
     private final Set<UUID> online = ConcurrentHashMap.newKeySet();
 
     private final Map<Integer, UUID> entityToUuid = new ConcurrentHashMap<Integer, UUID>();
+
+    private final Set<UUID> npcs = ConcurrentHashMap.newKeySet();
+
+    private final Map<UUID, Long> tabAddedAt = new ConcurrentHashMap<UUID, Long>();
 
     private final Set<String> knownNames = ConcurrentHashMap.newKeySet();
 
@@ -60,7 +66,15 @@ public final class IdentityResolver {
         if (!isPlayerUuid(uuid) || shown == null || shown.isEmpty() || uuid.equals(this.self())) {
             return;
         }
+        if (this.npcs.contains(uuid)) {
+            return;
+        }
+        if (tabDisplay != null && isNpcLabel(strip(tabDisplay.getUnformattedText()))) {
+            this.markNpc(uuid, shown, "tab label [NPC]");
+            return;
+        }
         this.online.add(uuid);
+        this.tabAddedAt.put(uuid, System.currentTimeMillis());
 
         ResolvedIdentity identity = this.cache.getOrCreate(uuid);
         String previous = identity.displayName;
@@ -97,7 +111,14 @@ public final class IdentityResolver {
     public void onTabRemove(UUID uuid) {
         if (uuid != null) {
             this.online.remove(uuid);
+            Long added = this.tabAddedAt.remove(uuid);
             ResolvedIdentity identity = this.cache.get(uuid);
+            if (added != null && identity != null && !identity.source.confident
+                    && System.currentTimeMillis() - added < NPC_TAB_MS) {
+                this.markNpc(uuid, identity.displayName, "left the tab list "
+                        + (System.currentTimeMillis() - added) + " ms after joining it");
+                return;
+            }
             if (identity != null) {
                 identity.lastSeen = System.currentTimeMillis();
                 this.cache.markDirty();
@@ -124,6 +145,8 @@ public final class IdentityResolver {
     public void onDisconnect() {
         this.entityToUuid.clear();
         this.online.clear();
+        this.tabAddedAt.clear();
+        this.npcs.clear();
         this.selfUuid = null;
     }
 
@@ -254,7 +277,7 @@ public final class IdentityResolver {
         this.cloud.lookup(identity, new CloudClient.LookupCallback() {
             @Override
             public void onResult(ResolvedIdentity target, CloudClient.Suggestion suggestion) {
-                if (suggestion == null || target.source.confident) {
+                if (suggestion == null || target.source.confident || IdentityResolver.this.npcs.contains(target.uuid)) {
                     return;
                 }
                 IdentityResolver.this.learnName(suggestion.name, true);
@@ -292,6 +315,9 @@ public final class IdentityResolver {
     }
 
     private void onMojangResult(ResolvedIdentity identity, MojangApiClient.Result result) {
+        if (this.npcs.contains(identity.uuid)) {
+            return;
+        }
         long now = System.currentTimeMillis();
         switch (result.kind) {
             case FOUND: {
@@ -384,6 +410,22 @@ public final class IdentityResolver {
             this.selfUuid = self;
         }
         return self;
+    }
+
+    static boolean isNpcLabel(String tabName) {
+        return tabName != null && tabName.trim().regionMatches(true, 0, "[NPC]", 0, 5);
+    }
+
+    private void markNpc(UUID uuid, String shown, String why) {
+        this.npcs.add(uuid);
+        this.online.remove(uuid);
+        this.tabAddedAt.remove(uuid);
+        this.cloud.forget(uuid);
+        this.cache.remove(uuid);
+        SessionLog log = this.log;
+        if (log != null) {
+            log.npc(uuid, shown, why);
+        }
     }
 
     static String strip(String text) {

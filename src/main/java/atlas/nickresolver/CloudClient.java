@@ -185,6 +185,19 @@ public final class CloudClient {
         this.size.incrementAndGet();
     }
 
+    public void forget(UUID uuid) {
+        if (uuid == null) {
+            return;
+        }
+        String id = uuid.toString();
+        for (Iterator<Observation> it = this.queue.iterator(); it.hasNext(); ) {
+            if (id.equals(it.next().uuid)) {
+                it.remove();
+                this.size.decrementAndGet();
+            }
+        }
+    }
+
     public void flushAsync() {
         this.reporter.execute(this::flushSafely);
     }

@@ -146,6 +146,16 @@ public final class IdentityCache {
         this.dirty = true;
     }
 
+    public void remove(UUID uuid) {
+        ResolvedIdentity gone = uuid == null ? null : this.byUuid.remove(uuid);
+        if (gone != null) {
+            if (gone.displayName != null) {
+                this.byShownName.remove(gone.displayName.toLowerCase(Locale.ROOT), uuid);
+            }
+            this.dirty = true;
+        }
+    }
+
     public void markDirty() {
         this.dirty = true;
     }

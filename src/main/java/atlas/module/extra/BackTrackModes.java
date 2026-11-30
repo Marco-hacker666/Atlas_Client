@@ -691,7 +691,10 @@ public final class BackTrackModes implements PropertyGroup {
             case LAGTRACK:
                 if (player.ticksExisted >= 10 && this.countMode.getValue() == 0) {
                     if (this.effectiveLagPackets > this.drawnMaxLagPackets) {
-                        this.flushIncoming();
+                        // the original sends a flush marker down the receive path here: the lag decision runs
+                        // as for a received packet, so the budget ends the lag (outgoing let go, cooldown
+                        // started) even when no packet arrives
+                        this.lagTrackMarker();
                     }
                     this.lagPacketCount++;
                 }
@@ -773,6 +776,19 @@ public final class BackTrackModes implements PropertyGroup {
             this.gommeDelaying = false;
             this.gommeTicks = 0;
             this.gommeAttacked = false;
+        }
+    }
+
+    /** The receive-side LAGTRACK decision for the original's flush marker: no packet of its own to hold. */
+    private void lagTrackMarker() {
+        synchronized (this.lock) {
+            this.updateLagTrackState();
+            this.backtracking = this.lagTrackActive;
+            this.incomingReady = !this.lagTrackActive;
+            this.delayingIncoming = this.lagTrackActive;
+            if (!this.lagTrackActive) {
+                this.flushIncoming();
+            }
         }
     }
 

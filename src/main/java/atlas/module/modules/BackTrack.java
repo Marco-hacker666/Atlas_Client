@@ -187,6 +187,15 @@ public class BackTrack extends Module {
         this.onlyInCombat = new BooleanProperty("only-in-combat", true);
         this.requireAttackKey = new BooleanProperty("require-attack-key", false);
         this.modes = new atlas.module.extra.BackTrackModes(this::isValidTarget, this::fightTarget);
+        // the Atlas mode's own settings show only in that mode; the target filters (players, teams, bot-check)
+        // and the esp switch apply to every mode and always show
+        java.util.function.BooleanSupplier atlasMode = () -> !this.modes.active();
+        for (atlas.property.Property<?> own : new atlas.property.Property<?>[]{this.range, this.minRange,
+                this.maxHurtTime, this.cooldown, this.weaponsOnly, this.adaptive, this.normalDelay,
+                this.adaptiveDelay, this.releaseOnHit, this.randomize, this.hold, this.interruptLagRange,
+                this.espHead, this.hitStats, this.onlyInCombat, this.requireAttackKey}) {
+            own.alsoWhen(atlasMode);
+        }
         instance = this;
     }
 
@@ -420,7 +429,7 @@ public class BackTrack extends Module {
         if (event.getTarget() instanceof EntityLivingBase) {
             lastAttacked = (EntityLivingBase) event.getTarget();
             lastAttackTime = System.currentTimeMillis();
-            if (hitStats.getValue()) {
+            if (hitStats.getValue() && !modes.active()) { // the Atlas mode's statistics: only its own hits
                 swings++;
                 swingPendingAt = lastAttackTime;
             }

@@ -17,9 +17,6 @@ public class SystemUtils {
     }
 
     public static void setClipboard(String text) {
-        try {
-            Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(text), null);
-        } catch (Exception exception) {
-        }
+        atlas.util.Platform.copy(text);
     }
 }

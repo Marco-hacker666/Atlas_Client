@@ -30,13 +30,12 @@ public final class PlayerSim {
         boolean flying = p.capabilities.isFlying;
         for (int i = 0; i < forward.length; i++) {
             AxisAlignedBB box = new AxisAlignedBB(x - half, y, z - half, x + half, y + p.height, z + half);
-            // as EntityLivingBase.moveEntityWithHeading: water first, then lava, else the ground and air branch.
-            // (The push of flowing water is left out: it is small and the reach checks only look a few ticks on.)
+
             Liquid liquid = flying ? null : liquidAt(mc, box);
             float f = forward[i] * 0.98F;
             float s = strafe[i] * 0.98F;
             float slip = 0.91F;
-            // in water 0.8 (less with depth strider), in lava 0.5; vertically 0.8 and 0.5
+
             float drag = 0.5F;
             float vertical = 0.5F;
             if (liquid != null) {
@@ -93,8 +92,7 @@ public final class PlayerSim {
             if (dz != mz) {
                 mz = 0.0;
             }
-            // as the game: a vertical collision stops the fall, then gravity applies every tick, so a player on
-            // the ground keeps pressing into it (-0.0784) and the next tick still finds the floor
+
             if (dy != my) {
                 my = 0.0;
             }
@@ -103,7 +101,7 @@ public final class PlayerSim {
                 my *= vertical;
                 mz *= drag;
                 my -= 0.02;
-                // against a wall with free air above the liquid's surface the game lifts the player out
+
                 if (horizontal) {
                     AxisAlignedBB lifted = box.offset(mx, my + 0.6000000238418579 - y + yBefore, dz + mz);
                     if (mc.theWorld.getCollidingBoundingBoxes(p, lifted).isEmpty() && !mc.theWorld.isAnyLiquid(lifted)) {
@@ -122,7 +120,6 @@ public final class PlayerSim {
 
     private enum Liquid { WATER, LAVA }
 
-    /** Where the game finds the player in water (handleWaterMovement) or lava (isInLava), from the box at tick start. */
     private static Liquid liquidAt(Minecraft mc, AxisAlignedBB box) {
         if (mc.theWorld.isMaterialInBB(box.expand(0.0, -0.4000000059604645, 0.0).contract(0.001, 0.001, 0.001),
                 Material.water)) {
@@ -135,7 +132,6 @@ public final class PlayerSim {
         return null;
     }
 
-    /** moveFlying: the input turned to the yaw and scaled to the speed, added to the motion. */
     private static double[] accelerate(double mx, double mz, float f, float s, float speed, float yaw) {
         float len = f * f + s * s;
         if (len >= 1.0E-4F) {

@@ -34,14 +34,8 @@ public abstract class MixinGuiNewChat {
     @Shadow
     private boolean isScrolled;
 
-    /** AntiStrike hides chat and the modern chat is off: the lines vanilla drawChat draws instead, unscrolled. */
     private List<ChatLine> atlas$shownLines;
 
-    /**
-     * Every drawn row of the client's own messages. A long message is wrapped into rows before it is stored and
-     * only its first row carries the prefix, so the whole message is classified once, as its rows are added.
-     * (Weak: rows the chat drops are forgotten with it. Made on first use, not in a field initializer.)
-     */
     private Set<ChatLine> atlas$clientRows;
 
     private boolean atlas$addingClientRows;
@@ -57,7 +51,6 @@ public abstract class MixinGuiNewChat {
             shift = At.Shift.AFTER), require = 0)
     private void atlas$markRow(IChatComponent component, int chatLineId, int updateCounter, boolean displayOnly,
                                CallbackInfo ci) {
-        // a row (or, last, the whole message) was just put first in its list: the newest drawn row is index 0
         if (this.atlas$addingClientRows && !this.drawnChatLines.isEmpty()) {
             if (this.atlas$clientRows == null) {
                 this.atlas$clientRows = Collections.newSetFromMap(new WeakHashMap<ChatLine, Boolean>());
@@ -80,7 +73,6 @@ public abstract class MixinGuiNewChat {
             if (RenderFixes.renderChat((GuiNewChat) (Object) this, updateCounter, kept, 0, false)) {
                 callbackInfo.cancel();
             } else {
-                // the modern chat did not draw: let vanilla draw only the client's lines
                 this.atlas$shownLines = kept;
             }
             return;
@@ -105,7 +97,6 @@ public abstract class MixinGuiNewChat {
         return this.atlas$shownLines != null ? 0 : this.scrollPos;
     }
 
-    /** Hidden chat lines must not answer hover or click either (their hover text would show). */
     @Inject(method = "getChatComponent", at = @At("HEAD"), cancellable = true)
     private void atlas$hiddenComponent(int mouseX, int mouseY, CallbackInfoReturnable<IChatComponent> cir) {
         if (atlas.module.modules.AntiStrike.hidesChat()) {

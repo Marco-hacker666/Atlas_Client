@@ -84,7 +84,6 @@ public final class MouseSim implements PropertyGroup {
     private final float verticalOffset = (float) ThreadLocalRandom.current().nextDouble(-200.0, 200.0);
 
     MouseSim(String p, BooleanSupplier visible) {
-        // three equal layers averaged, as the original's disturbance is built
         this.disturbance = NoiseSetting.layeredVariance(p + "disturbance", 0.2F, 0.0F, 0.5F, 16.6F, 3, visible);
         this.horizontal = new Overshoot(p + "h-", visible);
         this.vertical = new Overshoot(p + "v-", visible);

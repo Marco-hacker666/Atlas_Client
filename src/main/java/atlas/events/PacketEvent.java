@@ -13,7 +13,6 @@ public class PacketEvent extends EventCancellable {
         this(type, packet, null);
     }
 
-    /** @param connection the net handler of the connection a received packet arrived on */
     public PacketEvent(EventType type, Packet<?> packet, Object connection) {
         this.type = type;
         this.packet = packet;
@@ -28,10 +27,6 @@ public class PacketEvent extends EventCancellable {
         return this.packet;
     }
 
-    /**
-     * The net handler of the connection a received play packet arrived on, taken from that connection itself,
-     * so a holder can tell an old connection's packet from the current one's. Null where it is not known.
-     */
     public Object getConnection() {
         return this.connection;
     }

@@ -11,10 +11,6 @@ import java.nio.charset.StandardCharsets;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
-/**
- * The AntiStrike, chat and timer hooks use require = 0, so a target the annotation processor could not map would
- * be skipped in the game without a word. Each one must have its refmap entry (remap = false hooks need none).
- */
 public class MixinRefmapTest {
     private static JsonObject mappings() throws Exception {
         InputStream in = MixinRefmapTest.class.getClassLoader().getResourceAsStream("mixins.atlas.refmap.json");
@@ -49,7 +45,7 @@ public class MixinRefmapTest {
     public void everyQuietHookIsMapped() throws Exception {
         JsonObject all = mappings();
         StringBuilder missing = new StringBuilder();
-        // (@Shadow fields are renamed in the class itself at reobf, so they have no refmap entry)
+
         mapped(all, missing, "MixinAntiStrikeBook", "drawScreen");
         mapped(all, missing, "MixinAntiStrikeFont", "renderString", "getStringWidth");
         mapped(all, missing, "MixinAntiStrikeGuiChest", "drawGuiContainerForegroundLayer");
@@ -64,7 +60,6 @@ public class MixinRefmapTest {
         assertTrue(missing.toString(), missing.length() == 0);
     }
 
-    /** Accessors the packet holders need: an unmapped one would fail when the game starts, not here. */
     @Test
     public void thePacketHolderAccessorsAreMapped() throws Exception {
         JsonObject all = mappings();

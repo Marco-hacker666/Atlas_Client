@@ -24,7 +24,6 @@ public final class PacketQueue {
     private final boolean incoming;
     private final ConcurrentLinkedQueue<Held> queue = new ConcurrentLinkedQueue<Held>();
 
-    /** A held packet and the connection it came on (or, sent, the one it was meant for). */
     private static final class Held {
         final Packet<?> packet;
         final Object origin;
@@ -59,7 +58,6 @@ public final class PacketQueue {
 
     public void release() {
         if (this.incoming) {
-            // no lock of this queue: see OrderedRelease (the order is kept by the task queue's lock)
             releaseInOrder(new Supplier<Held>() {
                 @Override
                 public Held get() {
@@ -76,7 +74,6 @@ public final class PacketQueue {
             }
             Held held;
             while ((held = this.queue.poll()) != null) {
-                // a packet meant for a connection that is gone is not sent on the next one
                 if (held.origin == current) {
                     PacketUtil.sendPacketNoEvent(held.packet);
                 }
@@ -88,19 +85,11 @@ public final class PacketQueue {
         this.queue.clear();
     }
 
-    /**
-     * The packets that end the current world (or the connection). Everything held before one of them belongs to
-     * the old world, so it is let go ahead of it, and nothing that comes after it is ever dropped for being late.
-     */
     public static boolean endsWorld(Packet<?> packet) {
         return packet instanceof S01PacketJoinGame || packet instanceof S07PacketRespawn
                 || packet instanceof S40PacketDisconnect;
     }
 
-    /**
-     * The connection a packet belongs to: the one a received packet arrived on (taken from that connection, see
-     * {@link PacketEvent#getConnection()}), else the current one.
-     */
     public static Object originOf(PacketEvent event) {
         Object connection = event.getConnection();
         return connection != null ? connection : Minecraft.getMinecraft().getNetHandler();
@@ -134,21 +123,11 @@ public final class PacketQueue {
         }
     };
 
-    /**
-     * Whether this runs inside the game loop's own run of the client-thread tasks (it holds their lock). A
-     * holder must not wait for its own lock there: a network-thread release may hold that lock while it waits
-     * to queue a packet behind those tasks.
-     */
     public static boolean insideTaskRun() {
         Minecraft mc = Minecraft.getMinecraft();
         return mc.isCallingFromMinecraftThread() && Thread.holdsLock(((IAccessorMinecraft) mc).getScheduledTasks());
     }
 
-    /**
-     * Lets go the held incoming packets {@code source} gives, in the order they were held, from any thread
-     * (see {@link OrderedRelease}): queued behind the client thread's tasks, applied there, and only on the
-     * connection each one arrived on.
-     */
     public static <T> int releaseInOrder(Supplier<T> source, final Function<T, Packet<?>> packetOf,
                                          Function<T, ?> originOf) {
         Minecraft mc = Minecraft.getMinecraft();

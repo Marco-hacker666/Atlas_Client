@@ -370,8 +370,7 @@ public class NoiseAura extends Module {
                 out[1] = pitch;
             }
         }
-        // the engine works in [-180, 180] but the sent yaw is continuous (the camera's yaw is never wrapped):
-        // keep the turn the short way from the last sent yaw, or the packet would jump a whole 360
+
         out[0] = yaw + MathHelper.wrapAngleTo180_float(out[0] - yaw);
         float[] fixed = RotationUtil.gcd(new float[]{out[0], out[1]}, new float[]{yaw, pitch});
         return new float[]{fixed[0], MathHelper.clamp_float(fixed[1], -90.0F, 90.0F)};
@@ -387,7 +386,6 @@ public class NoiseAura extends Module {
         EntityLivingBase best = null;
         double bestDistance = limit;
         for (Entity entity : mc.theWorld.loadedEntityList) {
-            // the entities the game's own crosshair can land on: what is in the way takes the hit, as with a click
             if (!(entity instanceof EntityLivingBase) || entity == mc.thePlayer || !entity.canBeCollidedWith()) {
                 continue;
             }
@@ -433,14 +431,10 @@ public class NoiseAura extends Module {
         }
         this.rotation = this.noRotation.getValue() ? null : this.computeRotation(this.target);
         if (this.rotation != null) {
-            // through RotationHelper: its move fix keeps walking on the camera's direction (the silent move
-            // fix), and a module with a higher priority keeps the look it asked for
             this.rotation = RotationHelper.request(this, this.rotation[0], this.rotation[1], 1,
                     this.moveFix.getValue() ? RotationHelper.MOVE_FIX : RotationHelper.MOVE_CAMERA, false,
                     RotationHelper.NO_LIMIT, 360.0F);
             if (this.rotation == null) {
-                // another module owns the look this tick: hitting along our own look would not match it.
-                // A block this module raised is still let go if blocking is no longer wanted.
                 this.hit = null;
                 this.releaseUnwantedBlock();
                 return;
@@ -501,7 +495,6 @@ public class NoiseAura extends Module {
         this.target = chosen;
     }
 
-    /** Scaffold turns the look to its blocks, so the aura stands down while it runs (as the original does). */
     private boolean scaffolding() {
         Module scaffold = atlas.Atlas.moduleManager == null ? null
                 : atlas.Atlas.moduleManager.getModule(Scaffold.class);
@@ -693,8 +686,7 @@ public class NoiseAura extends Module {
                 if ((this.target.hurtTime == 0 && this.ticksSinceBlockAttack > 4 || this.target.hurtTime == this.unblockAac.getValue())
                         && this.hit != null) {
                     this.unblock();
-                    // the forced click is the original's left click on the crosshair entity, which it skips for a
-                    // protected player: a friend (or other excluded player) in the way is not hit
+
                     this.attack(attackable ? Math.max(1, n) : 0);
                     this.block();
                     this.ticksSinceBlockAttack = 0;
@@ -743,7 +735,7 @@ public class NoiseAura extends Module {
         if (held == null || !(held.getItem() instanceof ItemSword) || !this.canBlock()) {
             return;
         }
-        // the block is this module's only when it starts the item use: a block the player raised is theirs
+
         boolean alreadyUsing = mc.thePlayer.isUsingItem();
         if (this.interactBlock.getValue()) {
             ((IAccessorMinecraft) mc).callRightClickMouse();
@@ -755,7 +747,6 @@ public class NoiseAura extends Module {
         }
     }
 
-    /** Lets go of a block this module raised once blocking is off (mode NONE, no sword, or not allowed now). */
     private void releaseUnwantedBlock() {
         if (!this.blocking) {
             return;
@@ -791,7 +782,7 @@ public class NoiseAura extends Module {
                 }
             }
             this.recentClicks.add(System.currentTimeMillis());
-            // interval range counts the swing or the attacks sent, as the original counts its outgoing packets
+
             if (this.rangeMode.getValue() == 2) {
                 this.intervalActions += this.intervalAction.getValue() == 1 ? (all.isEmpty() ? 0 : 1) : hits;
             }
@@ -864,7 +855,7 @@ public class NoiseAura extends Module {
         }
         if (event.getType() == EventType.POST) {
             this.noise.noteSent(event.getYaw(), event.getPitch());
-            // not with a screen open: the tick already let the block go there, and the game does not use items
+
             int mode = this.blockMode.getValue();
             if (this.target != null && mc.currentScreen == null && (mode == BLOCK_POST || mode == BLOCK_SPAM)) {
                 this.block();

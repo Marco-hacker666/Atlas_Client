@@ -21,7 +21,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 public class OrderedReleaseTest {
-    /** The client thread's task queue, guarded by its own lock as in Minecraft. */
     private final Queue<FutureTask<?>> tasks = new ArrayDeque<FutureTask<?>>();
     private final List<String> applied = Collections.synchronizedList(new ArrayList<String>());
     private final AtomicReference<Object> connection = new AtomicReference<Object>(new Object());
@@ -45,7 +44,6 @@ public class OrderedReleaseTest {
         }
     };
 
-    /** Every packet here arrived on {@code origin}: by default the connection that was current at the start. */
     private Object origin = this.connection.get();
     private final Function<String, Object> originOf = new Function<String, Object>() {
         @Override
@@ -67,7 +65,6 @@ public class OrderedReleaseTest {
         };
     }
 
-    /** As the game loop: runs the queued tasks while it holds the queue's lock. */
     private void gameLoop() {
         synchronized (this.tasks) {
             FutureTask<?> task;
@@ -86,8 +83,7 @@ public class OrderedReleaseTest {
     @Test
     public void aScheduledDisableNeverAppliesAHeldPacketBeforeAnEarlierDeferredOne() {
         final Queue<String> held = new ConcurrentLinkedQueue<String>(Collections.singletonList("B"));
-        // a task (a config change turning the module off) runs first; the network thread had already let A go,
-        // so A waits behind it; B was held after A
+
         queue(new Runnable() {
             @Override
             public void run() {
@@ -128,7 +124,7 @@ public class OrderedReleaseTest {
         final CountDownLatch start = new CountDownLatch(1);
         final CountDownLatch finished = new CountDownLatch(3);
         final AtomicReference<Throwable> failure = new AtomicReference<Throwable>();
-        // a network thread and the client thread let packets go a few at a time while the game loop runs
+
         Runnable network = releaser(held, false, start, finished, failure);
         Runnable client = releaser(held, true, start, finished, failure);
         Runnable loop = new Runnable() {
@@ -193,8 +189,7 @@ public class OrderedReleaseTest {
         final CountDownLatch passedHoldCheck = new CountDownLatch(1);
         final CountDownLatch cleared = new CountDownLatch(1);
         final CountDownLatch released = new CountDownLatch(1);
-        // the network thread has decided to hold a packet, then pauses while the world unloads and clears
-        // the queue; it resumes, adds it, sees the hold is over and lets it go, still on the old connection
+
         Thread network = new Thread(new Runnable() {
             @Override
             public void run() {
@@ -214,7 +209,7 @@ public class OrderedReleaseTest {
         held.clear();
         cleared.countDown();
         assertTrue(released.await(5, TimeUnit.SECONDS));
-        // the unload completes: no connection, then the next one
+
         this.connection.set(null);
         this.connection.set(new Object());
         gameLoop();
@@ -227,8 +222,7 @@ public class OrderedReleaseTest {
         final CountDownLatch received = new CountDownLatch(1);
         final CountDownLatch reconnected = new CountDownLatch(1);
         final CountDownLatch released = new CountDownLatch(1);
-        // the packet arrived on the first connection (origin); its thread pauses until a new connection is
-        // current, then adds and lets it go
+
         Thread network = new Thread(new Runnable() {
             @Override
             public void run() {
@@ -256,7 +250,6 @@ public class OrderedReleaseTest {
 
     @Test
     public void aRespawnKeepsTheConnectionSoItsPacketsStay() {
-        // a respawn changes the world, not the connection: what was held is still applied, in order
         Queue<String> held = new ConcurrentLinkedQueue<String>(Arrays.asList("chunk", "spawn"));
         assertEquals(2, release(held, false));
         gameLoop();
@@ -265,9 +258,6 @@ public class OrderedReleaseTest {
 
     @Test
     public void aDisableInsideTheTaskRunNeitherDeadlocksNorReorders() throws Exception {
-        // the holder's lifecycle: the network thread holds the holder's lock and lets packets go (it waits for
-        // the task queue's lock); the game loop is running a task that turns the holder off and lets the rest
-        // go without taking the holder's lock (as BackTrack does inside the task run)
         final Object holderLock = new Object();
         final Queue<String> held = new ConcurrentLinkedQueue<String>(Arrays.asList("1", "2", "3"));
         final CountDownLatch networkHasHolderLock = new CountDownLatch(1);
@@ -303,7 +293,7 @@ public class OrderedReleaseTest {
                     try {
                         network.start();
                         networkHasHolderLock.await();
-                        // the disable task, run by the loop: no holder lock
+
                         release(held, true);
                     } catch (InterruptedException ignored) {
                     }
@@ -316,8 +306,7 @@ public class OrderedReleaseTest {
         assertTrue("deadlock", loopDone.await(10, TimeUnit.SECONDS));
         assertTrue("deadlock", networkDone.await(10, TimeUnit.SECONDS));
         gameLoop();
-        // the loop's own release took 1, 2, 3 before the network thread could queue anything: nothing is lost,
-        // nothing overtakes the deferred task
+
         assertEquals(Arrays.asList("deferred", "1", "2", "3"), this.applied);
     }
 

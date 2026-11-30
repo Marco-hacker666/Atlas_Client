@@ -96,9 +96,6 @@ public class TimerBurstV2 extends Module implements TimerHook.Listener {
 
     @EventTarget(whenDisabled = true)
     public void onLoadWorld(LoadWorldEvent event) {
-        // the old world's packets were let go ahead of the packet that ended it (onPacket): what is still held
-        // came after it, belongs to the new world and is let go in order on the next frame. Only a closed
-        // connection drops them. (No release here: this can run inside the game loop's own task run.)
         if (event.isUnload()) {
             this.incoming.clear();
         }
@@ -183,8 +180,6 @@ public class TimerBurstV2 extends Module implements TimerHook.Listener {
             if (!this.incoming.hold(event)) {
                 this.incoming.release();
             } else if (!this.delayingIncoming) {
-                // the stop ended (or the world changed) while this packet was being taken in: the release that
-                // ran then found nothing, so let it go now
                 this.incoming.release();
             }
         } else if (this.incoming.size() > 0) {
@@ -223,7 +218,6 @@ public class TimerBurstV2 extends Module implements TimerHook.Listener {
             return;
         }
         if (mc.thePlayer == null || mc.theWorld == null) {
-            // out of the game nothing may stay held for the next connection
             this.incoming.clear();
             this.outgoing.clear();
             return;
@@ -324,8 +318,6 @@ public class TimerBurstV2 extends Module implements TimerHook.Listener {
                     timer.elapsedTicks = this.lagTicks.getValue();
                     this.abort();
                 } else {
-                    // no lag to pay back, so the plan is retried each frame as the original does; but nothing is
-                    // held while it does not fit, or the game would tick on without server packets meanwhile
                     this.delayingIncoming = false;
                 }
             } else if (this.lagTicks.getValue() > 0) {

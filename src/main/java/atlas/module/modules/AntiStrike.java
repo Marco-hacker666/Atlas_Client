@@ -61,7 +61,7 @@ public class AntiStrike extends Module {
     private volatile String lineServerIp = "";
     private volatile String titleServerName = "";
     private volatile String lineServerName = "";
-    /** Sidebar lines and title holding a domain, as drawn (written on the client tick, read when drawing). */
+
     private volatile java.util.Set<String> shownLines = java.util.Collections.emptySet();
 
     private final PatternCache serverIpCache = new PatternCache();
@@ -186,8 +186,7 @@ public class AntiStrike extends Module {
         for (Score score : shown) {
             String line = ScorePlayerTeam.formatPlayerName(scoreboard.getPlayersTeam(score.getPlayerName()),
                     score.getPlayerName());
-            // the domain is looked for without the colour codes ("play.§aexample.§bcom"); the set keeps the
-            // line as drawn, which is what the font hook looks up
+
             if (DOMAIN_PATTERN.matcher(stripCodes(line)).find()) {
                 this.updateLineServer(line);
                 lines.add(line);
@@ -203,7 +202,6 @@ public class AntiStrike extends Module {
         this.shownLines = lines;
     }
 
-    /** The objective the sidebar shows: the player's team colour slot first, as the game draws it. */
     private static ScoreObjective sidebar(Scoreboard scoreboard) {
         if (mc.thePlayer != null) {
             ScorePlayerTeam team = scoreboard.getPlayersTeam(mc.thePlayer.getName());
@@ -220,10 +218,6 @@ public class AntiStrike extends Module {
         return scoreboard.getObjectiveInDisplaySlot(1);
     }
 
-    /**
-     * A sidebar line or title that holds a domain is drawn as its leading formatting codes plus the address
-     * replacement, the whole line at once, so colour codes inside the domain do not let it through.
-     */
     private String sidebarLine(String text) {
         if (!this.shownLines.contains(text)) {
             return null;
@@ -231,7 +225,6 @@ public class AntiStrike extends Module {
         return leadingCodes(text.split("\\.")[0]) + this.addressReplacement.getValue();
     }
 
-    /** Every formatting code in the text, in order (what the line's first part was drawn with). */
     static String leadingCodes(String text) {
         StringBuilder out = new StringBuilder();
         for (int i = 0; i + 1 < text.length(); i++) {
@@ -350,17 +343,11 @@ public class AntiStrike extends Module {
         return text;
     }
 
-    /** The client's own messages carry colour codes in their text ("\u00a77[\u00a7bAtlas\u00a77]\u00a7r ..."). */
     public static boolean isClientMessage(String text) {
         String plain = net.minecraft.util.EnumChatFormatting.getTextWithoutFormattingCodes(text);
         return plain != null && plain.startsWith("[Atlas]");
     }
 
-    /**
-     * The drawn rows of the client's own messages. The game wraps a long message into several rows before it
-     * stores them, and only the first row starts with the prefix: {@code clientRows} holds every row of a message
-     * that was classified whole when it was added (the chat mixin marks them).
-     */
     public static List<ChatLine> clientLines(List<ChatLine> lines, java.util.Set<ChatLine> clientRows) {
         List<ChatLine> kept = new ArrayList<ChatLine>();
         for (ChatLine line : lines) {

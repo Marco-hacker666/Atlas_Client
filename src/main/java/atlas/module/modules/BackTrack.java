@@ -86,7 +86,6 @@ public class BackTrack extends Module {
     private final Object lock = new Object();
     private final ConcurrentLinkedQueue<Held> incomingQueue = new ConcurrentLinkedQueue<>();
 
-    /** A held packet and the connection it arrived on: it is never applied on another. */
     private static final class Held {
         final Packet<?> packet;
         final Object origin;
@@ -187,8 +186,7 @@ public class BackTrack extends Module {
         this.onlyInCombat = new BooleanProperty("only-in-combat", true);
         this.requireAttackKey = new BooleanProperty("require-attack-key", false);
         this.modes = new atlas.module.extra.BackTrackModes(this::isValidTarget, this::fightTarget);
-        // the Atlas mode's own settings show only in that mode; the target filters (players, teams, bot-check)
-        // and the esp switch apply to every mode and always show
+
         java.util.function.BooleanSupplier atlasMode = () -> !this.modes.active();
         for (atlas.property.Property<?> own : new atlas.property.Property<?>[]{this.range, this.minRange,
                 this.maxHurtTime, this.cooldown, this.weaponsOnly, this.adaptive, this.normalDelay,
@@ -201,7 +199,6 @@ public class BackTrack extends Module {
 
     @Override
     public void onEnabled() {
-        // not cleared: a packet the network thread took in across a quick off and on is let go, not dropped
         releaseIncoming();
         realPosition = null;
         backtrackStartTime = 0L;
@@ -227,7 +224,7 @@ public class BackTrack extends Module {
     @Override
     public void onDisabled() {
         setLagRangeEnabled(true);
-        // (no clear after it: a packet the network thread takes in meanwhile is let go by its own re-check)
+
         releaseIncoming();
         realPosition = null;
         target = null;
@@ -240,9 +237,6 @@ public class BackTrack extends Module {
 
     @EventTarget(whenDisabled = true)
     public void onLoadWorld(atlas.events.LoadWorldEvent event) {
-        // The old world's packets went ahead of the packet that ended it (flushes). What is still held came
-        // after it and belongs to the new world: it is let go in order (inside the game loop's task run it is
-        // only queued, so it applies after the world is in place). A closed connection drops it.
         if (event.isUnload()) {
             incomingQueue.clear();
         }
@@ -391,11 +385,6 @@ public class BackTrack extends Module {
         return false;
     }
 
-    /**
-     * Lets every held packet go, in the order held, on any thread (see OrderedRelease). Inside the game loop's
-     * run of the client-thread tasks (a module turned off or a world loaded by a task) it does not wait for
-     * {@code lock}: a network-thread release may hold it while it waits to queue behind those tasks.
-     */
     private void releaseIncoming() {
         if (atlas.module.extra.PacketQueue.insideTaskRun()) {
             releaseHeld();
@@ -416,7 +405,6 @@ public class BackTrack extends Module {
         realPosition = null;
     }
 
-    /** A packet taken in after the module was turned off (or left the Atlas mode) is let go at once. */
     private void releaseIfStopped() {
         if (!isEnabled() || modes.active()) {
             releaseHeld();
@@ -429,7 +417,7 @@ public class BackTrack extends Module {
         if (event.getTarget() instanceof EntityLivingBase) {
             lastAttacked = (EntityLivingBase) event.getTarget();
             lastAttackTime = System.currentTimeMillis();
-            if (hitStats.getValue() && !modes.active()) { // the Atlas mode's statistics: only its own hits
+            if (hitStats.getValue() && !modes.active()) {
                 swings++;
                 swingPendingAt = lastAttackTime;
             }

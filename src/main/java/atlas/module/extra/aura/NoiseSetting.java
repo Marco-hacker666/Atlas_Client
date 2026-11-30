@@ -21,7 +21,7 @@ public final class NoiseSetting implements PropertyGroup {
     private final boolean normalized;
     private final float stepMs;
     private float phaseOffset = (float) ThreadLocalRandom.current().nextDouble();
-    /** Phase offsets of further equal layers averaged in with the first (none for a single wave). */
+
     private float[] moreOffsets = new float[0];
     private float phase;
 
@@ -47,11 +47,6 @@ public final class NoiseSetting implements PropertyGroup {
         return new NoiseSetting(new FloatRange(key, low, high, lowest, highest, visible), null, null, null, false, 50.0F);
     }
 
-    /**
-     * A variance made of {@code layers} equal waves (same rate, each with its own random phase) averaged, as a
-     * noise setting with that many layers of the same weight: the sum keeps the rate but its swing is a random
-     * fraction of one wave's.
-     */
     public static NoiseSetting layeredVariance(String key, float value, float lowest, float highest, float stepMs,
                                                int layers, BooleanSupplier visible) {
         NoiseSetting out = variance(key, value, lowest, highest, stepMs, visible);

@@ -136,7 +136,7 @@ public final class BackTrackModes implements PropertyGroup {
     private volatile Vec3 previousReal;
 
     private volatile boolean delayingIncoming;
-    /** Between onEnabled and onDisabled: a packet taken in outside that is let go at once. */
+
     private volatile boolean running;
     private boolean wasDelayingIncoming;
     private volatile boolean attackedTarget;
@@ -172,7 +172,7 @@ public final class BackTrackModes implements PropertyGroup {
         final long at = System.currentTimeMillis();
 
         final Vec3 targetPos;
-        /** The connection it arrived on: it is never applied on another. */
+
         final Object origin;
 
         Held(Packet<?> packet, Vec3 targetPos, Object origin) {
@@ -284,13 +284,6 @@ public final class BackTrackModes implements PropertyGroup {
         this.snap = null;
     }
 
-    /**
-     * No lock on the incoming side here: a world load runs inside the game loop's own run of the client-thread
-     * tasks, and a release on the network thread holds that lock while it hands packets to those tasks.
-     * The old world's packets were let go ahead of the packet that ended it (onIncoming); anything still held came
-     * after it and belongs to the new world, so it goes out in order with the next packet. Only a closed
-     * connection drops it.
-     */
     public void onLoadWorld(boolean unload) {
         if (unload) {
             this.incoming.clear();
@@ -346,8 +339,6 @@ public final class BackTrackModes implements PropertyGroup {
                 this.waitingForHurtTime = true;
             }
             if (PacketQueue.endsWorld(packet)) {
-                // the old world's packets go first, then this one; the old target is gone with its world, and
-                // no picture of this player counts until the client has applied the change
                 this.endedFor.set(player);
                 this.flushIncoming();
                 this.delayingIncoming = false;
@@ -359,13 +350,11 @@ public final class BackTrackModes implements PropertyGroup {
             }
             Snap s = this.snap;
             if (s == null || s.world != mc.theWorld || s.player != player || s.player == this.endedFor.get()) {
-                // no client-thread picture of this world yet (just turned on, or the world changed): hold
-                // nothing, and let go what is held first so the order stays
                 this.flushIncoming();
                 this.delayingIncoming = false;
                 return;
             }
-            // every helper below reads this one picture, even if the client thread publishes a newer one meanwhile
+
             this.pinned.set(s);
             try {
                 this.decideAndHold(event, packet, player, s);
@@ -405,8 +394,6 @@ public final class BackTrackModes implements PropertyGroup {
             }
             this.incoming.add(new Held(packet, moved, PacketQueue.originOf(event)));
             if (!this.running || !this.active()) {
-                // turned off (or switched to the Atlas mode) while this packet was being taken in: the flush
-                // that ran then missed it, and nothing would let it go later
                 this.flushIncoming();
                 return;
             }
@@ -595,24 +582,17 @@ public final class BackTrackModes implements PropertyGroup {
         }
         if (delayed) {
             if (this.outgoing.size() < MAX_HELD) {
-                // (take refuses only a packet that must pass held ones: the PingFix keep-alive)
                 if (atlas.management.PacketHub.take(event, "BacktrackOut")) {
                     this.outgoing.add(packet);
                 }
             } else if (!atlas.module.modules.PingFix.exempt(packet)) {
-                // full: this packet must not overtake the held ones, so all of them go first, then it
-                // (an exempt keep-alive passes them, as below the limit)
                 synchronized (this.outgoingLock) {
                     event.setCancelled(true);
                     this.flushOutgoingThen(packet);
                 }
             }
         } else {
-            // A drain on another thread (releaseAll from the network thread) may have taken the last held
-            // packet and still be sending it: wait for it under the same lock, then decide on a fresh look at
-            // the queue, so this packet never overtakes one that was held before it.
             if (atlas.module.modules.PingFix.exempt(packet)) {
-                // an exempt keep-alive passes held packets, as when it is not delayed in the first place
                 return;
             }
             synchronized (this.outgoingLock) {
@@ -660,8 +640,6 @@ public final class BackTrackModes implements PropertyGroup {
         }
         EntityPlayerSP ended = this.endedFor.get();
         if (ended != null && ended != player) {
-            // the change was applied (a new player): forget the old one, so its world is not kept. Only that
-            // one: if the network thread has just recorded another world end, it stays.
             this.endedFor.compareAndSet(ended, null);
         }
         Snap last = this.snap;
@@ -669,8 +647,7 @@ public final class BackTrackModes implements PropertyGroup {
         this.snapshot(player, before, last != null && last.target == before ? last.predicted : null);
         this.earlyTick(player);
         EntityLivingBase found = this.findTarget();
-        // under the receive lock: a decision in flight on the network thread finishes before the switch (its
-        // write of the old target's position is then reset), or starts after it with the new picture
+
         synchronized (this.lock) {
             if (found != this.target) {
                 this.flushIncoming();
@@ -678,8 +655,7 @@ public final class BackTrackModes implements PropertyGroup {
                 this.previousReal = null;
             }
             this.target = found;
-            // published again with the target just chosen and its prediction, so the network thread reads one
-            // consistent picture
+
             double[] predicted = this.mode.getValue() == BACKTRACK && found != null ? this.predictTarget(found) : null;
             this.snapshot(player, found, predicted);
         }
@@ -696,12 +672,7 @@ public final class BackTrackModes implements PropertyGroup {
                 break;
             case LAGTRACK:
                 if (player.ticksExisted >= 10 && this.countMode.getValue() == 0) {
-                    // the count is taken now, not from the last received packet, so a gap in incoming packets
-                    // cannot stretch the lag past its budget
                     if (this.lagTrackActive && this.lagPacketsNow() > this.drawnMaxLagPackets) {
-                        // the original sends a flush marker down the receive path here: the lag decision runs
-                        // as for a received packet, so the budget ends the lag (outgoing let go, cooldown
-                        // started) even when no packet arrives
                         this.lagTrackMarker();
                     }
                     this.lagPacketCount++;
@@ -787,13 +758,11 @@ public final class BackTrackModes implements PropertyGroup {
         }
     }
 
-    /** The lag counted so far, less the own ping when lag-subtract-ping is on. */
     private int lagPacketsNow() {
         return this.subtractPingLag.getValue()
                 ? (int) (Math.max(0, this.lagPacketCount * 50 - Ping.own()) / 50.0) : this.lagPacketCount;
     }
 
-    /** The receive-side LAGTRACK decision for the original's flush marker: no packet of its own to hold. */
     private void lagTrackMarker() {
         synchronized (this.lock) {
             this.updateLagTrackState();
@@ -954,7 +923,7 @@ public final class BackTrackModes implements PropertyGroup {
     private Vec3 advance(EntityLivingBase t, Packet<?> packet) {
         if (packet instanceof S14PacketEntity) {
             S14PacketEntity p = (S14PacketEntity) packet;
-            // by id: looking the entity up in the world is not safe on the network thread
+
             if (((atlas.mixin.IAccessorS14PacketEntity) p).getEntityId() != t.getEntityId()) {
                 return null;
             }
@@ -1012,11 +981,6 @@ public final class BackTrackModes implements PropertyGroup {
         return new double[]{now.xCoord + dx, now.yCoord + dy, now.zCoord + dz};
     }
 
-    /**
-     * Lets go every held packet, in order (see OrderedRelease). It takes no lock of this class: it can run inside
-     * the game loop's run of the client-thread tasks (a module turned off by a task), while a network-thread
-     * release holds {@code lock} and waits for that run to end.
-     */
     private void flushIncoming() {
         PacketQueue.releaseInOrder(new Supplier<Held>() {
             @Override
@@ -1051,7 +1015,7 @@ public final class BackTrackModes implements PropertyGroup {
             return;
         }
         Vec3 eyes = this.eyes(player);
-        // everything up to the last target move that is back in range, before the first one that is not
+
         Held last = null;
         for (Held held : this.incoming) {
             if (held.targetPos == null) {
@@ -1067,7 +1031,6 @@ public final class BackTrackModes implements PropertyGroup {
         }
     }
 
-    /** The held packets from the oldest through {@code last}; nothing if another release took {@code last} already. */
     private final class Through implements Supplier<Held> {
         private final Held last;
         private boolean started;
@@ -1119,10 +1082,6 @@ public final class BackTrackModes implements PropertyGroup {
         }
     }
 
-    /**
-     * What the receive side may know of the client, taken on the client thread: one object, so the target, its
-     * box and its predicted position always belong together, tied to the world and the player it was taken for.
-     */
     private static final class Snap {
         final net.minecraft.world.World world;
         final EntityPlayerSP player;
@@ -1131,7 +1090,7 @@ public final class BackTrackModes implements PropertyGroup {
         final boolean attack;
         final EntityLivingBase target;
         final AxisAlignedBB targetBox;
-        /** Where BACKTRACK predicts this target next tick, or null. */
+
         final double[] predicted;
 
         Snap(net.minecraft.world.World world, EntityPlayerSP player, Vec3 eyes, Vec3 feet, boolean attack,
@@ -1149,11 +1108,6 @@ public final class BackTrackModes implements PropertyGroup {
 
     private volatile Snap snap;
 
-    /**
-     * The player whose world a join, respawn or disconnect has ended. Until the client has applied that packet
-     * (it then has a new player), a picture of that player is out of date: none is published, and the receive
-     * side ignores one published just before.
-     */
     private final java.util.concurrent.atomic.AtomicReference<EntityPlayerSP> endedFor =
             new java.util.concurrent.atomic.AtomicReference<EntityPlayerSP>();
 
@@ -1170,7 +1124,6 @@ public final class BackTrackModes implements PropertyGroup {
 
     private final ThreadLocal<Snap> pinned = new ThreadLocal<Snap>();
 
-    /** The picture a receive decision pinned, else the latest one. */
     private Snap current() {
         Snap s = this.pinned.get();
         return s != null ? s : this.snap;
@@ -1191,7 +1144,7 @@ public final class BackTrackModes implements PropertyGroup {
         if (s != null && s.target == t && s.targetBox != null) {
             return s.targetBox;
         }
-        // only the client thread reads the live box; the network thread goes by where the server has it
+
         return mc.isCallingFromMinecraftThread() ? t.getEntityBoundingBox() : boxAt(t, serverPosition(t));
     }
 

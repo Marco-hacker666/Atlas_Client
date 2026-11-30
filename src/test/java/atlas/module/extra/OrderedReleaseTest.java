@@ -14,6 +14,7 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import static org.junit.Assert.assertEquals;
@@ -44,8 +45,17 @@ public class OrderedReleaseTest {
         }
     };
 
+    /** Every packet here arrived on {@code origin}: by default the connection that was current at the start. */
+    private Object origin = this.connection.get();
+    private final Function<String, Object> originOf = new Function<String, Object>() {
+        @Override
+        public Object apply(String packet) {
+            return OrderedReleaseTest.this.origin;
+        }
+    };
+
     private int release(Queue<String> held, boolean clientThread) {
-        return OrderedRelease.release(this.tasks, poll(held), this.apply, this.current, clientThread, RUN);
+        return OrderedRelease.release(this.tasks, poll(held), this.originOf, this.apply, this.current, clientThread, RUN);
     }
 
     private static Supplier<String> poll(final Queue<String> held) {
@@ -165,7 +175,8 @@ public class OrderedReleaseTest {
                             public String get() {
                                 return left[0]-- > 0 ? held.poll() : null;
                             }
-                        }, OrderedReleaseTest.this.apply, OrderedReleaseTest.this.current, clientThread, RUN);
+                        }, OrderedReleaseTest.this.originOf, OrderedReleaseTest.this.apply,
+                                OrderedReleaseTest.this.current, clientThread, RUN);
                     }
                 } catch (Throwable t) {
                     failure.set(t);
@@ -208,6 +219,48 @@ public class OrderedReleaseTest {
         this.connection.set(new Object());
         gameLoop();
         assertTrue("applied " + this.applied, this.applied.isEmpty());
+    }
+
+    @Test
+    public void aPacketLetGoOnlyAfterTheNextConnectionIsUpIsDropped() throws Exception {
+        final Queue<String> held = new ConcurrentLinkedQueue<String>();
+        final CountDownLatch received = new CountDownLatch(1);
+        final CountDownLatch reconnected = new CountDownLatch(1);
+        final CountDownLatch released = new CountDownLatch(1);
+        // the packet arrived on the first connection (origin); its thread pauses until a new connection is
+        // current, then adds and lets it go
+        Thread network = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    received.countDown();
+                    reconnected.await();
+                    held.add("old");
+                    release(held, false);
+                } catch (InterruptedException ignored) {
+                } finally {
+                    released.countDown();
+                }
+            }
+        });
+        network.start();
+        assertTrue(received.await(5, TimeUnit.SECONDS));
+        this.connection.set(null);
+        this.connection.set(new Object());
+        reconnected.countDown();
+        assertTrue(released.await(5, TimeUnit.SECONDS));
+        gameLoop();
+        assertTrue("applied " + this.applied, this.applied.isEmpty());
+        assertTrue(this.tasks.isEmpty());
+    }
+
+    @Test
+    public void aRespawnKeepsTheConnectionSoItsPacketsStay() {
+        // a respawn changes the world, not the connection: what was held is still applied, in order
+        Queue<String> held = new ConcurrentLinkedQueue<String>(Arrays.asList("chunk", "spawn"));
+        assertEquals(2, release(held, false));
+        gameLoop();
+        assertEquals(Arrays.asList("chunk", "spawn"), this.applied);
     }
 
     @Test

@@ -3,6 +3,7 @@ package atlas.module.extra;
 import java.util.Queue;
 import java.util.concurrent.FutureTask;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -18,8 +19,9 @@ import java.util.function.Supplier;
  * before first, these packets after (they are applied as soon as they were before). Inside that run they are
  * only queued, and the loop reaches them after the tasks ahead of them.
  *
- * <p>A packet is applied only while the connection it was let go on is still the current one; a packet from a
- * connection that has closed or been replaced is dropped, never applied to the next.
+ * <p>Each packet carries the connection it arrived on. It is applied only while that connection is still the
+ * current one: a packet from a connection that has closed or been replaced is dropped, never applied to the
+ * next, however late its thread got to letting it go. A respawn keeps the connection, so its packets stay.
  */
 public final class OrderedRelease {
     private OrderedRelease() {
@@ -27,31 +29,34 @@ public final class OrderedRelease {
 
     /**
      * @param tasks        the client thread's task queue (its own lock guards it)
-     * @param source       gives the next packet to let go, already taken off its holder, or null when done;
-     *                     it is only called while the queue's lock is held
-     * @param apply        applies one packet on the client thread
-     * @param connection   the current connection, or null when there is none (then the packets are dropped)
+     * @param source       gives the next held item, already taken off its holder, or null when done; it is only
+     *                     called while the queue's lock is held
+     * @param originOf     the connection an item arrived on
+     * @param apply        applies one item on the client thread
+     * @param connection   the current connection, or null when there is none
      * @param clientThread whether this runs on the client thread
      * @param runner       runs one task the way the game loop does
-     * @return how many packets were queued
+     * @return how many items were queued (the rest were dropped)
      */
-    public static <T> int release(Queue<FutureTask<?>> tasks, Supplier<T> source, final Consumer<T> apply,
-                                  final Supplier<?> connection, boolean clientThread, Consumer<FutureTask<?>> runner) {
+    public static <T> int release(Queue<FutureTask<?>> tasks, Supplier<T> source, Function<T, ?> originOf,
+                                  final Consumer<T> apply, final Supplier<?> connection, boolean clientThread,
+                                  Consumer<FutureTask<?>> runner) {
         boolean inLoop = Thread.holdsLock(tasks);
         int queued = 0;
         synchronized (tasks) {
-            final Object current = connection.get();
+            Object current = connection.get();
             T item;
             while ((item = source.get()) != null) {
-                if (current == null) {
+                final Object origin = originOf.apply(item);
+                if (current == null || origin != current) {
                     continue;
                 }
-                final T packet = item;
+                final T held = item;
                 tasks.add(new FutureTask<Void>(new Runnable() {
                     @Override
                     public void run() {
-                        if (connection.get() == current) {
-                            apply.accept(packet);
+                        if (connection.get() == origin) {
+                            apply.accept(held);
                         }
                     }
                 }, null));

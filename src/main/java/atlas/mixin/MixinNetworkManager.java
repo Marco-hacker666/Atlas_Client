@@ -45,7 +45,7 @@ public abstract class MixinNetworkManager {
             if (Atlas.delayManager != null && Atlas.delayManager.shouldDelay((Packet<INetHandlerPlayClient>) packet)) {
                 callbackInfo.cancel();
             } else {
-                PacketEvent event = new PacketEvent(EventType.RECEIVE, packet);
+                PacketEvent event = new PacketEvent(EventType.RECEIVE, packet, handler);
                 EventManager.call(event);
                 if (event.isCancelled()) {
                     callbackInfo.cancel();

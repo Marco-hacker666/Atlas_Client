@@ -16,12 +16,24 @@ import net.minecraft.util.Util;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.FutureTask;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 public final class PacketQueue {
     private final String holder;
     private final boolean incoming;
-    private final ConcurrentLinkedQueue<Packet<?>> queue = new ConcurrentLinkedQueue<Packet<?>>();
+    private final ConcurrentLinkedQueue<Held> queue = new ConcurrentLinkedQueue<Held>();
+
+    /** A held packet and the connection it came on (or, sent, the one it was meant for). */
+    private static final class Held {
+        final Packet<?> packet;
+        final Object origin;
+
+        Held(Packet<?> packet, Object origin) {
+            this.packet = packet;
+            this.origin = origin;
+        }
+    }
 
     public PacketQueue(String holder, boolean incoming) {
         this.holder = holder;
@@ -41,24 +53,33 @@ public final class PacketQueue {
         if (this.queue.size() >= 2000 || !atlas.management.PacketHub.take(event, this.holder)) {
             return false;
         }
-        this.queue.add(event.getPacket());
+        this.queue.add(new Held(event.getPacket(), originOf(event)));
         return true;
     }
 
     public void release() {
         if (this.incoming) {
             // no lock of this queue: see OrderedRelease (the order is kept by the task queue's lock)
-            releaseInOrder(this.queue::poll);
+            releaseInOrder(new Supplier<Held>() {
+                @Override
+                public Held get() {
+                    return PacketQueue.this.queue.poll();
+                }
+            }, HELD_PACKET, HELD_ORIGIN);
             return;
         }
         synchronized (this) {
-            if (Minecraft.getMinecraft().getNetHandler() == null) {
+            Object current = Minecraft.getMinecraft().getNetHandler();
+            if (current == null) {
                 this.queue.clear();
                 return;
             }
-            Packet<?> p;
-            while ((p = this.queue.poll()) != null) {
-                PacketUtil.sendPacketNoEvent(p);
+            Held held;
+            while ((held = this.queue.poll()) != null) {
+                // a packet meant for a connection that is gone is not sent on the next one
+                if (held.origin == current) {
+                    PacketUtil.sendPacketNoEvent(held.packet);
+                }
             }
         }
     }
@@ -76,17 +97,33 @@ public final class PacketQueue {
                 || packet instanceof S40PacketDisconnect;
     }
 
+    /**
+     * The connection a packet belongs to: the one a received packet arrived on (taken from that connection, see
+     * {@link PacketEvent#getConnection()}), else the current one.
+     */
+    public static Object originOf(PacketEvent event) {
+        Object connection = event.getConnection();
+        return connection != null ? connection : Minecraft.getMinecraft().getNetHandler();
+    }
+
+    private static final Function<Held, Packet<?>> HELD_PACKET = new Function<Held, Packet<?>>() {
+        @Override
+        public Packet<?> apply(Held held) {
+            return held.packet;
+        }
+    };
+
+    private static final Function<Held, Object> HELD_ORIGIN = new Function<Held, Object>() {
+        @Override
+        public Object apply(Held held) {
+            return held.origin;
+        }
+    };
+
     private static final Supplier<NetHandlerPlayClient> CONNECTION = new Supplier<NetHandlerPlayClient>() {
         @Override
         public NetHandlerPlayClient get() {
             return Minecraft.getMinecraft().getNetHandler();
-        }
-    };
-
-    private static final Consumer<Packet<?>> APPLY = new Consumer<Packet<?>>() {
-        @Override
-        public void accept(Packet<?> packet) {
-            apply(packet, Minecraft.getMinecraft().getNetHandler());
         }
     };
 
@@ -98,14 +135,20 @@ public final class PacketQueue {
     };
 
     /**
-     * Lets go the incoming packets {@code source} gives, in the order they were held, from any thread
+     * Lets go the held incoming packets {@code source} gives, in the order they were held, from any thread
      * (see {@link OrderedRelease}): queued behind the client thread's tasks, applied there, and only on the
-     * connection they were let go on.
+     * connection each one arrived on.
      */
-    public static int releaseInOrder(Supplier<Packet<?>> source) {
+    public static <T> int releaseInOrder(Supplier<T> source, final Function<T, Packet<?>> packetOf,
+                                         Function<T, ?> originOf) {
         Minecraft mc = Minecraft.getMinecraft();
-        return OrderedRelease.release(((IAccessorMinecraft) mc).getScheduledTasks(), source, APPLY, CONNECTION,
-                mc.isCallingFromMinecraftThread(), RUN);
+        return OrderedRelease.release(((IAccessorMinecraft) mc).getScheduledTasks(), source, originOf,
+                new Consumer<T>() {
+                    @Override
+                    public void accept(T held) {
+                        apply(packetOf.apply(held), Minecraft.getMinecraft().getNetHandler());
+                    }
+                }, CONNECTION, mc.isCallingFromMinecraftThread(), RUN);
     }
 
     @SuppressWarnings("unchecked")

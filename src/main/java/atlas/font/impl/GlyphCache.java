@@ -36,7 +36,20 @@ public class GlyphCache {
     private final int[] imageData = new int[TEXTURE_WIDTH * TEXTURE_HEIGHT];
     private final IntBuffer imageBuffer = ByteBuffer.allocateDirect(4 * TEXTURE_WIDTH * TEXTURE_HEIGHT).order(ByteOrder.BIG_ENDIAN).asIntBuffer();
     private final IntBuffer singleIntBuffer = GLAllocation.createDirectIntBuffer(1);
-    private final List<Font> allFonts = Arrays.asList(GraphicsEnvironment.getLocalGraphicsEnvironment().getAllFonts());
+
+    private static List<Font> systemFonts;
+    private final List<Font> allFonts = systemFonts();
+
+    private static synchronized List<Font> systemFonts() {
+        if (systemFonts == null) {
+            try {
+                systemFonts = Arrays.asList(GraphicsEnvironment.getLocalGraphicsEnvironment().getAllFonts());
+            } catch (Throwable e) {
+                systemFonts = new ArrayList<>();
+            }
+        }
+        return systemFonts;
+    }
     private final List<Font> usedFonts = new ArrayList<>();
 
     private int textureName;
@@ -64,7 +77,10 @@ public class GlyphCache {
         glyphCacheGraphics.setComposite(AlphaComposite.Src);
         allocateGlyphCacheTexture();
         allocateStringImage(STRING_WIDTH, STRING_HEIGHT);
-        GraphicsEnvironment.getLocalGraphicsEnvironment().preferLocaleFonts();
+        try {
+            GraphicsEnvironment.getLocalGraphicsEnvironment().preferLocaleFonts();
+        } catch (Throwable ignored) {
+        }
     }
 
     void setDefaultFont(Font font, int size, boolean antiAlias) {

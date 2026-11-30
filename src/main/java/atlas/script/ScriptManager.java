@@ -588,7 +588,9 @@ public final class ScriptManager {
     private static void openInSystem(File file) {
         Thread thread = new Thread(() -> {
             try {
-                java.awt.Desktop.getDesktop().open(file.getAbsoluteFile());
+                if (!atlas.util.Platform.open(file)) {
+                    return;
+                }
             } catch (Throwable e) {
                 try {
                     org.lwjgl.Sys.openURL(file.getAbsoluteFile().toURI().toString());

@@ -131,6 +131,9 @@ final class AtlasProfiles {
 
     static void openFolder() {
         try {
+            if (atlas.util.Platform.isAndroid()) {
+                throw new UnsupportedOperationException("no desktop");
+            }
             java.awt.Desktop.getDesktop().open(DIR.getCanonicalFile());
         } catch (Throwable desktopFailed) {
             try {

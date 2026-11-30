@@ -15,20 +15,73 @@ public class CharRenderer {
     Font font;
     boolean antiAlias, fractionalMetrics;
     int fontHeight = -1;
-    DynamicTexture tex;
+    GlyphSheet tex;
+
+    private BufferedImage pending;
+    private boolean measured;
+
+    public static final class GlyphSheet {
+        private int id = -1;
+
+        GlyphSheet(BufferedImage image) {
+            this.id = net.minecraft.client.renderer.texture.TextureUtil.glGenTextures();
+            net.minecraft.client.renderer.texture.TextureUtil.uploadTextureImageAllocate(this.id, image, false, false);
+        }
+
+        public int getGlTextureId() {
+            return this.id;
+        }
+
+        public void deleteGlTexture() {
+            if (this.id != -1) {
+                net.minecraft.client.renderer.texture.TextureUtil.deleteTexture(this.id);
+                this.id = -1;
+            }
+        }
+    }
 
     public CharRenderer(Font font, boolean antiAlias, boolean fractionalMetrics) {
         this.font = font;
         this.antiAlias = antiAlias;
         this.fractionalMetrics = fractionalMetrics;
         this.imgSize = font.getSize() >= 48 ? 1024 : 512;
-        this.tex = this.setupTexture(font, antiAlias, fractionalMetrics, this.charData);
     }
 
-    public void destroy() {
+    protected final synchronized void ensureMetrics() {
+        if (!this.measured) {
+            this.pending = this.generateFontImage(this.font, this.antiAlias, this.fractionalMetrics, this.charData);
+            this.measured = true;
+        }
+    }
+
+    protected final synchronized void ensureTexture() {
+        this.ensureMetrics();
+        if (this.tex == null && this.pending != null) {
+            this.tex = new GlyphSheet(this.pending);
+            this.pending = null;
+        }
+    }
+
+    private synchronized void rebuild() {
+        boolean uploaded = this.tex != null;
         if (this.tex != null) {
             this.tex.deleteGlTexture();
+            this.tex = null;
         }
+        this.measured = false;
+        this.pending = null;
+        if (uploaded) {
+            this.ensureTexture();
+        }
+    }
+
+    public synchronized void destroy() {
+        if (this.tex != null) {
+            this.tex.deleteGlTexture();
+            this.tex = null;
+        }
+        this.pending = null;
+        this.measured = false;
     }
 
     protected DynamicTexture setupTexture(Font font, boolean antiAlias, boolean fractionalMetrics, CharData[] chars) {
@@ -118,23 +171,20 @@ public class CharRenderer {
     public void setAntiAlias(boolean antiAlias) {
         if (this.antiAlias != antiAlias) {
             this.antiAlias = antiAlias;
-            if (this.tex != null) this.tex.deleteGlTexture();
-            this.tex = this.setupTexture(this.font, antiAlias, this.fractionalMetrics, this.charData);
+            this.rebuild();
         }
     }
 
     public void setFractionalMetrics(boolean fractionalMetrics) {
         if (this.fractionalMetrics != fractionalMetrics) {
             this.fractionalMetrics = fractionalMetrics;
-            if (this.tex != null) this.tex.deleteGlTexture();
-            this.tex = this.setupTexture(this.font, this.antiAlias, fractionalMetrics, this.charData);
+            this.rebuild();
         }
     }
 
     public void setFont(Font font) {
         this.font = font;
-        if (this.tex != null) this.tex.deleteGlTexture();
-        this.tex = this.setupTexture(font, this.antiAlias, this.fractionalMetrics, this.charData);
+        this.rebuild();
     }
 
     public static class CharData {

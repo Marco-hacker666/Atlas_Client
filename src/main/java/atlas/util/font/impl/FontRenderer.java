@@ -65,6 +65,7 @@ public class FontRenderer extends CharRenderer implements IFont {
             drawString(text, x + 1, y + 1, (color & 0xFCFCFC) >> 2 | color & 0xFF000000, false);
         }
 
+        this.ensureTexture();
         CharData[] currentData = this.charData;
         double alpha = (color >> 24 & 255) / 255f;
         x = (x - 1) * sr.getScaleFactor();
@@ -162,6 +163,7 @@ public class FontRenderer extends CharRenderer implements IFont {
         text = atlas.module.modules.NickHider.apply(text);
 
         double width = 0;
+        this.ensureMetrics();
         CharData[] currentData = charData;
 
         for (int index = 0; index < text.length(); index++) {
@@ -181,6 +183,7 @@ public class FontRenderer extends CharRenderer implements IFont {
 
     public double getHeight() {
         ScaledResolution sr = new ScaledResolution(Minecraft.getMinecraft());
+        this.ensureMetrics();
         return (this.fontHeight - 8) / (double) sr.getScaleFactor();
     }
 

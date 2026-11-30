@@ -21,7 +21,13 @@ public final class Auras {
 
     public static EntityLivingBase target() {
         KillAura old = old();
-        return old != null && old.isEnabled() ? old.getTarget() : null;
+        EntityLivingBase t = old != null && old.isEnabled() ? old.getTarget() : null;
+        return t != null ? t : noiseTarget();
+    }
+
+    private static EntityLivingBase noiseTarget() {
+        Module module = Atlas.moduleManager == null ? null : Atlas.moduleManager.modules.get(atlas.module.modules.NoiseAura.class);
+        return module instanceof atlas.module.modules.NoiseAura ? ((atlas.module.modules.NoiseAura) module).getTarget() : null;
     }
 
     public static EntityLivingBase attackingTarget() {
@@ -34,8 +40,25 @@ public final class Auras {
         return old != null && old.isEnabled() && old.blocksByItself();
     }
 
+    /**
+     * The reach of the aura whose target {@link #target()} gives, so a check on that target uses its own reach
+     * (NoiseAura's moves with its range mode). With no target: KillAura's if it is on, else NoiseAura's.
+     */
     public static float attackRange(float fallback) {
         KillAura old = old();
-        return old != null && old.isEnabled() ? old.attackReach() : fallback;
+        boolean oldOn = old != null && old.isEnabled();
+        if (oldOn && old.getTarget() != null) {
+            return old.attackReach();
+        }
+        Module module = Atlas.moduleManager == null ? null : Atlas.moduleManager.modules.get(atlas.module.modules.NoiseAura.class);
+        atlas.module.modules.NoiseAura noise = module instanceof atlas.module.modules.NoiseAura
+                ? (atlas.module.modules.NoiseAura) module : null;
+        if (noise != null && noise.getTarget() != null) {
+            return noise.attackReach();
+        }
+        if (oldOn) {
+            return old.attackReach();
+        }
+        return noise != null && noise.isEnabled() ? noise.attackReach() : fallback;
     }
 }

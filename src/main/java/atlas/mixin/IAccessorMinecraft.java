@@ -37,4 +37,8 @@ public interface IAccessorMinecraft {
 
     @Accessor("defaultResourcePacks")
     java.util.List<net.minecraft.client.resources.IResourcePack> getDefaultResourcePacks();
+
+    /** The client-thread tasks: packets the network thread handed over wait here until the game loop runs them. */
+    @Accessor("scheduledTasks")
+    java.util.Queue<java.util.concurrent.FutureTask<?>> getScheduledTasks();
 }

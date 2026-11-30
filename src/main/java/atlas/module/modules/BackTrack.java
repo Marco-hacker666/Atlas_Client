@@ -78,21 +78,38 @@ public class BackTrack extends Module {
     public final BooleanProperty onlyInCombat;
     public final BooleanProperty requireAttackKey;
 
+    public final atlas.module.extra.BackTrackModes modes;
+    private int lastMode = -1;
+
     private volatile boolean attackKeyHeld;
 
     private final Object lock = new Object();
-    private final ConcurrentLinkedQueue<Packet<?>> incomingQueue = new ConcurrentLinkedQueue<>();
+    private final ConcurrentLinkedQueue<Held> incomingQueue = new ConcurrentLinkedQueue<>();
+
+    /** A held packet and the connection it arrived on: it is never applied on another. */
+    private static final class Held {
+        final Packet<?> packet;
+        final Object origin;
+
+        Held(Packet<?> packet, Object origin) {
+            this.packet = packet;
+            this.origin = origin;
+        }
+    }
+
+    private static final java.util.function.Function<Held, Packet<?>> HELD_PACKET = held -> held.packet;
+    private static final java.util.function.Function<Held, Object> HELD_ORIGIN = held -> held.origin;
 
     private volatile EntityLivingBase target;
 
     private volatile Vec3 realPosition;
 
     public EntityLivingBase getBacktrackTarget() {
-        return this.target;
+        return this.modes != null && this.modes.active() ? this.modes.target() : this.target;
     }
 
     public Vec3 getBacktrackPosition() {
-        return this.realPosition;
+        return this.modes != null && this.modes.active() ? this.modes.realPosition() : this.realPosition;
     }
     private volatile long backtrackStartTime = 0L;
     private volatile int rolledDelay = 0;
@@ -122,7 +139,7 @@ public class BackTrack extends Module {
     public BackTrack() {
         super("Backtrack", false);
 
-        atlas.management.PacketHub.registerIncoming("Backtrack", () -> this.incomingQueue.size(), this::releaseIncoming);
+        atlas.management.PacketHub.registerIncoming("Backtrack", this::heldCount, this::releaseEverything);
 
         atlas.management.PacketHolds.register(() -> {
             int count = this.incomingQueue.size();
@@ -169,12 +186,14 @@ public class BackTrack extends Module {
         this.hitStats = new BooleanProperty("hit-stats", false);
         this.onlyInCombat = new BooleanProperty("only-in-combat", true);
         this.requireAttackKey = new BooleanProperty("require-attack-key", false);
+        this.modes = new atlas.module.extra.BackTrackModes(this::isValidTarget, this::fightTarget);
         instance = this;
     }
 
     @Override
     public void onEnabled() {
-        incomingQueue.clear();
+        // not cleared: a packet the network thread took in across a quick off and on is let go, not dropped
+        releaseIncoming();
         realPosition = null;
         backtrackStartTime = 0L;
         rolledDelay = 0;
@@ -192,34 +211,39 @@ public class BackTrack extends Module {
         swingPendingAt = 0L;
         lastTargetHurtTime = 0;
         holds = 0;
+        modes.onEnabled();
+        lastMode = modes.mode.getValue();
     }
 
     @Override
     public void onDisabled() {
         setLagRangeEnabled(true);
+        // (no clear after it: a packet the network thread takes in meanwhile is let go by its own re-check)
         releaseIncoming();
-        incomingQueue.clear();
         realPosition = null;
         target = null;
         lastAttacked = null;
         lastAttackTime = 0L;
         espPrevious = null;
         espCurrent = null;
+        modes.onDisabled();
     }
 
     @EventTarget(whenDisabled = true)
     public void onLoadWorld(atlas.events.LoadWorldEvent event) {
-        synchronized (lock) {
+        // The old world's packets went ahead of the packet that ended it (flushes). What is still held came
+        // after it and belongs to the new world: it is let go in order (inside the game loop's task run it is
+        // only queued, so it applies after the world is in place). A closed connection drops it.
+        if (event.isUnload()) {
             incomingQueue.clear();
-            backtrackStartTime = 0L;
-            rolledDelay = 0;
-            realPosition = null;
         }
+        releaseIncoming();
         target = null;
         espPrevious = null;
         espCurrent = null;
         espAlpha = 0.0F;
         espAlphaPrevious = 0.0F;
+        modes.onLoadWorld(event.isUnload());
     }
 
     private int baseDelay() {
@@ -230,8 +254,15 @@ public class BackTrack extends Module {
         return this.isEnabled() ? currentMaxDelay() : 0;
     }
 
+    private void releaseEverything() {
+        releaseIncoming();
+        if (modes != null) {
+            modes.releaseAll();
+        }
+    }
+
     public int heldCount() {
-        return incomingQueue.size();
+        return incomingQueue.size() + (modes == null ? 0 : modes.heldCount());
     }
 
     private int currentMaxDelay() {
@@ -351,28 +382,35 @@ public class BackTrack extends Module {
         return false;
     }
 
+    /**
+     * Lets every held packet go, in the order held, on any thread (see OrderedRelease). Inside the game loop's
+     * run of the client-thread tasks (a module turned off or a world loaded by a task) it does not wait for
+     * {@code lock}: a network-thread release may hold it while it waits to queue behind those tasks.
+     */
     private void releaseIncoming() {
+        if (atlas.module.extra.PacketQueue.insideTaskRun()) {
+            releaseHeld();
+            return;
+        }
         synchronized (lock) {
-            if (!incomingQueue.isEmpty()) {
-                lastReleaseAt = System.currentTimeMillis();
-            }
-            if (mc.getNetHandler() == null) {
-                incomingQueue.clear();
-            } else {
-                Packet<?> p;
-                while ((p = incomingQueue.poll()) != null) processPacketUnchecked(p);
-            }
-            backtrackStartTime = 0L;
-            rolledDelay = 0;
-            realPosition = null;
+            releaseHeld();
         }
     }
 
-    @SuppressWarnings("unchecked")
-    private static <T extends net.minecraft.network.INetHandler> void processPacketUnchecked(Packet<T> packet) {
-        try {
-            packet.processPacket((T) Minecraft.getMinecraft().getNetHandler());
-        } catch (net.minecraft.network.ThreadQuickExitException ignored) {
+    private void releaseHeld() {
+        if (!incomingQueue.isEmpty()) {
+            lastReleaseAt = System.currentTimeMillis();
+        }
+        atlas.module.extra.PacketQueue.releaseInOrder(incomingQueue::poll, HELD_PACKET, HELD_ORIGIN);
+        backtrackStartTime = 0L;
+        rolledDelay = 0;
+        realPosition = null;
+    }
+
+    /** A packet taken in after the module was turned off (or left the Atlas mode) is let go at once. */
+    private void releaseIfStopped() {
+        if (!isEnabled() || modes.active()) {
+            releaseHeld();
         }
     }
 
@@ -392,6 +430,18 @@ public class BackTrack extends Module {
     @EventTarget
     public void onPacket(PacketEvent event) {
         if (!isEnabled() || mc.thePlayer == null || mc.theWorld == null) return;
+        if (modes.active()) {
+            Module placing = Atlas.moduleManager.getModule(Scaffold.class);
+            if (placing != null && placing.isEnabled()) {
+                modes.releaseAll();
+                return;
+            }
+            modes.onPacket(event);
+            if (event.getType() == EventType.SEND && !event.isCancelled()) {
+                modes.noteSent(event.getPacket());
+            }
+            return;
+        }
         if (event.getType() != EventType.RECEIVE) return;
         Module scaffold = Atlas.moduleManager.getModule(Scaffold.class);
         if (scaffold != null && scaffold.isEnabled()) {
@@ -439,7 +489,8 @@ public class BackTrack extends Module {
                         && atlas.management.PacketHub.take(event, "Backtrack")) {
                     if (!holding) holds++;
                     realPosition = next;
-                    incomingQueue.add(packet);
+                    incomingQueue.add(new Held(packet, atlas.module.extra.PacketQueue.originOf(event)));
+                    releaseIfStopped();
                 } else {
                     releaseIncoming();
                 }
@@ -447,7 +498,8 @@ public class BackTrack extends Module {
             }
             if (holding && (hold.getValue() == 1 || aboutTarget(packet))
                     && atlas.management.PacketHub.take(event, "Backtrack")) {
-                incomingQueue.add(packet);
+                incomingQueue.add(new Held(packet, atlas.module.extra.PacketQueue.originOf(event)));
+                releaseIfStopped();
             }
         }
     }
@@ -455,6 +507,18 @@ public class BackTrack extends Module {
     @EventTarget(Priority.LOW)
     public void onTick(TickEvent event) {
         if (!isEnabled() || mc.thePlayer == null || mc.theWorld == null) return;
+        if (event.getType() == EventType.PRE && modes.mode.getValue() != lastMode) {
+            releaseIncoming();
+            modes.onModeChanged();
+            lastMode = modes.mode.getValue();
+        }
+        if (modes.active()) {
+            if (event.getType() == EventType.PRE) {
+                attackKeyHeld = atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindAttack.getKeyCode());
+                modes.onTickPre();
+            }
+            return;
+        }
         if (event.getType() == EventType.PRE) tickPre();
     }
 
@@ -524,6 +588,10 @@ public class BackTrack extends Module {
     @EventTarget(Priority.HIGH)
     public void onRender3D(Render3DEvent event) {
         if (!isEnabled() || !esp.getValue()) return;
+        if (modes.active()) {
+            modes.render(event.getPartialTicks());
+            return;
+        }
         EntityLivingBase t = target;
         if (t == null || espCurrent == null || espPrevious == null) return;
         float partial = event.getPartialTicks();
@@ -577,6 +645,17 @@ public class BackTrack extends Module {
         RenderUtil.disableRenderState();
     }
 
+    private EntityLivingBase fightTarget() {
+        EntityLivingBase auraTarget = atlas.util.Auras.target();
+        if (auraTarget != null) return auraTarget;
+        if (lastAttacked != null && !lastAttacked.isDead && mc.thePlayer != null
+                && System.currentTimeMillis() - lastAttackTime <= COMBAT_LOCK_MS
+                && mc.thePlayer.getDistanceToEntity(lastAttacked) <= 8.0F && isValidTarget(lastAttacked)) {
+            return lastAttacked;
+        }
+        return null;
+    }
+
     private EntityLivingBase resolveTarget() {
         EntityLivingBase auraTarget = atlas.util.Auras.target();
         if (auraTarget != null) return auraTarget;
@@ -616,8 +695,19 @@ public class BackTrack extends Module {
         return action.get();
     }
 
+    @EventTarget
+    public void onLeftClick(atlas.events.LeftClickMouseEvent event) {
+        if (!isEnabled() || mc.thePlayer == null || !modes.active()) return;
+        if (!modes.allowsClick(atlas.util.Auras.attackRange(3.0F))) {
+            event.setCancelled(true);
+        }
+    }
+
     @Override
     public String[] getSuffix() {
+        if (modes.active()) {
+            return new String[]{modes.mode.getModeString(), modes.suffix()};
+        }
         String held = holds + (holds == 1 ? " hold" : " holds");
         if (hitStats.getValue() && swings > 0) {
             return new String[]{ currentMaxDelay() + "ms", held, (landed * 100 / swings) + "% of " + swings };

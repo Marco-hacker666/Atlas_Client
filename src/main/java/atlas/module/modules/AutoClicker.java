@@ -267,7 +267,7 @@ public class AutoClicker extends Module {
                 // Adapted from raven inventory start-delay arming.
                 if (this.isEnabled() && this.canClick() && mc.gameSettings.keyBindAttack.isKeyDown()
                         && System.currentTimeMillis() - this.enabledAtMs >= (long) this.startDelayMs.getValue()) {
-                    if (!this.isInvFillPaused() && mc.thePlayer.isUsingItem() && BlockHit.fullManaging()) {
+                    if (!this.isInvFillPaused() && mc.thePlayer.isUsingItem()) {
                         this.clickDelay = Math.max(this.clickDelay, 0L);
                     }
                     if (!this.isInvFillPaused() && !mc.thePlayer.isUsingItem()) {

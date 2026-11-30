@@ -693,7 +693,9 @@ public class NoiseAura extends Module {
                 if ((this.target.hurtTime == 0 && this.ticksSinceBlockAttack > 4 || this.target.hurtTime == this.unblockAac.getValue())
                         && this.hit != null) {
                     this.unblock();
-                    this.attack(Math.max(1, n));
+                    // the forced click is the original's left click on the crosshair entity, which it skips for a
+                    // protected player: a friend (or other excluded player) in the way is not hit
+                    this.attack(attackable ? Math.max(1, n) : 0);
                     this.block();
                     this.ticksSinceBlockAttack = 0;
                 } else if (!mc.thePlayer.isUsingItem()) {
@@ -781,12 +783,18 @@ public class NoiseAura extends Module {
             if (!all.isEmpty()) {
                 this.swing();
             }
+            int hits = 0;
             for (int i = 0; i < all.size() && i < this.maxTargets.getValue(); i++) {
                 if (boxDistance(all.get(i)) <= this.currentRange) {
                     this.hitEntity(all.get(i));
+                    hits++;
                 }
             }
             this.recentClicks.add(System.currentTimeMillis());
+            // interval range counts the swing or the attacks sent, as the original counts its outgoing packets
+            if (this.rangeMode.getValue() == 2) {
+                this.intervalActions += this.intervalAction.getValue() == 1 ? (all.isEmpty() ? 0 : 1) : hits;
+            }
             return;
         }
         boolean miss = this.missClick.getValue() && ThreadLocalRandom.current().nextInt(100) > 99 - this.missClickChance.getValue();

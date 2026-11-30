@@ -135,6 +135,16 @@ public final class PacketQueue {
     };
 
     /**
+     * Whether this runs inside the game loop's own run of the client-thread tasks (it holds their lock). A
+     * holder must not wait for its own lock there: a network-thread release may hold that lock while it waits
+     * to queue a packet behind those tasks.
+     */
+    public static boolean insideTaskRun() {
+        Minecraft mc = Minecraft.getMinecraft();
+        return mc.isCallingFromMinecraftThread() && Thread.holdsLock(((IAccessorMinecraft) mc).getScheduledTasks());
+    }
+
+    /**
      * Lets go the held incoming packets {@code source} gives, in the order they were held, from any thread
      * (see {@link OrderedRelease}): queued behind the client thread's tasks, applied there, and only on the
      * connection each one arrived on.

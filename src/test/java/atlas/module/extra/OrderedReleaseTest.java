@@ -264,6 +264,64 @@ public class OrderedReleaseTest {
     }
 
     @Test
+    public void aDisableInsideTheTaskRunNeitherDeadlocksNorReorders() throws Exception {
+        // the holder's lifecycle: the network thread holds the holder's lock and lets packets go (it waits for
+        // the task queue's lock); the game loop is running a task that turns the holder off and lets the rest
+        // go without taking the holder's lock (as BackTrack does inside the task run)
+        final Object holderLock = new Object();
+        final Queue<String> held = new ConcurrentLinkedQueue<String>(Arrays.asList("1", "2", "3"));
+        final CountDownLatch networkHasHolderLock = new CountDownLatch(1);
+        final CountDownLatch networkDone = new CountDownLatch(1);
+        Thread network = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                synchronized (holderLock) {
+                    networkHasHolderLock.countDown();
+                    final int[] left = {1};
+                    OrderedRelease.release(OrderedReleaseTest.this.tasks, new Supplier<String>() {
+                        @Override
+                        public String get() {
+                            return left[0]-- > 0 ? held.poll() : null;
+                        }
+                    }, OrderedReleaseTest.this.originOf, OrderedReleaseTest.this.apply,
+                            OrderedReleaseTest.this.current, false, RUN);
+                }
+                networkDone.countDown();
+            }
+        });
+        queue(new Runnable() {
+            @Override
+            public void run() {
+                OrderedReleaseTest.this.applied.add("deferred");
+            }
+        });
+        final CountDownLatch loopDone = new CountDownLatch(1);
+        Thread loop = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                synchronized (OrderedReleaseTest.this.tasks) {
+                    try {
+                        network.start();
+                        networkHasHolderLock.await();
+                        // the disable task, run by the loop: no holder lock
+                        release(held, true);
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+                gameLoop();
+                loopDone.countDown();
+            }
+        });
+        loop.start();
+        assertTrue("deadlock", loopDone.await(10, TimeUnit.SECONDS));
+        assertTrue("deadlock", networkDone.await(10, TimeUnit.SECONDS));
+        gameLoop();
+        // the loop's own release took 1, 2, 3 before the network thread could queue anything: nothing is lost,
+        // nothing overtakes the deferred task
+        assertEquals(Arrays.asList("deferred", "1", "2", "3"), this.applied);
+    }
+
+    @Test
     public void withoutAConnectionNothingIsQueued() {
         this.connection.set(null);
         Queue<String> held = new ConcurrentLinkedQueue<String>(Arrays.asList("1", "2"));

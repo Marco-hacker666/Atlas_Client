@@ -23,7 +23,6 @@ import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.network.Packet;
-import net.minecraft.network.ThreadQuickExitException;
 import net.minecraft.network.play.client.C02PacketUseEntity;
 import net.minecraft.network.play.client.C03PacketPlayer;
 import net.minecraft.network.play.client.C07PacketPlayerDigging;
@@ -45,7 +44,6 @@ import net.minecraft.util.Vec3;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Iterator;
 import java.util.List;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.function.BooleanSupplier;
@@ -139,6 +137,8 @@ public final class BackTrackModes implements PropertyGroup {
     private final double[] predicted = new double[3];
 
     private volatile boolean delayingIncoming;
+    /** Between onEnabled and onDisabled: a packet taken in outside that is let go at once. */
+    private volatile boolean running;
     private boolean wasDelayingIncoming;
     private volatile boolean attackedTarget;
     private volatile boolean backtracking;
@@ -253,9 +253,11 @@ public final class BackTrackModes implements PropertyGroup {
         this.target = null;
         this.real = null;
         this.snap = null;
+        this.running = true;
     }
 
     public void onDisabled() {
+        this.running = false;
         this.flushIncoming();
         this.flushOutgoing();
         this.target = null;
@@ -342,45 +344,61 @@ public final class BackTrackModes implements PropertyGroup {
                 this.delayingIncoming = false;
                 return;
             }
-            EntityLivingBase t = s.target;
-            Vec3 moved = t == null ? null : this.advance(t, packet);
-            if (moved != null) {
-                this.previousReal = this.real != null ? this.real : serverPosition(t);
-                this.real = moved;
+            // every helper below reads this one picture, even if the client thread publishes a newer one meanwhile
+            this.pinned.set(s);
+            try {
+                this.decideAndHold(event, packet, player, s);
+            } finally {
+                this.pinned.remove();
             }
-            if (abortsIncoming(packet) || atlas.management.Arbiter.catching()) {
-                this.flushIncoming();
-                this.delayingIncoming = false;
-                return;
-            }
-            if (this.wasDelayingIncoming && !this.delayingIncoming) {
-                this.drawnHitRange = this.maxHitRange.random();
-            }
-            this.wasDelayingIncoming = this.delayingIncoming;
-
-            Decision decision = this.decideIncoming(t, player);
-            this.delayingIncoming = decision.delayed || decision.delayMs > 0;
-            boolean ready = player.ticksExisted > 5;
-            if (decision.delayed || decision.delayMs > 0 && ready) {
-                if (atlas.module.modules.PingFix.exempt(packet)) {
-                    return;
-                }
-                if (this.incoming.size() >= MAX_HELD || !atlas.management.PacketHub.take(event, "Backtrack")) {
-                    this.flushIncoming();
-                    return;
-                }
-                this.incoming.add(new Held(packet, moved));
-                if (decision.delayMs > 0 && !decision.delayed) {
-                    this.flushExpired(decision.delayMs);
-                    this.flushUntilTargetRange(decision.targetDistance, decision.target);
-                }
-                if (decision.delayed && decision.delayMs <= 0) {
-                    this.flushUntilTargetRange(decision.targetDistance, decision.target);
-                }
-                return;
-            }
-            this.flushIncoming();
         }
+    }
+
+    private void decideAndHold(PacketEvent event, Packet<?> packet, EntityPlayerSP player, Snap s) {
+        EntityLivingBase t = s.target;
+        Vec3 moved = t == null ? null : this.advance(t, packet);
+        if (moved != null) {
+            this.previousReal = this.real != null ? this.real : serverPosition(t);
+            this.real = moved;
+        }
+        if (abortsIncoming(packet) || atlas.management.Arbiter.catching()) {
+            this.flushIncoming();
+            this.delayingIncoming = false;
+            return;
+        }
+        if (this.wasDelayingIncoming && !this.delayingIncoming) {
+            this.drawnHitRange = this.maxHitRange.random();
+        }
+        this.wasDelayingIncoming = this.delayingIncoming;
+
+        Decision decision = this.decideIncoming(t, player);
+        this.delayingIncoming = decision.delayed || decision.delayMs > 0;
+        boolean ready = player.ticksExisted > 5;
+        if (decision.delayed || decision.delayMs > 0 && ready) {
+            if (atlas.module.modules.PingFix.exempt(packet)) {
+                return;
+            }
+            if (this.incoming.size() >= MAX_HELD || !atlas.management.PacketHub.take(event, "Backtrack")) {
+                this.flushIncoming();
+                return;
+            }
+            this.incoming.add(new Held(packet, moved));
+            if (!this.running || !this.active()) {
+                // turned off (or switched to the Atlas mode) while this packet was being taken in: the flush
+                // that ran then missed it, and nothing would let it go later
+                this.flushIncoming();
+                return;
+            }
+            if (decision.delayMs > 0 && !decision.delayed) {
+                this.flushExpired(decision.delayMs);
+                this.flushUntilTargetRange(decision.targetDistance, decision.target);
+            }
+            if (decision.delayed && decision.delayMs <= 0) {
+                this.flushUntilTargetRange(decision.targetDistance, decision.target);
+            }
+            return;
+        }
+        this.flushIncoming();
     }
 
     private static final class Decision {
@@ -560,8 +578,9 @@ public final class BackTrackModes implements PropertyGroup {
                 if (atlas.management.PacketHub.take(event, "BacktrackOut")) {
                     this.outgoing.add(packet);
                 }
-            } else {
+            } else if (!atlas.module.modules.PingFix.exempt(packet)) {
                 // full: this packet must not overtake the held ones, so all of them go first, then it
+                // (an exempt keep-alive passes them, as below the limit)
                 synchronized (this.outgoingLock) {
                     event.setCancelled(true);
                     this.flushOutgoingThen(packet);
@@ -816,7 +835,7 @@ public final class BackTrackModes implements PropertyGroup {
     }
 
     private boolean passesClickCheck() {
-        Snap s = this.snap;
+        Snap s = this.current();
         return !this.clickCheck.getValue() || s != null && s.attack;
     }
 
@@ -937,13 +956,19 @@ public final class BackTrackModes implements PropertyGroup {
         return new double[]{now.xCoord + dx, now.yCoord + dy, now.zCoord + dz};
     }
 
+    /**
+     * Lets go every held packet, in order (see OrderedRelease). It takes no lock of this class: it can run inside
+     * the game loop's run of the client-thread tasks (a module turned off by a task), while a network-thread
+     * release holds {@code lock} and waits for that run to end.
+     */
     private void flushIncoming() {
-        synchronized (this.lock) {
-            Held held;
-            while ((held = this.incoming.poll()) != null) {
-                process(held.packet);
+        PacketQueue.releaseInOrder(new Supplier<Packet<?>>() {
+            @Override
+            public Packet<?> get() {
+                Held held = BackTrackModes.this.incoming.poll();
+                return held == null ? null : held.packet;
             }
-        }
+        });
     }
 
     public void releaseAll() {
@@ -951,17 +976,18 @@ public final class BackTrackModes implements PropertyGroup {
         this.flushOutgoing();
     }
 
-    private void flushExpired(int ms) {
-        long now = System.currentTimeMillis();
-        Iterator<Held> it = this.incoming.iterator();
-        while (it.hasNext()) {
-            Held held = it.next();
-            if (now - held.at < ms) {
-                break;
+    private void flushExpired(final int ms) {
+        final long now = System.currentTimeMillis();
+        PacketQueue.releaseInOrder(new Supplier<Packet<?>>() {
+            @Override
+            public Packet<?> get() {
+                Held held = BackTrackModes.this.incoming.peek();
+                if (held == null || now - held.at < ms) {
+                    return null;
+                }
+                return BackTrackModes.this.incoming.remove(held) ? held.packet : null;
             }
-            process(held.packet);
-            it.remove();
-        }
+        });
     }
 
     private void flushUntilTargetRange(double distance, EntityLivingBase t) {
@@ -970,24 +996,49 @@ public final class BackTrackModes implements PropertyGroup {
             return;
         }
         Vec3 eyes = this.eyes(player);
-        List<Held> before = new ArrayList<Held>();
-        Iterator<Held> it = this.incoming.iterator();
-        while (it.hasNext()) {
-            Held held = it.next();
+        // everything up to the last target move that is back in range, before the first one that is not
+        Held last = null;
+        for (Held held : this.incoming) {
             if (held.targetPos == null) {
-                before.add(held);
                 continue;
             }
             if (eyes.distanceTo(nearest(eyes, boxAt(t, held.targetPos))) >= distance) {
-                return;
+                break;
             }
-            for (Held earlier : before) {
-                process(earlier.packet);
-                this.incoming.remove(earlier);
+            last = held;
+        }
+        if (last != null) {
+            PacketQueue.releaseInOrder(new Through(last));
+        }
+    }
+
+    /** The held packets from the oldest through {@code last}; nothing if another release took {@code last} already. */
+    private final class Through implements Supplier<Packet<?>> {
+        private final Held last;
+        private boolean started;
+        private boolean done;
+
+        Through(Held last) {
+            this.last = last;
+        }
+
+        @Override
+        public Packet<?> get() {
+            if (this.done) {
+                return null;
             }
-            before.clear();
-            process(held.packet);
-            it.remove();
+            if (!this.started) {
+                this.started = true;
+                if (!BackTrackModes.this.incoming.contains(this.last)) {
+                    this.done = true;
+                    return null;
+                }
+            }
+            Held held = BackTrackModes.this.incoming.poll();
+            if (held == null || held == this.last) {
+                this.done = true;
+            }
+            return held == null ? null : held.packet;
         }
     }
 
@@ -1044,36 +1095,31 @@ public final class BackTrackModes implements PropertyGroup {
                 t == null ? null : t.getEntityBoundingBox());
     }
 
+    private final ThreadLocal<Snap> pinned = new ThreadLocal<Snap>();
+
+    /** The picture a receive decision pinned, else the latest one. */
+    private Snap current() {
+        Snap s = this.pinned.get();
+        return s != null ? s : this.snap;
+    }
+
     private Vec3 eyes(EntityPlayerSP player) {
-        Snap s = this.snap;
+        Snap s = this.current();
         return s != null ? s.eyes : player.getPositionEyes(1.0F);
     }
 
     private Vec3 feet(EntityPlayerSP player) {
-        Snap s = this.snap;
+        Snap s = this.current();
         return s != null ? s.feet : new Vec3(player.posX, player.posY, player.posZ);
     }
 
     private AxisAlignedBB targetBox(EntityLivingBase t) {
-        Snap s = this.snap;
+        Snap s = this.current();
         if (s != null && s.target == t && s.targetBox != null) {
             return s.targetBox;
         }
         // only the client thread reads the live box; the network thread goes by where the server has it
         return mc.isCallingFromMinecraftThread() ? t.getEntityBoundingBox() : boxAt(t, serverPosition(t));
-    }
-
-    @SuppressWarnings("unchecked")
-    private static <T extends net.minecraft.network.INetHandler> void process(Packet<T> packet) {
-        if (mc.getNetHandler() == null) {
-            return;
-        }
-        // on the client thread this packet is applied at once: what the network thread let go before it first
-        PacketQueue.applyQueuedFirst();
-        try {
-            packet.processPacket((T) mc.getNetHandler());
-        } catch (ThreadQuickExitException ignored) {
-        }
     }
 
     private static final long ESP_FADE_MS = 300L;

@@ -135,6 +135,8 @@ public class AtlasClickGui extends GuiScreen {
     private boolean resizingDetail;
     private int userDetail;
     private boolean settingsExpanded;
+    private String railTip;
+    private float railTipY;
     private static final int RAIL = 40;
     private static final int MIN_LIST = 180;
     private static final int MIN_DETAIL = 210;
@@ -784,6 +786,7 @@ public class AtlasClickGui extends GuiScreen {
         this.openedFor += this.delta;
         this.ui.delta = this.delta;
         this.hint = "";
+        this.railTip = null;
         followScripts();
         this.ui.beginFrame();
         this.lenses.clear();
@@ -880,6 +883,8 @@ public class AtlasClickGui extends GuiScreen {
                 drawDetail(sr, x + width - detail, bodyTop, detail, bodyHeight, mx, my);
                 if (!expanded()) {
                     drawSplit(x + width - detail, bodyTop, bodyHeight, mx, my);
+                } else if (this.railTip != null) {
+                    drawRailTip(x + sidebar + 4, this.railTipY, this.railTip);
                 }
             }
             if (this.theme.hintBar.getValue() || this.mobile) {
@@ -1322,6 +1327,15 @@ public class AtlasClickGui extends GuiScreen {
         }
     }
 
+    private void drawRailTip(float x, float cy, String name) {
+        LiquidFont label = font(8.5F, true);
+        float x2 = x + label.width(name) + 16.0F;
+        Liquid.shadow(x, cy - 9, x2, cy + 9, 7.0F, 8.0F, 0x60000000, 3.0F);
+        Liquid.rect(x, cy - 9, x2, cy + 9, 7.0F, 0xF0101420, 0xF00B0E14);
+        Liquid.rim(x, cy - 9, x2, cy + 9, 7.0F, 1.0F, alpha(accent(), 0.55F), 0x1AFFFFFF);
+        label.draw(name, x + 8.0F, cy, WHITE);
+    }
+
     private void drawExpandButton(float x, float cy, float mx, float my) {
         boolean open = expanded();
         float x2 = x + 20.0F;
@@ -1469,6 +1483,8 @@ public class AtlasClickGui extends GuiScreen {
                         : on + " of " + list.size() + " enabled in " + name;
                 if (rail) {
                     this.hint = name + "  ·  " + this.hint;
+                    this.railTip = name;
+                    this.railTipY = cy;
                 }
             }
             if (i == 1 && attention && shownCategories.size() > 2) {

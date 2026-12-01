@@ -3694,6 +3694,20 @@ public class AtlasClickGui extends GuiScreen {
         return this.editError ? AtlasStyle.danger : accent;
     }
 
+    private static void ellipse(float x, float y, float rx, float ry, float width, int c) {
+        int steps = 16;
+        float px = x + rx;
+        float py = y;
+        for (int i = 1; i <= steps; i++) {
+            double a = Math.PI * 2.0 * i / steps;
+            float nx = x + rx * (float) Math.cos(a);
+            float ny = y + ry * (float) Math.sin(a);
+            Liquid.line(px, py, nx, ny, width, c);
+            px = nx;
+            py = ny;
+        }
+    }
+
     static void icon(String name, float x, float y, int c) {
         String key = name.toLowerCase();
         if (key.equals("combat")) {
@@ -3780,9 +3794,7 @@ public class AtlasClickGui extends GuiScreen {
         } else if (key.equals("world")) {
             Liquid.ring(x, y, 5.0F, 1.1F, c);
             Liquid.line(x - 5.0F, y, x + 5.0F, y, 1.0F, c);
-            Liquid.line(x, y - 5.0F, x, y + 5.0F, 1.0F, c);
-            Liquid.line(x - 4.0F, y - 2.6F, x + 4.0F, y - 2.6F, 0.9F, c);
-            Liquid.line(x - 4.0F, y + 2.6F, x + 4.0F, y + 2.6F, 0.9F, c);
+            ellipse(x, y, 2.3F, 5.0F, 1.0F, c);
         } else if (key.equals("misc")) {
             Liquid.dot(x - 4.0F, y, 1.4F, c);
             Liquid.dot(x, y, 1.4F, c);
@@ -3792,13 +3804,13 @@ public class AtlasClickGui extends GuiScreen {
             Liquid.line(x - 2.6F, y + 0.4F, x + 2.6F, y - 0.4F, 1.3F, c);
             Liquid.line(x + 2.6F, y - 0.4F, x - 1.8F, y + 5.5F, 1.3F, c);
         } else if (key.equals("client")) {
-            Liquid.ring(x, y, 3.4F, 1.2F, c);
-            Liquid.dot(x, y, 1.1F, c);
-            for (int i = 0; i < 6; i++) {
-                double a = Math.PI / 3.0 * i;
+            Liquid.ring(x, y, 4.0F, 1.3F, c);
+            Liquid.ring(x, y, 1.6F, 1.0F, c);
+            for (int i = 0; i < 8; i++) {
+                double a = Math.PI / 4.0 * i + Math.PI / 8.0;
                 float cx = (float) Math.cos(a);
                 float cy = (float) Math.sin(a);
-                Liquid.line(x + cx * 3.9F, y + cy * 3.9F, x + cx * 5.6F, y + cy * 5.6F, 1.5F, c);
+                Liquid.line(x + cx * 4.6F, y + cy * 4.6F, x + cx * 5.2F, y + cy * 5.2F, 1.8F, c);
             }
         } else if (key.equals("language")) {
             Liquid.line(x - 5.0F, y - 4.2F, x + 5.0F, y - 4.2F, 1.0F, c);

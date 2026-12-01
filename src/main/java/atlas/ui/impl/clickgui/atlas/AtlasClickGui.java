@@ -132,6 +132,14 @@ public class AtlasClickGui extends GuiScreen {
 
     private boolean movingWindow;
     private boolean resizingWindow;
+    private boolean resizingDetail;
+    private int userDetail;
+    private boolean settingsExpanded;
+    private String railTip;
+    private float railTipY;
+    private static final int RAIL = 40;
+    private static final int MIN_LIST = 180;
+    private static final int MIN_DETAIL = 210;
     private int grabX;
     private int grabY;
 
@@ -457,6 +465,10 @@ public class AtlasClickGui extends GuiScreen {
                     this.userWidth = Math.max(MIN_WIDTH, Integer.parseInt(value));
                 } else if ("height".equals(key)) {
                     this.userHeight = Math.max(MIN_HEIGHT, Integer.parseInt(value));
+                } else if ("detail".equals(key)) {
+                    this.userDetail = Math.max(0, Integer.parseInt(value));
+                } else if ("expanded".equals(key)) {
+                    this.settingsExpanded = "1".equals(value);
                 } else if ("mobile".equals(key)) {
                     this.sizedOnPhone = "1".equals(value);
                 } else if ("category".equals(key)) {
@@ -514,6 +526,8 @@ public class AtlasClickGui extends GuiScreen {
             if (this.sizedOnPhone) {
                 writer.println("mobile=1");
             }
+            writer.println("detail=" + this.userDetail);
+            writer.println("expanded=" + (this.settingsExpanded ? "1" : "0"));
             writer.println("category=" + this.category);
             writer.println("selected=" + (this.selected == null ? "" : this.selected.getName()));
             writer.println("page=" + this.page);
@@ -561,7 +575,37 @@ public class AtlasClickGui extends GuiScreen {
     }
 
     private static int detailWidth(int width) {
-        return Math.max(210, Math.min(300, Math.round(width * 0.35F)));
+        return Math.max(MIN_DETAIL, Math.min(300, Math.round(width * 0.35F)));
+    }
+
+    private boolean settingsResizable() {
+        return !this.profilesView && !this.appearanceView && !this.serversView
+                && !"Client Settings".equals(this.page);
+    }
+
+    private boolean expanded() {
+        return this.settingsExpanded && settingsResizable();
+    }
+
+    private int sidebarFor(int width) {
+        return expanded() ? RAIL : sidebarWidth(width);
+    }
+
+    private int widestDetail(int width) {
+        return Math.max(detailWidth(width), width - sidebarFor(width) - MIN_LIST);
+    }
+
+    private int detailFor(int width) {
+        if (!settingsResizable()) {
+            return detailWidth(width);
+        }
+        if (expanded()) {
+            return widestDetail(width);
+        }
+        if (this.userDetail <= 0) {
+            return detailWidth(width);
+        }
+        return Math.max(MIN_DETAIL, Math.min(widestDetail(width), this.userDetail));
     }
 
     private List<Module> visibleModules() {
@@ -742,6 +786,7 @@ public class AtlasClickGui extends GuiScreen {
         this.openedFor += this.delta;
         this.ui.delta = this.delta;
         this.hint = "";
+        this.railTip = null;
         followScripts();
         this.ui.beginFrame();
         this.lenses.clear();
@@ -761,8 +806,8 @@ public class AtlasClickGui extends GuiScreen {
         int height = windowHeight(sr);
         int x = left(sr);
         int y = top(sr);
-        int sidebar = sidebarWidth(width);
-        int detail = detailWidth(width);
+        int sidebar = sidebarFor(width);
+        int detail = detailFor(width);
 
         int opening = this.theme.animations.getValue() ? this.theme.opening.getValue() : 3;
         this.open.target = 1.0F;
@@ -836,6 +881,11 @@ public class AtlasClickGui extends GuiScreen {
             } else {
                 drawList(sr, x + sidebar, bodyTop, width - sidebar - detail, bodyHeight, mx, my);
                 drawDetail(sr, x + width - detail, bodyTop, detail, bodyHeight, mx, my);
+                if (!expanded()) {
+                    drawSplit(x + width - detail, bodyTop, bodyHeight, mx, my);
+                } else if (this.railTip != null) {
+                    drawRailTip(x + sidebar + 4, this.railTipY, this.railTip);
+                }
             }
             if (this.theme.hintBar.getValue() || this.mobile) {
                 drawHintBar(x, y + height - FOOTER, width);
@@ -1259,11 +1309,75 @@ public class AtlasClickGui extends GuiScreen {
         }
     }
 
+    private void drawSplit(float splitX, int top, int height, float mx, float my) {
+        float y1 = top + 10;
+        float y2 = top + height - 10;
+        boolean hovered = mx >= splitX - 4 && mx <= splitX + 4 && my >= y1 && my <= y2;
+        hit("detailSplit", null, splitX - 4, y1, splitX + 4, y2);
+        float lit = ease("detailSplit", hovered || this.resizingDetail, 12.0F);
+        if (lit > 0.01F) {
+            int accent = accent();
+            float cy = (y1 + y2) / 2.0F;
+            Liquid.rect(splitX - 0.5F, y1, splitX + 1.0F, y2, 0.0F, alpha(accent, 0.45F * lit));
+            Liquid.rect(splitX - 1.5F, cy - 14.0F, splitX + 2.0F, cy + 14.0F, 1.75F, alpha(accent, lit));
+        }
+        if (hovered || this.resizingDetail) {
+            this.hint = "Drag to resize the settings  ·  wide enough and they split into columns"
+                    + "  ·  right-click resets";
+        }
+    }
+
+    private void drawRailTip(float x, float cy, String name) {
+        LiquidFont label = font(8.5F, true);
+        float x2 = x + label.width(name) + 16.0F;
+        Liquid.shadow(x, cy - 9, x2, cy + 9, 7.0F, 8.0F, 0x60000000, 3.0F);
+        Liquid.rect(x, cy - 9, x2, cy + 9, 7.0F, 0xF0101420, 0xF00B0E14);
+        Liquid.rim(x, cy - 9, x2, cy + 9, 7.0F, 1.0F, alpha(accent(), 0.55F), 0x1AFFFFFF);
+        label.draw(name, x + 8.0F, cy, WHITE);
+    }
+
+    private void drawExpandButton(float x, float cy, float mx, float my) {
+        boolean open = expanded();
+        float x2 = x + 20.0F;
+        boolean hovered = mx >= x && mx <= x2 && my >= cy - 10 && my <= cy + 10;
+        hit("expandSettings", null, x, cy - 10, x2, cy + 10);
+        float lit = ease("expandSettings", hovered, 12.0F);
+        int accent = accent();
+        Liquid.rect(x, cy - 10, x2, cy + 10, 7.0F,
+                open ? alpha(accent, 0.24F) : alpha(INK, 0.07F + 0.05F * lit),
+                open ? alpha(accent, 0.14F) : alpha(INK, 0.04F + 0.03F * lit));
+        Liquid.rim(x, cy - 10, x2, cy + 10, 7.0F, 1.0F, open ? alpha(accent, 0.6F) : ink(0x2E), ink(0x0A));
+        int colour = open || hovered ? TEXT : DIM;
+        float cx = x + 10.0F;
+        if (open) {
+            Liquid.line(cx - 5.0F, cy - 5.0F, cx - 1.5F, cy - 1.5F, 1.1F, colour);
+            Liquid.line(cx - 1.5F, cy - 1.5F, cx - 1.5F, cy - 4.5F, 1.1F, colour);
+            Liquid.line(cx - 1.5F, cy - 1.5F, cx - 4.5F, cy - 1.5F, 1.1F, colour);
+            Liquid.line(cx + 5.0F, cy + 5.0F, cx + 1.5F, cy + 1.5F, 1.1F, colour);
+            Liquid.line(cx + 1.5F, cy + 1.5F, cx + 1.5F, cy + 4.5F, 1.1F, colour);
+            Liquid.line(cx + 1.5F, cy + 1.5F, cx + 4.5F, cy + 1.5F, 1.1F, colour);
+        } else {
+            Liquid.line(cx - 5.0F, cy - 5.0F, cx - 1.5F, cy - 1.5F, 1.1F, colour);
+            Liquid.line(cx - 5.0F, cy - 5.0F, cx - 5.0F, cy - 2.0F, 1.1F, colour);
+            Liquid.line(cx - 5.0F, cy - 5.0F, cx - 2.0F, cy - 5.0F, 1.1F, colour);
+            Liquid.line(cx + 5.0F, cy + 5.0F, cx + 1.5F, cy + 1.5F, 1.1F, colour);
+            Liquid.line(cx + 5.0F, cy + 5.0F, cx + 5.0F, cy + 2.0F, 1.1F, colour);
+            Liquid.line(cx + 5.0F, cy + 5.0F, cx + 2.0F, cy + 5.0F, 1.1F, colour);
+        }
+        if (hovered) {
+            this.hint = open ? "Back to the side panel  ·  Esc" : "Show the settings at full width, in columns";
+        }
+    }
+
     private void drawSidebar(int x, int y, int height, int sidebar, float mx, float my) {
         List<String> shownCategories = sidebarCategories();
         String sidebarTitle = "Modules".equals(this.page) ? "MODULES"
                 : "Legit".equals(this.page) ? "LEGIT" : SCRIPTS.equals(this.page) ? "SCRIPTS" : "CLIENT SETTINGS";
-        font(7.0F, true).drawTracked(sidebarTitle, x + 18, y + 16, FAINT, 0.8F);
+        boolean rail = sidebar <= RAIL;
+        int inset = rail ? 5 : 10;
+        if (!rail) {
+            font(7.0F, true).drawTracked(sidebarTitle, x + 18, y + 16, FAINT, 0.8F);
+        }
         float top = y + 26;
         float profilesLabel = top + shownCategories.size() * CAT + 12;
         float profilesRow = profilesLabel + 10;
@@ -1308,8 +1422,8 @@ public class AtlasClickGui extends GuiScreen {
                         || pillOnSystem, 12.0F);
         if (shownPill > 0.02F) {
             float stretch = Math.min(10.0F, Math.abs(pill.velocity) * this.jelly * 0.018F);
-            float px = x + 10 + stretch * 0.25F;
-            float px2 = x + sidebar - 10 - stretch * 0.25F;
+            float px = x + inset + stretch * 0.25F;
+            float px2 = x + sidebar - inset - stretch * 0.25F;
             float py = top + pill.value - stretch / 2.0F;
             float py2 = top + pill.value + CAT_H + stretch / 2.0F;
             Liquid.shadow(px, py, px2, py2, 11.0F, 6.0F, alpha(0x40000000, shownPill), 2.0F);
@@ -1331,20 +1445,24 @@ public class AtlasClickGui extends GuiScreen {
                 continue;
             }
             boolean active = i == activeIndex;
-            boolean hovered = mx >= x + 10 && mx <= x + sidebar - 10 && my >= Math.max(rowY, top)
+            boolean hovered = mx >= x + inset && mx <= x + sidebar - inset && my >= Math.max(rowY, top)
                     && my <= Math.min(rowY + CAT_H, listLimit);
-            hit("category", name, x + 10, Math.max(rowY, top), x + sidebar - 10, Math.min(rowY + CAT_H, listLimit));
+            hit("category", name, x + inset, Math.max(rowY, top), x + sidebar - inset,
+                    Math.min(rowY + CAT_H, listLimit));
             if (hovered && atlas.module.Category.THEME.displayName().equals(name)) {
                 this.hint = "Opens the Theme window: every colour and look in one place";
             }
             float rowLit = ease("cat:" + name, hovered && !active, 10.0F);
             if (rowLit > 0.01F) {
-                Liquid.rect(x + 10, rowY, x + sidebar - 10, rowY + CAT_H, 11.0F,
+                Liquid.rect(x + inset, rowY, x + sidebar - inset, rowY + CAT_H, 11.0F,
                         alpha(ink(0x12), rowLit), alpha(ink(0x0A), rowLit));
             }
             float cy = rowY + CAT_H / 2.0F;
-            icon(sidebarIcon(name), x + 25, cy, active ? TEXT : DIM);
-            font(9.5F, active).draw(font(9.5F, active).trim(name, sidebar - 60), x + 36, cy, active ? TEXT : DIM);
+            icon(sidebarIcon(name), rail ? x + sidebar / 2.0F : x + 25, cy, active ? TEXT : DIM);
+            if (!rail) {
+                font(9.5F, active).draw(font(9.5F, active).trim(name, sidebar - 60), x + 36, cy,
+                        active ? TEXT : DIM);
+            }
             List<Module> list = modulesOf(name);
             int on = 0;
             for (Module module : list) {
@@ -1354,7 +1472,7 @@ public class AtlasClickGui extends GuiScreen {
             }
             boolean attention = ATTENTION.equals(name);
             int count = attention ? list.size() : on;
-            if (count > 0 && (attention || this.theme.counts.getValue())) {
+            if (!rail && count > 0 && (attention || this.theme.counts.getValue())) {
                 font(8.0F, attention).drawRight(String.valueOf(count), x + sidebar - 16, cy,
                         attention ? AtlasStyle.warn : active ? alpha(TEXT, 0.8F) : FAINT);
             }
@@ -1363,9 +1481,15 @@ public class AtlasClickGui extends GuiScreen {
                         : attention ? "Named in this session's flags, or on with a setting at a risky value"
                                 + (flagDetectorOn() ? "" : "  ·  FlagDetector is off, so flags are not counted")
                         : on + " of " + list.size() + " enabled in " + name;
+                if (rail) {
+                    this.hint = name + "  ·  " + this.hint;
+                    this.railTip = name;
+                    this.railTipY = cy;
+                }
             }
             if (i == 1 && attention && shownCategories.size() > 2) {
-                Liquid.rect(x + 18, rowY + CAT - 1.0F, x + sidebar - 18, rowY + CAT - 0.5F, 0.0F, ink(0x14));
+                Liquid.rect(x + inset + 8, rowY + CAT - 1.0F, x + sidebar - inset - 8, rowY + CAT - 0.5F, 0.0F,
+                        ink(0x14));
             }
         }
         if (!settingsPage) {
@@ -2430,10 +2554,17 @@ public class AtlasClickGui extends GuiScreen {
         }
         this.infoOpen = property;
 
-        int offset = 0;
-        for (int i = 0; i < index; i++) {
-            offset += (headingBefore(shown, i) != null ? HEADING_HEIGHT : 0) + rowHeightOf(shown.get(i));
+        int from = 0;
+        int columns = columnsFor(detailFor(windowWidth(new ScaledResolution(mc))) - 24);
+        if (columns > 1 && shown.size() > 1) {
+            this.cardWidth = columnWidth(detailFor(windowWidth(new ScaledResolution(mc))) - 24, columns);
+            for (Integer start : columnStarts(shown, columns)) {
+                if (start.intValue() <= index) {
+                    from = start.intValue();
+                }
+            }
         }
+        int offset = heightOf(shown, from, index);
         this.detailScroll = offset;
         this.ui.set("detailScroll", Float.valueOf(offset));
         pulse("found:" + module.getName() + ":" + property.getName());
@@ -2527,9 +2658,10 @@ public class AtlasClickGui extends GuiScreen {
 
         float titleY = y + 17 + lift;
         LiquidFont title = font(14.0F, true);
-        title.draw(title.trim(this.selected.getName(), width - 80), x + 16, titleY,
+        title.draw(title.trim(this.selected.getName(), width - 108), x + 16, titleY,
                 alpha(TEXT, arrived));
         float powerX = x + width - 16 - 30;
+        drawExpandButton(powerX - 28, titleY, mx, my);
         hit("power", this.selected, powerX - 3, titleY - 11, powerX + 33, titleY + 11);
         drawSwitch("power:" + this.selected.getName(), powerX, titleY, 30.0F, 16.0F, this.selected.isEnabled());
         if (mx >= powerX - 3 && mx <= powerX + 33 && my >= titleY - 11 && my <= titleY + 11) {
@@ -2596,6 +2728,11 @@ public class AtlasClickGui extends GuiScreen {
         if (cardBottom - cardTop < 24) {
             return;
         }
+        int columns = columnsFor(cardX2 - cardX);
+        if (columns > 1 && properties.size() > 1) {
+            drawSettingColumns(sr, owner, properties, columns, cardX, cardX2, cardTop, cardBottom, mx, my);
+            return;
+        }
         this.cardWidth = cardX2 - cardX;
         if (properties.isEmpty()) {
             Liquid.rect(cardX, cardTop, cardX2, cardTop + 28, 12.0F, ink(0x0E), ink(0x09));
@@ -2605,7 +2742,7 @@ public class AtlasClickGui extends GuiScreen {
         }
         int content = 4;
         for (int i = 0; i < properties.size(); i++) {
-            content += headingBefore(properties, i) != null ? HEADING_HEIGHT : 0;
+            content += SettingColumns.headingBefore(properties, i) != null ? HEADING_HEIGHT : 0;
             content += rowHeightOf(properties.get(i));
         }
         float visible = cardBottom - cardTop;
@@ -2625,7 +2762,7 @@ public class AtlasClickGui extends GuiScreen {
         boolean firstRow = true;
         for (int index = 0; index < properties.size(); index++) {
             Property<?> property = properties.get(index);
-            String heading = headingBefore(properties, index);
+            String heading = SettingColumns.headingBefore(properties, index);
             if (heading != null) {
                 if (rowY > clipBottom) {
                     break;
@@ -2660,6 +2797,120 @@ public class AtlasClickGui extends GuiScreen {
             float thumb = Math.max(16.0F, track * visible / content);
             float along = (track - thumb) * (scroll / this.detailMaxScroll);
             Liquid.rect(cardX2 - 5, clipTop + 4 + along, cardX2 - 2.5F, clipTop + 4 + along + thumb,
+                    1.25F, ink(0x40));
+        }
+    }
+
+    private static final int COLUMN_MIN = 180;
+    private static final int COLUMN_GAP = 10;
+    private static final int MAX_COLUMNS = 4;
+
+    private static int columnsFor(float cardWidth) {
+        return Math.max(1, Math.min(MAX_COLUMNS, (int) ((cardWidth + COLUMN_GAP) / (COLUMN_MIN + COLUMN_GAP))));
+    }
+
+    private static float columnWidth(float cardWidth, int columns) {
+        return (cardWidth - COLUMN_GAP * (columns - 1)) / columns;
+    }
+
+    private int heightOf(List<Property<?>> properties, int from, int to) {
+        int height = 0;
+        for (int i = from; i < to; i++) {
+            height += (SettingColumns.headingBefore(properties, i) != null ? HEADING_HEIGHT : 0)
+                    + rowHeightOf(properties.get(i));
+        }
+        return height;
+    }
+
+    private List<Integer> columnStarts(List<Property<?>> properties, int columns) {
+        List<int[]> units = SettingColumns.units(properties, columns);
+        int[] heights = new int[units.size()];
+        for (int u = 0; u < units.size(); u++) {
+            heights[u] = heightOf(properties, units.get(u)[0], units.get(u)[1]);
+        }
+        List<Integer> starts = new ArrayList<Integer>();
+        for (Integer unit : SettingColumns.split(heights, Math.min(columns, units.size()))) {
+            starts.add(Integer.valueOf(units.get(unit.intValue())[0]));
+        }
+        return starts;
+    }
+
+    private void drawSettingColumns(ScaledResolution sr, String owner, List<Property<?>> properties, int columns,
+                                    float cardX, float cardX2, float cardTop, float cardBottom, float mx, float my) {
+        this.cardWidth = columnWidth(cardX2 - cardX, columns);
+        List<Integer> starts = columnStarts(properties, columns);
+        int parts = starts.size();
+        float columnWidth = columnWidth(cardX2 - cardX, parts);
+        this.cardWidth = columnWidth;
+        int[] columnHeight = new int[parts];
+        int content = 0;
+        for (int c = 0; c < parts; c++) {
+            int to = c + 1 < parts ? starts.get(c + 1).intValue() : properties.size();
+            columnHeight[c] = 4 + heightOf(properties, starts.get(c).intValue(), to);
+            content = Math.max(content, columnHeight[c]);
+        }
+        float visible = cardBottom - cardTop;
+        this.detailMaxScroll = Math.max(0, Math.round(content - visible));
+        if (this.detailScroll > this.detailMaxScroll) {
+            this.detailScroll = this.detailMaxScroll;
+        }
+        float scroll = scrollEase("detailScroll", this.detailScroll);
+        float clipTop = cardTop + 1;
+        float clipBottom = Math.min(cardBottom, cardTop + content) - 1;
+        for (int c = 0; c < parts; c++) {
+            float colX = cardX + c * (columnWidth + COLUMN_GAP);
+            float colX2 = colX + columnWidth;
+            float colTop = cardTop - scroll;
+            float colBottom = colTop + columnHeight[c];
+            clip(sr, colX, cardTop, colX2 - colX, Math.min(cardBottom, cardTop + content) - cardTop);
+            if (colBottom > cardTop && colTop < cardBottom) {
+                Liquid.rect(colX, colTop, colX2, colBottom, 12.0F, ink(0x0E), ink(0x09));
+                Liquid.rim(colX, colTop, colX2, colBottom, 12.0F, 1.0F, ink(0x24), ink(0x0A));
+            }
+            unclip();
+            clip(sr, colX, clipTop, colX2 - colX, clipBottom - clipTop);
+            int from = starts.get(c).intValue();
+            int to = c + 1 < parts ? starts.get(c + 1).intValue() : properties.size();
+            float rowY = colTop + 2;
+            boolean firstRow = true;
+            for (int index = from; index < to; index++) {
+                Property<?> property = properties.get(index);
+                String heading = SettingColumns.headingBefore(properties, index);
+                if (heading != null) {
+                    if (rowY > clipBottom) {
+                        break;
+                    }
+                    if (rowY + HEADING_HEIGHT > clipTop) {
+                        font(7.0F, true).drawTracked(atlas.module.ModuleDocs.heading(heading)
+                                        .toUpperCase(java.util.Locale.ROOT), colX + 12,
+                                rowY + HEADING_HEIGHT / 2.0F + 1, accentText(), 0.6F);
+                        Liquid.rect(colX + 10, rowY + HEADING_HEIGHT - 1, colX2 - 10, rowY + HEADING_HEIGHT - 0.5F,
+                                0.0F, ink(0x1A));
+                    }
+                    rowY += HEADING_HEIGHT;
+                    firstRow = true;
+                }
+                int rowHeight = rowHeightOf(property);
+                if (rowY > clipBottom) {
+                    break;
+                }
+                if (rowY + rowHeight > clipTop) {
+                    if (!firstRow) {
+                        Liquid.rect(colX + 10, rowY, colX2 - 10, rowY + 0.5F, 0.0F, ink(0x12));
+                    }
+                    AtlasInspector.note("settings", property.getName(), colX + 10, rowY, colX2 - 10, rowY + rowHeight);
+                    drawProperty(owner, property, colX, rowY, columnWidth, mx, my, clipTop, clipBottom);
+                }
+                firstRow = false;
+                rowY += rowHeight;
+            }
+            unclip();
+        }
+        if (this.detailMaxScroll > 0) {
+            float track = clipBottom - clipTop - 8;
+            float thumb = Math.max(16.0F, track * visible / content);
+            float along = (track - thumb) * (scroll / this.detailMaxScroll);
+            Liquid.rect(cardX2 + 2.5F, clipTop + 4 + along, cardX2 + 5.0F, clipTop + 4 + along + thumb,
                     1.25F, ink(0x40));
         }
     }
@@ -2707,30 +2958,6 @@ public class AtlasClickGui extends GuiScreen {
     }
 
     private static final int HEADING_HEIGHT = 16;
-
-    private static String headingBefore(List<Property<?>> properties, int index) {
-        String group = properties.get(index).getGroup();
-        if (group == null) {
-            return null;
-        }
-        String previous = index == 0 ? null : properties.get(index - 1).getGroup();
-        if (group.equals(previous)) {
-            return null;
-        }
-        if (index == 0) {
-            boolean other = false;
-            for (Property<?> property : properties) {
-                if (!group.equals(property.getGroup())) {
-                    other = true;
-                    break;
-                }
-            }
-            if (!other) {
-                return null;
-            }
-        }
-        return group;
-    }
 
     private int accentText() {
         return (0xCC << 24) | (accent() & 0x00FFFFFF);
@@ -3467,6 +3694,20 @@ public class AtlasClickGui extends GuiScreen {
         return this.editError ? AtlasStyle.danger : accent;
     }
 
+    private static void ellipse(float x, float y, float rx, float ry, float width, int c) {
+        int steps = 16;
+        float px = x + rx;
+        float py = y;
+        for (int i = 1; i <= steps; i++) {
+            double a = Math.PI * 2.0 * i / steps;
+            float nx = x + rx * (float) Math.cos(a);
+            float ny = y + ry * (float) Math.sin(a);
+            Liquid.line(px, py, nx, ny, width, c);
+            px = nx;
+            py = ny;
+        }
+    }
+
     static void icon(String name, float x, float y, int c) {
         String key = name.toLowerCase();
         if (key.equals("combat")) {
@@ -3553,9 +3794,7 @@ public class AtlasClickGui extends GuiScreen {
         } else if (key.equals("world")) {
             Liquid.ring(x, y, 5.0F, 1.1F, c);
             Liquid.line(x - 5.0F, y, x + 5.0F, y, 1.0F, c);
-            Liquid.line(x, y - 5.0F, x, y + 5.0F, 1.0F, c);
-            Liquid.line(x - 4.0F, y - 2.6F, x + 4.0F, y - 2.6F, 0.9F, c);
-            Liquid.line(x - 4.0F, y + 2.6F, x + 4.0F, y + 2.6F, 0.9F, c);
+            ellipse(x, y, 2.3F, 5.0F, 1.0F, c);
         } else if (key.equals("misc")) {
             Liquid.dot(x - 4.0F, y, 1.4F, c);
             Liquid.dot(x, y, 1.4F, c);
@@ -3565,13 +3804,13 @@ public class AtlasClickGui extends GuiScreen {
             Liquid.line(x - 2.6F, y + 0.4F, x + 2.6F, y - 0.4F, 1.3F, c);
             Liquid.line(x + 2.6F, y - 0.4F, x - 1.8F, y + 5.5F, 1.3F, c);
         } else if (key.equals("client")) {
-            Liquid.ring(x, y, 3.4F, 1.2F, c);
-            Liquid.dot(x, y, 1.1F, c);
-            for (int i = 0; i < 6; i++) {
-                double a = Math.PI / 3.0 * i;
+            Liquid.ring(x, y, 4.0F, 1.3F, c);
+            Liquid.ring(x, y, 1.6F, 1.0F, c);
+            for (int i = 0; i < 8; i++) {
+                double a = Math.PI / 4.0 * i + Math.PI / 8.0;
                 float cx = (float) Math.cos(a);
                 float cy = (float) Math.sin(a);
-                Liquid.line(x + cx * 3.9F, y + cy * 3.9F, x + cx * 5.6F, y + cy * 5.6F, 1.5F, c);
+                Liquid.line(x + cx * 4.6F, y + cy * 4.6F, x + cx * 5.2F, y + cy * 5.2F, 1.8F, c);
             }
         } else if (key.equals("language")) {
             Liquid.line(x - 5.0F, y - 4.2F, x + 5.0F, y - 4.2F, 1.0F, c);
@@ -4039,7 +4278,7 @@ public class AtlasClickGui extends GuiScreen {
         }
         String kind = target.kind;
         return !"slide".equals(kind) && !"colorSV".equals(kind) && !"colorHue".equals(kind)
-                && !"grip".equals(kind) && !"move".equals(kind);
+                && !"grip".equals(kind) && !"move".equals(kind) && !"detailSplit".equals(kind);
     }
 
     private void touchMove(int mouseY) {
@@ -4059,7 +4298,7 @@ public class AtlasClickGui extends GuiScreen {
     private void touchScroll(float mouseX, float pixels) {
         ScaledResolution sr = new ScaledResolution(mc);
         int width = windowWidth(sr);
-        if (mouseX > left(sr) + width - detailWidth(width)) {
+        if (mouseX > left(sr) + width - detailFor(width)) {
             this.detailScroll = Math.max(0, Math.min(this.detailMaxScroll, this.detailScroll + carried(pixels, 1.0F)));
             this.dropdown = null;
         } else if (mouseX < this.sidebarRight && !"Client Settings".equals(this.page)) {
@@ -4170,6 +4409,19 @@ public class AtlasClickGui extends GuiScreen {
             this.resizingWindow = true;
             this.grabX = this.userWidth - mouseX;
             this.grabY = this.userHeight - mouseY;
+            return;
+        }
+        if ("detailSplit".equals(target.kind)) {
+            if (button == 1) {
+                this.userDetail = 0;
+            } else {
+                this.resizingDetail = true;
+            }
+            return;
+        }
+        if ("expandSettings".equals(target.kind)) {
+            this.settingsExpanded = !expanded();
+            this.dropdown = null;
             return;
         }
         if ("themeMode".equals(target.kind)) {
@@ -4625,7 +4877,8 @@ public class AtlasClickGui extends GuiScreen {
             }
             return;
         }
-        if (!this.movingWindow && !this.resizingWindow && this.dragging == null && this.colorDrag == null) {
+        if (!this.movingWindow && !this.resizingWindow && !this.resizingDetail && this.dragging == null
+                && this.colorDrag == null) {
             return;
         }
         if (!org.lwjgl.input.Mouse.isButtonDown(this.dragButton)) {
@@ -4633,6 +4886,7 @@ public class AtlasClickGui extends GuiScreen {
             this.colorDrag = null;
             this.movingWindow = false;
             this.resizingWindow = false;
+            this.resizingDetail = false;
             return;
         }
         applyDrag(sr, mouseX, mouseY);
@@ -4654,6 +4908,12 @@ public class AtlasClickGui extends GuiScreen {
 
             this.userX = Math.max(0, Math.min(this.userX, sr.getScaledWidth() - this.userWidth));
             this.userY = Math.max(0, Math.min(this.userY, sr.getScaledHeight() - this.userHeight));
+            return;
+        }
+        if (this.resizingDetail) {
+            int width = windowWidth(sr);
+            int wanted = Math.round(left(sr) + width - layoutX(mouseX));
+            this.userDetail = Math.max(MIN_DETAIL, Math.min(widestDetail(width), wanted));
             return;
         }
         if (this.colorDrag != null) {
@@ -4696,6 +4956,7 @@ public class AtlasClickGui extends GuiScreen {
         this.colorDrag = null;
         this.movingWindow = false;
         this.resizingWindow = false;
+        this.resizingDetail = false;
     }
 
     @Override
@@ -4718,7 +4979,7 @@ public class AtlasClickGui extends GuiScreen {
         }
         float mouseX = layoutX(rawX);
         int width = windowWidth(sr);
-        if (mouseX > left(sr) + width - detailWidth(width)) {
+        if (mouseX > left(sr) + width - detailFor(width)) {
             this.detailScroll = Math.max(0, Math.min(this.detailMaxScroll, this.detailScroll + step * 16));
 
             this.dropdown = null;
@@ -4871,6 +5132,8 @@ public class AtlasClickGui extends GuiScreen {
                 this.userHeight = DEFAULT_HEIGHT;
                 this.userX = UNSET;
                 this.userY = UNSET;
+                this.userDetail = 0;
+                this.settingsExpanded = false;
                 tell(Toasts.Kind.OK, "Window reset to " + DEFAULT_WIDTH + "x" + DEFAULT_HEIGHT + ", centred");
             } else if (key == Keyboard.KEY_P) {
                 this.perf = !this.perf;
@@ -4885,6 +5148,10 @@ public class AtlasClickGui extends GuiScreen {
                 this.searchInput.clear();
                 this.listScroll = 0;
                 alignCategory();
+                return;
+            }
+            if (expanded()) {
+                this.settingsExpanded = false;
                 return;
             }
             mc.displayGuiScreen(null);
@@ -4977,6 +5244,7 @@ public class AtlasClickGui extends GuiScreen {
         this.dragging = null;
         this.movingWindow = false;
         this.resizingWindow = false;
+        this.resizingDetail = false;
         this.searchFocused = false;
         this.profileNameFocused = false;
         this.profilesReadAt = 0L;
@@ -5031,6 +5299,7 @@ public class AtlasClickGui extends GuiScreen {
         this.dragging = null;
         this.movingWindow = false;
         this.resizingWindow = false;
+        this.resizingDetail = false;
         this.dropdown = null;
         saveState();
         this.theme.save();

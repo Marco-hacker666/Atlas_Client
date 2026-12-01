@@ -132,6 +132,12 @@ public class AtlasClickGui extends GuiScreen {
 
     private boolean movingWindow;
     private boolean resizingWindow;
+    private boolean resizingDetail;
+    private int userDetail;
+    private boolean settingsExpanded;
+    private static final int RAIL = 40;
+    private static final int MIN_LIST = 180;
+    private static final int MIN_DETAIL = 210;
     private int grabX;
     private int grabY;
 
@@ -457,6 +463,10 @@ public class AtlasClickGui extends GuiScreen {
                     this.userWidth = Math.max(MIN_WIDTH, Integer.parseInt(value));
                 } else if ("height".equals(key)) {
                     this.userHeight = Math.max(MIN_HEIGHT, Integer.parseInt(value));
+                } else if ("detail".equals(key)) {
+                    this.userDetail = Math.max(0, Integer.parseInt(value));
+                } else if ("expanded".equals(key)) {
+                    this.settingsExpanded = "1".equals(value);
                 } else if ("mobile".equals(key)) {
                     this.sizedOnPhone = "1".equals(value);
                 } else if ("category".equals(key)) {
@@ -514,6 +524,8 @@ public class AtlasClickGui extends GuiScreen {
             if (this.sizedOnPhone) {
                 writer.println("mobile=1");
             }
+            writer.println("detail=" + this.userDetail);
+            writer.println("expanded=" + (this.settingsExpanded ? "1" : "0"));
             writer.println("category=" + this.category);
             writer.println("selected=" + (this.selected == null ? "" : this.selected.getName()));
             writer.println("page=" + this.page);
@@ -561,7 +573,37 @@ public class AtlasClickGui extends GuiScreen {
     }
 
     private static int detailWidth(int width) {
-        return Math.max(210, Math.min(300, Math.round(width * 0.35F)));
+        return Math.max(MIN_DETAIL, Math.min(300, Math.round(width * 0.35F)));
+    }
+
+    private boolean settingsResizable() {
+        return !this.profilesView && !this.appearanceView && !this.serversView
+                && !"Client Settings".equals(this.page);
+    }
+
+    private boolean expanded() {
+        return this.settingsExpanded && settingsResizable();
+    }
+
+    private int sidebarFor(int width) {
+        return expanded() ? RAIL : sidebarWidth(width);
+    }
+
+    private int widestDetail(int width) {
+        return Math.max(detailWidth(width), width - sidebarFor(width) - MIN_LIST);
+    }
+
+    private int detailFor(int width) {
+        if (!settingsResizable()) {
+            return detailWidth(width);
+        }
+        if (expanded()) {
+            return widestDetail(width);
+        }
+        if (this.userDetail <= 0) {
+            return detailWidth(width);
+        }
+        return Math.max(MIN_DETAIL, Math.min(widestDetail(width), this.userDetail));
     }
 
     private List<Module> visibleModules() {
@@ -761,8 +803,8 @@ public class AtlasClickGui extends GuiScreen {
         int height = windowHeight(sr);
         int x = left(sr);
         int y = top(sr);
-        int sidebar = sidebarWidth(width);
-        int detail = detailWidth(width);
+        int sidebar = sidebarFor(width);
+        int detail = detailFor(width);
 
         int opening = this.theme.animations.getValue() ? this.theme.opening.getValue() : 3;
         this.open.target = 1.0F;
@@ -836,6 +878,9 @@ public class AtlasClickGui extends GuiScreen {
             } else {
                 drawList(sr, x + sidebar, bodyTop, width - sidebar - detail, bodyHeight, mx, my);
                 drawDetail(sr, x + width - detail, bodyTop, detail, bodyHeight, mx, my);
+                if (!expanded()) {
+                    drawSplit(x + width - detail, bodyTop, bodyHeight, mx, my);
+                }
             }
             if (this.theme.hintBar.getValue() || this.mobile) {
                 drawHintBar(x, y + height - FOOTER, width);
@@ -1259,11 +1304,66 @@ public class AtlasClickGui extends GuiScreen {
         }
     }
 
+    private void drawSplit(float splitX, int top, int height, float mx, float my) {
+        float y1 = top + 10;
+        float y2 = top + height - 10;
+        boolean hovered = mx >= splitX - 4 && mx <= splitX + 4 && my >= y1 && my <= y2;
+        hit("detailSplit", null, splitX - 4, y1, splitX + 4, y2);
+        float lit = ease("detailSplit", hovered || this.resizingDetail, 12.0F);
+        if (lit > 0.01F) {
+            int accent = accent();
+            float cy = (y1 + y2) / 2.0F;
+            Liquid.rect(splitX - 0.5F, y1, splitX + 1.0F, y2, 0.0F, alpha(accent, 0.45F * lit));
+            Liquid.rect(splitX - 1.5F, cy - 14.0F, splitX + 2.0F, cy + 14.0F, 1.75F, alpha(accent, lit));
+        }
+        if (hovered || this.resizingDetail) {
+            this.hint = "Drag to resize the settings  ·  wide enough and they split into columns"
+                    + "  ·  right-click resets";
+        }
+    }
+
+    private void drawExpandButton(float x, float cy, float mx, float my) {
+        boolean open = expanded();
+        float x2 = x + 20.0F;
+        boolean hovered = mx >= x && mx <= x2 && my >= cy - 10 && my <= cy + 10;
+        hit("expandSettings", null, x, cy - 10, x2, cy + 10);
+        float lit = ease("expandSettings", hovered, 12.0F);
+        int accent = accent();
+        Liquid.rect(x, cy - 10, x2, cy + 10, 7.0F,
+                open ? alpha(accent, 0.24F) : alpha(INK, 0.07F + 0.05F * lit),
+                open ? alpha(accent, 0.14F) : alpha(INK, 0.04F + 0.03F * lit));
+        Liquid.rim(x, cy - 10, x2, cy + 10, 7.0F, 1.0F, open ? alpha(accent, 0.6F) : ink(0x2E), ink(0x0A));
+        int colour = open || hovered ? TEXT : DIM;
+        float cx = x + 10.0F;
+        if (open) {
+            Liquid.line(cx - 5.0F, cy - 5.0F, cx - 1.5F, cy - 1.5F, 1.1F, colour);
+            Liquid.line(cx - 1.5F, cy - 1.5F, cx - 1.5F, cy - 4.5F, 1.1F, colour);
+            Liquid.line(cx - 1.5F, cy - 1.5F, cx - 4.5F, cy - 1.5F, 1.1F, colour);
+            Liquid.line(cx + 5.0F, cy + 5.0F, cx + 1.5F, cy + 1.5F, 1.1F, colour);
+            Liquid.line(cx + 1.5F, cy + 1.5F, cx + 1.5F, cy + 4.5F, 1.1F, colour);
+            Liquid.line(cx + 1.5F, cy + 1.5F, cx + 4.5F, cy + 1.5F, 1.1F, colour);
+        } else {
+            Liquid.line(cx - 5.0F, cy - 5.0F, cx - 1.5F, cy - 1.5F, 1.1F, colour);
+            Liquid.line(cx - 5.0F, cy - 5.0F, cx - 5.0F, cy - 2.0F, 1.1F, colour);
+            Liquid.line(cx - 5.0F, cy - 5.0F, cx - 2.0F, cy - 5.0F, 1.1F, colour);
+            Liquid.line(cx + 5.0F, cy + 5.0F, cx + 1.5F, cy + 1.5F, 1.1F, colour);
+            Liquid.line(cx + 5.0F, cy + 5.0F, cx + 5.0F, cy + 2.0F, 1.1F, colour);
+            Liquid.line(cx + 5.0F, cy + 5.0F, cx + 2.0F, cy + 5.0F, 1.1F, colour);
+        }
+        if (hovered) {
+            this.hint = open ? "Back to the side panel  ·  Esc" : "Show the settings at full width, in columns";
+        }
+    }
+
     private void drawSidebar(int x, int y, int height, int sidebar, float mx, float my) {
         List<String> shownCategories = sidebarCategories();
         String sidebarTitle = "Modules".equals(this.page) ? "MODULES"
                 : "Legit".equals(this.page) ? "LEGIT" : SCRIPTS.equals(this.page) ? "SCRIPTS" : "CLIENT SETTINGS";
-        font(7.0F, true).drawTracked(sidebarTitle, x + 18, y + 16, FAINT, 0.8F);
+        boolean rail = sidebar <= RAIL;
+        int inset = rail ? 5 : 10;
+        if (!rail) {
+            font(7.0F, true).drawTracked(sidebarTitle, x + 18, y + 16, FAINT, 0.8F);
+        }
         float top = y + 26;
         float profilesLabel = top + shownCategories.size() * CAT + 12;
         float profilesRow = profilesLabel + 10;
@@ -1308,8 +1408,8 @@ public class AtlasClickGui extends GuiScreen {
                         || pillOnSystem, 12.0F);
         if (shownPill > 0.02F) {
             float stretch = Math.min(10.0F, Math.abs(pill.velocity) * this.jelly * 0.018F);
-            float px = x + 10 + stretch * 0.25F;
-            float px2 = x + sidebar - 10 - stretch * 0.25F;
+            float px = x + inset + stretch * 0.25F;
+            float px2 = x + sidebar - inset - stretch * 0.25F;
             float py = top + pill.value - stretch / 2.0F;
             float py2 = top + pill.value + CAT_H + stretch / 2.0F;
             Liquid.shadow(px, py, px2, py2, 11.0F, 6.0F, alpha(0x40000000, shownPill), 2.0F);
@@ -1331,20 +1431,24 @@ public class AtlasClickGui extends GuiScreen {
                 continue;
             }
             boolean active = i == activeIndex;
-            boolean hovered = mx >= x + 10 && mx <= x + sidebar - 10 && my >= Math.max(rowY, top)
+            boolean hovered = mx >= x + inset && mx <= x + sidebar - inset && my >= Math.max(rowY, top)
                     && my <= Math.min(rowY + CAT_H, listLimit);
-            hit("category", name, x + 10, Math.max(rowY, top), x + sidebar - 10, Math.min(rowY + CAT_H, listLimit));
+            hit("category", name, x + inset, Math.max(rowY, top), x + sidebar - inset,
+                    Math.min(rowY + CAT_H, listLimit));
             if (hovered && atlas.module.Category.THEME.displayName().equals(name)) {
                 this.hint = "Opens the Theme window: every colour and look in one place";
             }
             float rowLit = ease("cat:" + name, hovered && !active, 10.0F);
             if (rowLit > 0.01F) {
-                Liquid.rect(x + 10, rowY, x + sidebar - 10, rowY + CAT_H, 11.0F,
+                Liquid.rect(x + inset, rowY, x + sidebar - inset, rowY + CAT_H, 11.0F,
                         alpha(ink(0x12), rowLit), alpha(ink(0x0A), rowLit));
             }
             float cy = rowY + CAT_H / 2.0F;
-            icon(sidebarIcon(name), x + 25, cy, active ? TEXT : DIM);
-            font(9.5F, active).draw(font(9.5F, active).trim(name, sidebar - 60), x + 36, cy, active ? TEXT : DIM);
+            icon(sidebarIcon(name), rail ? x + sidebar / 2.0F : x + 25, cy, active ? TEXT : DIM);
+            if (!rail) {
+                font(9.5F, active).draw(font(9.5F, active).trim(name, sidebar - 60), x + 36, cy,
+                        active ? TEXT : DIM);
+            }
             List<Module> list = modulesOf(name);
             int on = 0;
             for (Module module : list) {
@@ -1354,7 +1458,7 @@ public class AtlasClickGui extends GuiScreen {
             }
             boolean attention = ATTENTION.equals(name);
             int count = attention ? list.size() : on;
-            if (count > 0 && (attention || this.theme.counts.getValue())) {
+            if (!rail && count > 0 && (attention || this.theme.counts.getValue())) {
                 font(8.0F, attention).drawRight(String.valueOf(count), x + sidebar - 16, cy,
                         attention ? AtlasStyle.warn : active ? alpha(TEXT, 0.8F) : FAINT);
             }
@@ -1363,9 +1467,13 @@ public class AtlasClickGui extends GuiScreen {
                         : attention ? "Named in this session's flags, or on with a setting at a risky value"
                                 + (flagDetectorOn() ? "" : "  ·  FlagDetector is off, so flags are not counted")
                         : on + " of " + list.size() + " enabled in " + name;
+                if (rail) {
+                    this.hint = name + "  ·  " + this.hint;
+                }
             }
             if (i == 1 && attention && shownCategories.size() > 2) {
-                Liquid.rect(x + 18, rowY + CAT - 1.0F, x + sidebar - 18, rowY + CAT - 0.5F, 0.0F, ink(0x14));
+                Liquid.rect(x + inset + 8, rowY + CAT - 1.0F, x + sidebar - inset - 8, rowY + CAT - 0.5F, 0.0F,
+                        ink(0x14));
             }
         }
         if (!settingsPage) {
@@ -2527,7 +2635,7 @@ public class AtlasClickGui extends GuiScreen {
 
         float titleY = y + 17 + lift;
         LiquidFont title = font(14.0F, true);
-        title.draw(title.trim(this.selected.getName(), width - 80), x + 16, titleY,
+        title.draw(title.trim(this.selected.getName(), width - 108), x + 16, titleY,
                 alpha(TEXT, arrived));
         float powerX = x + width - 16 - 30;
         hit("power", this.selected, powerX - 3, titleY - 11, powerX + 33, titleY + 11);
@@ -2537,6 +2645,7 @@ public class AtlasClickGui extends GuiScreen {
         }
 
         float cursor = y + 34 + lift;
+        drawExpandButton(powerX - 28, titleY, mx, my);
         String description = this.selected.getDescription();
         LiquidFont body = font(8.5F, false);
         if (description != null && !description.isEmpty()) {
@@ -4039,7 +4148,7 @@ public class AtlasClickGui extends GuiScreen {
         }
         String kind = target.kind;
         return !"slide".equals(kind) && !"colorSV".equals(kind) && !"colorHue".equals(kind)
-                && !"grip".equals(kind) && !"move".equals(kind);
+                && !"grip".equals(kind) && !"move".equals(kind) && !"detailSplit".equals(kind);
     }
 
     private void touchMove(int mouseY) {
@@ -4059,7 +4168,7 @@ public class AtlasClickGui extends GuiScreen {
     private void touchScroll(float mouseX, float pixels) {
         ScaledResolution sr = new ScaledResolution(mc);
         int width = windowWidth(sr);
-        if (mouseX > left(sr) + width - detailWidth(width)) {
+        if (mouseX > left(sr) + width - detailFor(width)) {
             this.detailScroll = Math.max(0, Math.min(this.detailMaxScroll, this.detailScroll + carried(pixels, 1.0F)));
             this.dropdown = null;
         } else if (mouseX < this.sidebarRight && !"Client Settings".equals(this.page)) {
@@ -4274,6 +4383,19 @@ public class AtlasClickGui extends GuiScreen {
         if ("ruleHere".equals(target.kind)) {
             useProfileHere();
             return;
+        if ("detailSplit".equals(target.kind)) {
+            if (button == 1) {
+                this.userDetail = 0;
+            } else {
+                this.resizingDetail = true;
+            }
+            return;
+        }
+        if ("expandSettings".equals(target.kind)) {
+            this.settingsExpanded = !expanded();
+            this.dropdown = null;
+            return;
+        }
         }
         if ("group".equals(target.kind)) {
             String group = (String) target.payload;
@@ -4625,7 +4747,8 @@ public class AtlasClickGui extends GuiScreen {
             }
             return;
         }
-        if (!this.movingWindow && !this.resizingWindow && this.dragging == null && this.colorDrag == null) {
+        if (!this.movingWindow && !this.resizingWindow && !this.resizingDetail && this.dragging == null
+                && this.colorDrag == null) {
             return;
         }
         if (!org.lwjgl.input.Mouse.isButtonDown(this.dragButton)) {
@@ -4718,7 +4841,7 @@ public class AtlasClickGui extends GuiScreen {
         }
         float mouseX = layoutX(rawX);
         int width = windowWidth(sr);
-        if (mouseX > left(sr) + width - detailWidth(width)) {
+        if (mouseX > left(sr) + width - detailFor(width)) {
             this.detailScroll = Math.max(0, Math.min(this.detailMaxScroll, this.detailScroll + step * 16));
 
             this.dropdown = null;
@@ -4735,6 +4858,7 @@ public class AtlasClickGui extends GuiScreen {
 
     private void commitEdit() {
         Property<?> property = this.editing;
+            this.resizingDetail = false;
         this.editing = null;
         this.editError = false;
         if (property != null) {
@@ -4757,6 +4881,12 @@ public class AtlasClickGui extends GuiScreen {
             }
         } catch (Exception ignored) {
             applied = false;
+        }
+        if (this.resizingDetail) {
+            int width = windowWidth(sr);
+            int wanted = Math.round(left(sr) + width - layoutX(mouseX));
+            this.userDetail = Math.max(MIN_DETAIL, Math.min(widestDetail(width), wanted));
+            return;
         }
         if (applied) {
             pulse("edit:" + property.getName());
@@ -4798,6 +4928,7 @@ public class AtlasClickGui extends GuiScreen {
         }
         if (this.binding != null) {
             Module bound = this.binding;
+        this.resizingDetail = false;
             this.binding = null;
             int newKey = key == Keyboard.KEY_ESCAPE ? 0 : key;
             bound.setKey(newKey);
@@ -4973,6 +5104,8 @@ public class AtlasClickGui extends GuiScreen {
         this.toasts.clear();
         this.infoOpen = null;
         this.descriptionOpen = null;
+                this.userDetail = 0;
+                this.settingsExpanded = false;
         this.dropdown = null;
         this.dragging = null;
         this.movingWindow = false;
@@ -4989,6 +5122,10 @@ public class AtlasClickGui extends GuiScreen {
         paintPalette();
         atlas.ui.GuiPerf.step("theme");
         alignCategory();
+            if (expanded()) {
+                this.settingsExpanded = false;
+                return;
+            }
         this.lastFrame = 0L;
         this.ui.reset();
         this.lenses.clear();
@@ -5041,3 +5178,5 @@ public class AtlasClickGui extends GuiScreen {
         return false;
     }
 }
+        this.resizingDetail = false;
+        this.resizingDetail = false;

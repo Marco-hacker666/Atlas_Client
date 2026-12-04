@@ -48,10 +48,23 @@ public class KnockbackDelay extends Module {
     private static final int SPIKE = 1;
 
     private static final int AIR = 2;
-    public final ModeProperty mode = new ModeProperty("Mode", SPIKE, new String[]{"Steady", "Spike", "Air"});
+
+    private static final int CLASSIC = 3;
+    static final long CLASSIC_COOLDOWN_MS = 475L;
+    static final int CLASSIC_GROUND_TICKS = 3;
+    private static final double CLASSIC_RANGE = 5.0;
+    private static final double CLASSIC_FOV = 90.0;
+    public final ModeProperty mode = new ModeProperty("Mode", SPIKE, new String[]{"Steady", "Spike", "Air", "Classic"});
     private final java.util.function.BooleanSupplier steady = () -> this.mode.getValue() == STEADY;
     private final java.util.function.BooleanSupplier spike = () -> this.mode.getValue() == SPIKE;
     private final java.util.function.BooleanSupplier air = () -> this.mode.getValue() == AIR;
+    private final java.util.function.BooleanSupplier classic = () -> this.mode.getValue() == CLASSIC;
+
+    public final IntProperty classicChance = new IntProperty("ClassicChance", 40, 0, 100, this.classic);
+    public final IntProperty classicAirMin = new IntProperty("ClassicAirMin", 50, 0, 500, this.classic);
+    public final IntProperty classicAirMax = new IntProperty("ClassicAirMax", 100, 0, 500, this.classic);
+    public final IntProperty classicGroundMin = new IntProperty("ClassicGroundMin", 200, 0, 500, this.classic);
+    public final IntProperty classicGroundMax = new IntProperty("ClassicGroundMax", 250, 0, 500, this.classic);
 
     public final IntProperty steadyDelay = new IntProperty("SteadyDelay", 100, 0, 400, this.steady);
 
@@ -113,6 +126,9 @@ public class KnockbackDelay extends Module {
 
     private volatile long steadyNow;
 
+    private volatile Entity classicTarget;
+    private volatile boolean inWaterNow;
+
     private boolean divergenceArmed;
     private double divergence;
     private double lastX;
@@ -143,8 +159,10 @@ public class KnockbackDelay extends Module {
 
             @Override
             public long ceilingMs() {
-                return Math.max(Math.max(Math.max(airDelay.getValue(), groundDelay.getValue()), steadyDelay.getValue()),
-                        Math.round(airMax.getValue() * 1.35F))
+                return Math.max(Math.max(Math.max(Math.max(airDelay.getValue(), groundDelay.getValue()),
+                                steadyDelay.getValue()), Math.round(airMax.getValue() * 1.35F)),
+                        Math.max(Math.max(classicAirMin.getValue(), classicAirMax.getValue()),
+                                Math.max(classicGroundMin.getValue(), classicGroundMax.getValue())))
                         + randomize.getValue() + atlas.management.PacketHolds.LEASE_MARGIN_MS;
             }
 
@@ -162,6 +180,9 @@ public class KnockbackDelay extends Module {
         }
         if (!this.line.isEmpty()) {
             return new String[]{"&cholding"};
+        }
+        if (this.mode.getValue() == CLASSIC) {
+            return new String[]{this.classicGroundMin.getValue() + "-" + this.classicGroundMax.getValue() + "ms"};
         }
         if (this.mode.getValue() == AIR) {
             return new String[]{"Air " + this.airMax.getValue() + "ms"};
@@ -211,6 +232,10 @@ public class KnockbackDelay extends Module {
         atlas.management.LagGuard.wholeStream(this.getName(), this.isEnabled()
                 && (this.mode.getValue() != SPIKE || this.holdOthers.getValue()));
         if (!this.isEnabled()) {
+            return;
+        }
+        if (this.mode.getValue() == CLASSIC) {
+            this.classicTick();
             return;
         }
         if (mc.currentScreen != null || mc.thePlayer.isDead || Arbiter.catching()) {
@@ -303,6 +328,10 @@ public class KnockbackDelay extends Module {
             return;
         }
         Packet<?> packet = event.getPacket();
+        if (this.mode.getValue() == CLASSIC) {
+            this.classicPacket(event, packet);
+            return;
+        }
         if (packet instanceof S08PacketPlayerPosLook || packet instanceof S07PacketRespawn
                 || packet instanceof S01PacketJoinGame || packet instanceof S40PacketDisconnect) {
             this.flush();
@@ -328,6 +357,85 @@ public class KnockbackDelay extends Module {
             }
             this.spikePacket(event, packet, holding);
         }
+    }
+
+    private void classicTick() {
+        if (Arbiter.catching()) {
+            if (!this.line.isEmpty()) {
+                Arbiter.yielded(this.getName());
+            }
+            this.drainOnClientThread();
+        } else if (!this.line.isEmpty() && System.currentTimeMillis() >= this.releaseAt) {
+            this.drainOnClientThread();
+        }
+        this.classicTarget = this.scanForTarget(CLASSIC_RANGE, CLASSIC_FOV);
+        this.inWaterNow = mc.thePlayer.isInWater();
+    }
+
+    private void drainOnClientThread() {
+        synchronized (this.lock) {
+            List<Packet<?>> out = this.line.drain();
+            if (!out.isEmpty()) {
+                atlas.util.ActionLedger.note(this.getName(), "release-self", out.size());
+            }
+            for (Packet<?> packet : out) {
+                this.processPacketSilent(packet);
+            }
+            this.releaseAt = 0L;
+        }
+    }
+
+    private void classicPacket(PacketEvent event, Packet<?> packet) {
+        if (packet instanceof S07PacketRespawn || packet instanceof S01PacketJoinGame
+                || packet instanceof S40PacketDisconnect) {
+            this.flush();
+            return;
+        }
+        if (mc.thePlayer == null || mc.theWorld == null || mc.isSingleplayer() || mc.thePlayer.ticksExisted < 20) {
+            return;
+        }
+        synchronized (this.lock) {
+            long now = System.currentTimeMillis();
+            boolean push = packet instanceof S12PacketEntityVelocity
+                    && ((S12PacketEntityVelocity) packet).getEntityID() == this.selfEntityId
+                    && now - this.lastTrigger > CLASSIC_COOLDOWN_MS;
+            if (push) {
+                if (this.classicTarget == null || EdgeGuard.claimsPush() || !this.classicShouldDelay()) {
+                    push = false;
+                } else {
+                    this.lastTrigger = now;
+                }
+            }
+            if (push && this.line.isEmpty()) {
+                long delay = this.groundedTicks < CLASSIC_GROUND_TICKS
+                        ? classicDelay(this.classicAirMin.getValue(), this.classicAirMax.getValue(), Math.random())
+                        : classicDelay(this.classicGroundMin.getValue(), this.classicGroundMax.getValue(), Math.random());
+                if (delay > 0L && atlas.management.PacketHub.take(event, "KnockbackDelay")) {
+                    this.releaseAt = now + delay;
+                    this.line.add(packet, now);
+                    atlas.util.ActionLedger.note(this.getName(), "held-self");
+                }
+            } else if (!this.line.isEmpty()) {
+                this.hold(event, packet);
+            }
+        }
+    }
+
+    private boolean classicShouldDelay() {
+        if (this.waterCheck.getValue() && this.inWaterNow) {
+            return false;
+        }
+        return classicRoll(RandomUtil.nextInt(0, 99), this.classicChance.getValue());
+    }
+
+    static boolean classicRoll(int roll, int chance) {
+        return (double) roll >= 100.0 - (double) chance;
+    }
+
+    static long classicDelay(int min, int max, double random) {
+        double low = Math.min(min, max);
+        double high = Math.max(min, max);
+        return (long) (low + (high - low) * random);
     }
 
     private void spikePacket(PacketEvent event, Packet<?> packet, boolean holding) {
@@ -530,6 +638,9 @@ public class KnockbackDelay extends Module {
             if (this.line.isEmpty()) {
                 return;
             }
+            if (this.mode.getValue() == CLASSIC) {
+                return;
+            }
             long now = System.currentTimeMillis();
             if (this.leadOnly) {
                 if (now >= this.releaseAt) {
@@ -614,8 +725,11 @@ public class KnockbackDelay extends Module {
     }
 
     private Entity scanForTarget() {
-        double range = this.targetRange.getValue();
-        double halfFov = this.targetFov.getValue() / 2.0;
+        return this.scanForTarget(this.targetRange.getValue(), this.targetFov.getValue());
+    }
+
+    private Entity scanForTarget(double range, double fov) {
+        double halfFov = fov / 2.0;
         Vec3 eyes = new Vec3(mc.thePlayer.posX,
                 mc.thePlayer.posY + mc.thePlayer.getEyeHeight(),
                 mc.thePlayer.posZ);

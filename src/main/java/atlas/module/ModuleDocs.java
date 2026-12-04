@@ -346,7 +346,10 @@ public final class ModuleDocs {
         help("KillAuraLB", "NearMiss", "偶爾讓一下點擊轉到目標側邊外一點點、只揮空，像人差一點沒打到；盡量挑目標還在無敵時間的那一下，不浪費傷害。完全沒有的話 Intave 會判定攻擊是自動的並降低你的傷害。");
         help("KillAuraLB", "NearMiss-Rate", "每 100 次攻擊有幾次差一點揮空。Intave 至少要 4 次。");
         help("KillAuraLB", "Rhythm-FreeRaise", "Rhythm：舉劍那一 tick 在 Grim 允許時不減速（不會連續兩次）。預設關；照 Grim 的規則做，Polar 沒測過。");
-        help("KnockbackDelay", "Mode", "Steady：打架時伺服器送來的所有封包都照順序晚一段時間（keep-alive、交易封包也是），延遲慢慢加上去、慢慢退掉，伺服器看來就是網路比較慢，不會有哪一次擊退特別突出。Spike（預設）：只在部分擊退時，把擊退和後面所有封包一起壓住，畫面會定格一下，你自己的移動照常送出。Air：只在空中被打時壓住（地上不延遲），每次延遲在 AirMax 附近隨機，最保守。");
+        help("KnockbackDelay", "Mode", "Steady：打架時伺服器送來的所有封包都照順序晚一段時間（keep-alive、交易封包也是），延遲慢慢加上去、慢慢退掉，伺服器看來就是網路比較慢，不會有哪一次擊退特別突出。Spike（預設）：只在部分擊退時，把擊退和後面所有封包一起壓住，畫面會定格一下，你自己的移動照常送出。Air：只在空中被打時壓住（地上不延遲），每次延遲在 AirMax 附近隨機，最保守。Classic：照付費客戶端原樣：5 格 90 度內有敵人、距上次超過 475 毫秒時，依機率壓住擊退和後面所有封包（含傳送、keep-alive、交易），地上不滿 3 tick 壓 50～100 毫秒、否則 200～250 毫秒，中途不提早放，到時在 tick 開頭一次放出。");
+        help("KnockbackDelay", "ClassicChance", "Classic：每次擊退被延遲的機率。");
+        help("KnockbackDelay", "ClassicAirMin", "Classic：在空中或落地不滿 3 tick 時，延遲的範圍（毫秒）。");
+        help("KnockbackDelay", "ClassicGroundMin", "Classic：在地上滿 3 tick 時，延遲的範圍（毫秒）。");
         help("KnockbackDelay", "AirMax", "Air 模式每次大約壓多久（毫秒），實際在 0.75～1.35 倍之間隨機；也會被 ping 預算限制。");
         help("KnockbackDelay", "AirChance", "Air 模式在空中被打時有多少機率延遲。");
         help("KnockbackDelay", "SteadyDelay", "打架時所有封包晚多久（毫秒），不超過 LatencyBudget 減掉你的 ping。");
@@ -1136,7 +1139,7 @@ public final class ModuleDocs {
                 h("對象", "require-sprint", "ignore-teammates", "target-invisible"),
                 h("顯示與除錯", "show-plan", "record-runs", "debug", "debug-chat"));
         g("KnockbackDelay",
-                h("模式設定", "SteadyDelay", "Ramp", "AirDelay", "GroundDelay", "GroundTicks", "Cooldown", "Chance",
+                h("模式設定", "Classic*", "SteadyDelay", "Ramp", "AirDelay", "GroundDelay", "GroundTicks", "Cooldown", "Chance",
                         "AirMax", "AirChance", "MaxDivergence"),
                 h("目標", "RequireTarget", "TargetRange", "TargetFOV"),
                 h("扣住", "HoldOthers", "HoldTransactions", "MaxVertical"),

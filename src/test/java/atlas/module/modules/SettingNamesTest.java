@@ -43,6 +43,7 @@ public class SettingNamesTest {
     public void theModulesChangedTodayHaveUniqueSettingNames() throws Exception {
         assertUnique(new KillAura());
         assertUnique(new AutoClicker());
+        assertUnique(new PreTurnDisplacement());
         assertUnique(new FlagDetector());
         assertUnique(new KeepRange());
         assertUnique(new KBDisplacement());

@@ -17,9 +17,11 @@ public class Hitflick extends Module {
 
     private static final int LOOK_PRIORITY = 100;
 
-    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"FLICK", "HAZARD", "DISPLACE", "VOID"});
+    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"FLICK", "HAZARD", "DISPLACE", "VOID", "PRETURN"});
 
     static final int MODE_VOID = 3;
+
+    static final int MODE_PRETURN = 4;
 
     static final atlas.humanize.Humanizer HUMAN = new atlas.humanize.Humanizer(atlas.humanize.Humanizer.CONSUMER_HITFLICK);
 
@@ -194,12 +196,19 @@ public class Hitflick extends Module {
                     new KBDisplacement(), "hazard", "Hazard", () -> this.mode.getValue() == 1)
             .deselectWith(() -> this.mode.setValue(0)).selectWith(() -> this.mode.setValue(1));
     public final atlas.module.ModuleBundle displaceMerged = atlas.module.ModuleBundle.forMode(this,
-                    new Displace(), "displace", "Displace", () -> this.mode.getValue() >= 2)
+                    new Displace(), "displace", "Displace", this::displaceSelected)
             .deselectWith(() -> this.mode.setValue(0)).selectWith(() -> {
-                if (this.mode.getValue() < 2) {
+                if (!this.displaceSelected()) {
                     this.mode.setValue(2);
                 }
             });
+    public final atlas.module.ModuleBundle preTurnMerged = atlas.module.ModuleBundle.forMode(this,
+                    new PreTurnDisplacement(), "preturn", "Pre-turn", () -> this.mode.getValue() == MODE_PRETURN)
+            .deselectWith(() -> this.mode.setValue(0));
+
+    boolean displaceSelected() {
+        return this.mode.getValue() == 2 || this.mode.getValue() == MODE_VOID;
+    }
 
     {
         this.pauseWhen(() -> this.mode.getValue() != 0);

@@ -235,6 +235,8 @@ public abstract class MixinMinecraft {
     private void beforeChatVisibility(CallbackInfo callbackInfo) {
         atlas.script.ScriptDispatcher.INSTANCE.onPreInteract();
         atlas.module.modules.VelocityPorts.beforeClicks();
+
+        atlas.module.modules.PreTurnDisplacement.beforeClicks();
     }
 
     @Inject(

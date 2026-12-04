@@ -65,7 +65,7 @@ final class ModuleDocsEn {
         help("KnockbackDelay", "RealtimeDamage", "Your own hurt arrives on time, ahead of the push. Off (default) is what a slow connection does: hurt and push together, so JumpReset jumps on the push.");
         d("AutoHeal", "Uses healing items (soup, potions, heads) when health is low.");
         d("BackTrack", "Keeps a retreating target where you last saw them a moment longer, so a swing reaches the position the server still has.");
-        d("Hitflick", "Steers the knockback of your hits: FLICK flicks the view away on a hit and back; HAZARD silently aims it at nearby void or lava; DISPLACE turns at the hit toward the void or a set angle.");
+        d("Hitflick", "Steers the knockback of your hits: FLICK flicks the view away on a hit and back; HAZARD silently aims it at nearby void or lava; DISPLACE turns at the hit toward the void or a set angle; PRETURN turns a tick before the hit, then hits.");
         help("InvulnBlink", "max-ticks", "Most ticks held. Shortened by your ping so it always lets go before your immunity ends.");
         help("InvulnBlink", "min-ticks", "Does not start when fewer ticks than this could be held (ping too high to be worth it).");
         help("InvulnBlink", "margin", "Ticks of safety margin; more lets go earlier.");
@@ -73,7 +73,7 @@ final class ModuleDocsEn {
         help("InvulnBlink", "release-on-hit", "Lets go as soon as you attack while held, so the hit arrives as early as it can.");
         help("InvulnBlink", "cooldown", "Ticks after letting go before it can start again.");
         help("Hitflick", "Keep-hitbox", "FLICK: flick only as far as the look still meets the target's hitbox (Grim and Polar check that), about 5-10 degrees. Off: the full Direction, but a server that checks the look does not count the hit.");
-        help("Hitflick", "mode", "FLICK: the flick away and back. HAZARD: what KBDisplacement did. DISPLACE: what Displace did. VOID: turns only when the target is near a void edge, to knock it off. Each has its own settings below.");
+        help("Hitflick", "mode", "FLICK: the flick away and back. HAZARD: what KBDisplacement did. DISPLACE: what Displace did. VOID: turns only when the target is near a void edge, to knock it off. PRETURN: turns a tick before the hit and back the next tick, hitting then. Each has its own settings below.");
         help("Hitflick", "displace-Turn-range", "Only turn for a target within this many blocks; further hits go at once on your normal look. A hit that must still land can turn about 22 degrees at 1 block, 11 at 2 and 8 at 3. 0 is off.");
         help("Hitflick", "displace-Void-edge", "VOID: the target has to be this many blocks from a void edge.");
         help("Hitflick", "displace-Void-max-turn", "VOID: how far off the line to the target the void may be. At most 25 degrees with Keep-hitbox.");
@@ -217,6 +217,19 @@ final class ModuleDocsEn {
         help("SpeedBlocker", "target-invisible", "Also block invisible players.");
         help("SpeedBlocker", "ignore-teammates", "Skip teammates; friends are always skipped.");
         help("SpeedBlocker", "retry-cooldown", "A cell that took max-retries clicks is left alone this long: a placement the server ignores (a claim, a region) stays open here and would be retried every tick.");
+        d("PreTurnDisplacement", "Turns the server's look for one tick before the hit and back the next tick, hitting then, so the sprint knockback goes that way.");
+        help("PreTurnDisplacement", "kind", "Constant: turn by Yaw-offset. Dynamic: follow the knockback flight for each direction and take the one that sends the target off an edge with the deepest drop; with none, the Fallback.");
+        help("PreTurnDisplacement", "Yaw-offset-min", "Constant: the range of the turn (from your look), a whole number drawn each time.");
+        help("PreTurnDisplacement", "Min-fall", "Dynamic: a flight is followed until the target has fallen this many blocks.");
+        help("PreTurnDisplacement", "Candidates", "Dynamic: how many directions round the circle are tried.");
+        help("PreTurnDisplacement", "Fallback", "When Dynamic finds no edge: Constant turns by Fallback-yaw, None does not turn.");
+        help("PreTurnDisplacement", "Pitch-offset-min", "The range of the random pitch change on the turn.");
+        help("PreTurnDisplacement", "Force-attack", "On the tick it turns back, if you did not click and the crosshair is on a living entity, click once (that is the hit that gets steered).");
+        help("PreTurnDisplacement", "Only-aura-target", "Only turn for the aura's target. Off: the entity under the crosshair within 4 blocks after 250 ms without a click (the aura's target when it has one).");
+        help("PreTurnDisplacement", "Max-hurt-time", "No turn while the target's hurt time is above this (0 = only when the hit can land).");
+        help("PreTurnDisplacement", "Keys", "How many direction keys. A press locks the next turn's angle (from your look); a second press clears it.");
+        help("PreTurnDisplacement", "Compass", "Draws the direction keys round a circle; the locked one is highlighted.");
+        help("PreTurnDisplacement", "Debug", "Shows in chat how many degrees the knockback was turned.");
         d("KBDisplacement", "In fights by hand, silently aims your knockback at nearby hazards (void, lava).");
         // Ported from OpenSkid
         d("KeyStrokes", "Shows WASD, space and the mouse buttons (with CPS) on screen. The CPS counts every click that reaches the game, AutoClicker's too. Movable in the HUD editor.");
@@ -772,6 +785,8 @@ final class ModuleDocsEn {
         heading("偵測", "Detection");
         heading("PING 模式", "PING mode");
         heading("虛空", "Void");
+        heading("方向", "Direction");
+        heading("熱鍵", "Hotkeys");
         heading("延遲", "Delay");
         heading("光暈", "Glow");
         heading("破壞", "Breaking");

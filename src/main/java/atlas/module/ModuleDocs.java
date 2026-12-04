@@ -355,7 +355,7 @@ public final class ModuleDocs {
         help("KnockbackDelay", "RealtimeDamage", "自己受傷的封包照常即時到，比擊退早。關掉（預設）才像真的網路慢：受傷和擊退一起到，JumpReset 會在擊退時跳。");
         d("AutoHeal", "血量低時自動使用治療物品（湯、藥水、頭）。");
         d("BackTrack", "對手往後退時，暫時把他留在你最後看到的位置，讓攻擊還能打到伺服器記錄中的位置。");
-        d("Hitflick", "改變你打出去的擊退方向：FLICK 打中瞬間甩開視角再轉回；HAZARD 靜默轉向附近的虛空或岩漿；DISPLACE 攻擊瞬間轉向虛空或指定角度。");
+        d("Hitflick", "改變你打出去的擊退方向：FLICK 打中瞬間甩開視角再轉回；HAZARD 靜默轉向附近的虛空或岩漿；DISPLACE 攻擊瞬間轉向虛空或指定角度；PRETURN 打之前先轉一個 tick 再打。");
         help("InvulnBlink", "max-ticks", "最多扣住幾 tick。實際會依延遲自動縮短，保證在你的無敵結束前放出。");
         help("InvulnBlink", "min-ticks", "算出來能扣的 tick 少於這個就不啟動（延遲太高時不值得）。");
         help("InvulnBlink", "margin", "保留幾 tick 的安全餘量，越大越早放出。");
@@ -377,7 +377,7 @@ public final class ModuleDocs {
         help("EdgeGuard", "air-steer", "放出擊退後，在空中繼續往安全的方向按鍵。");
         help("EdgeGuard", "log", "FILE：每次判斷寫進 config/Atlas/edgeguard-*.txt。");
         help("Hitflick", "Keep-hitbox", "FLICK：只甩到視角還打得到對手碰撞箱的角度（Grim、Polar 會檢查），開著時只有 5～10 度。關掉可以照 Direction 甩滿，但會檢查視角的伺服器不算那一下。");
-        help("Hitflick", "mode", "FLICK：甩開再轉回。HAZARD：原本的 KBDisplacement。DISPLACE：原本的 Displace。VOID：只在目標靠近虛空邊緣時轉向，把人打下去。各自的設定在下面。");
+        help("Hitflick", "mode", "FLICK：甩開再轉回。HAZARD：原本的 KBDisplacement。DISPLACE：原本的 Displace。VOID：只在目標靠近虛空邊緣時轉向，把人打下去。PRETURN：打之前一個 tick 先轉，下一個 tick 轉回並打出去。各自的設定在下面。");
         help("Hitflick", "displace-Turn-range", "只在目標距離這麼多格內才轉；更遠的打擊直接用原本視角送出。打擊仍要命中時，1 格約可轉 22 度，2 格約 11 度，3 格約 8 度。0 為關閉。");
         help("Hitflick", "displace-Void-edge", "VOID：目標距離虛空邊緣幾格內才轉向。");
         help("Hitflick", "displace-Void-max-turn", "VOID：虛空方向最多偏離目標方向幾度。開 Keep-hitbox 時上限 25 度。");
@@ -476,6 +476,19 @@ public final class ModuleDocs {
         d("EdgeGuard", "在邊緣被打、這一下擊退會把你推進虛空時，先把擊退扣住幾 tick，讓你往內走再吃擊退；一格寬的橋被往側邊打時則原地站著，讓 Clutch 先在落點放方塊。會先模擬擊退落點，落得回方塊上就不扣。只在地面、附近有敵人、旁邊有落差時準備；扣住時連後面的封包一起扣，伺服器看起來只是網路慢。");
         d("InvulnBlink", "被打中後你有約半秒無敵，這段時間把自己的封包扣住：你照常移動、出手，對手看到的你是定住的；無敵結束前一次放出，你瞬間出現在新位置，攻擊同時送到。延遲太高、附近沒敵人、腳下是虛空、在水裡或梯子上時不會啟動；伺服器拉回時立刻停止。");
         d("KeepRange", "連擊中自動放開前進（S-tap），避免貼太近浪費對手的擊退。");
+        d("PreTurnDisplacement", "打中之前先轉一個 tick 的伺服器視角，下一個 tick 轉回並打出去，讓疾跑擊退往那個方向推。");
+        help("PreTurnDisplacement", "kind", "Constant：照 Yaw-offset 轉。Dynamic：模擬每個方向的擊退飛行，挑能把人打下邊緣、底下最深的方向；找不到就用 Fallback。");
+        help("PreTurnDisplacement", "Yaw-offset-min", "Constant：轉向的角度範圍（相對你的視角），每次隨機取一個整數。");
+        help("PreTurnDisplacement", "Min-fall", "Dynamic：模擬的目標掉超過這麼多格就停止追蹤。");
+        help("PreTurnDisplacement", "Candidates", "Dynamic：一圈要試幾個方向。");
+        help("PreTurnDisplacement", "Fallback", "Dynamic 找不到邊緣時：Constant 照 Fallback-yaw 轉，None 不轉。");
+        help("PreTurnDisplacement", "Pitch-offset-min", "轉向時俯仰角隨機偏移的範圍。");
+        help("PreTurnDisplacement", "Force-attack", "轉回那個 tick 你沒點的話，準心對著生物就自動補一下（被打歪的就是這一下）。");
+        help("PreTurnDisplacement", "Only-aura-target", "只對 Aura 的目標轉。關掉時：停手 250 毫秒後準心 4 格內的生物（Aura 有目標時用它的）。");
+        help("PreTurnDisplacement", "Max-hurt-time", "目標的受傷時間超過這個就不轉（0＝只在打得進去的時候）。");
+        help("PreTurnDisplacement", "Keys", "方向熱鍵的數量。按一下鎖定下一次轉向的角度（相對你的視角），再按一次取消。");
+        help("PreTurnDisplacement", "Compass", "在畫面上畫出方向熱鍵的羅盤，鎖定的那個會變色。");
+        help("PreTurnDisplacement", "Debug", "在聊天欄顯示擊退方向被轉了幾度。");
         d("KBDisplacement", "手動打人時，靜默把擊退方向轉向附近的危險（虛空、岩漿）。");
         // Ported from OpenSkid
         d("KeyStrokes", "在畫面上顯示 WASD、空白鍵和滑鼠按鍵（含 CPS）。CPS 會算進每一次送進遊戲的點擊，包括 AutoClicker 的。可在 HUD 編輯器拖曳。");
@@ -1134,6 +1147,11 @@ public final class ModuleDocs {
                 h("PING 模式", "ramp", "ramp-speed", "dash", "dash-time", "reset-distance", "server-reach",
                         "start-delay", "flush-time"),
                 h("顯示與除錯", "log"));
+        g("PreTurnDisplacement",
+                h("方向", "kind", "Yaw-offset-*", "Min-fall", "Candidates", "Fallback*", "Pitch-offset-*"),
+                h("觸發", "Force-attack", "Only-aura-target", "Max-hurt-time"),
+                h("熱鍵", "Keys", "Key-*"),
+                h("顯示與除錯", "Compass*", "Debug"));
         g("Displace",
                 h("觸發", "Hit-mode", "Max-hurt-time", "Hit-cooldown", "Has-knockback", "Item-whitelist",
                         "Whitelisted-items", "Ignore-teammates", "Only-facing-away"),

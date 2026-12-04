@@ -101,6 +101,10 @@ public class KnockbackDelay extends Module {
 
     private volatile long releaseAt;
     private volatile long lastTrigger;
+
+    private volatile boolean leadOnly;
+
+    private static final long LEAD_WAIT_MS = 4L;
     private volatile int groundedTicks;
     private volatile boolean conditionsMet;
     private volatile int delayBase;
@@ -183,7 +187,7 @@ public class KnockbackDelay extends Module {
     }
 
     public int heldCount() {
-        return this.line.size();
+        return this.leadOnly ? 0 : this.line.size();
     }
 
     @EventTarget(whenDisabled = true)
@@ -226,7 +230,7 @@ public class KnockbackDelay extends Module {
                     this.randomize.getValue()));
             return;
         }
-        if (!this.line.isEmpty()) {
+        if (!this.line.isEmpty() && !this.leadOnly) {
             this.trackDivergence();
         } else {
             this.divergenceArmed = false;
@@ -327,6 +331,13 @@ public class KnockbackDelay extends Module {
     }
 
     private void spikePacket(PacketEvent event, Packet<?> packet, boolean holding) {
+        if (holding && this.leadOnly) {
+            if (!this.startHold(event, packet)) {
+                this.releaseLead();
+            }
+            this.leadOnly = false;
+            return;
+        }
         if (holding) {
             boolean push = this.isPlayerKnockbackPacket(packet);
             boolean others = this.mode.getValue() == AIR || this.holdOthers.getValue();
@@ -339,25 +350,48 @@ public class KnockbackDelay extends Module {
             this.hold(event, packet);
             return;
         }
+        boolean transactionsWait = this.mode.getValue() == AIR || this.holdOthers.getValue()
+                || this.holdTransactions.getValue();
+        if (packet instanceof S32PacketConfirmTransaction && transactionsWait && this.mayLead()
+                && atlas.management.PacketHub.take(event, "KnockbackDelay")) {
+            long now = System.currentTimeMillis();
+            this.line.add(packet, now);
+            this.leadOnly = true;
+            this.releaseAt = now + LEAD_WAIT_MS;
+            return;
+        }
         if (packet instanceof S00PacketKeepAlive || packet instanceof S32PacketConfirmTransaction
                 || PacketUtil.isWorldRenderPacket(packet)) {
             return;
         }
+        this.startHold(event, packet);
+    }
+
+    private boolean startHold(PacketEvent event, Packet<?> packet) {
         if (!this.isHoldablePush(packet) || !this.canStart()) {
-            return;
+            return false;
         }
         int delay = this.rollDelay();
         if (delay <= 0) {
-            return;
+            return false;
         }
         long now = System.currentTimeMillis();
         if (!atlas.management.PacketHub.take(event, "KnockbackDelay")) {
-            return;
+            return false;
         }
         this.lastTrigger = now;
         this.releaseAt = now + delay;
         this.line.add(packet, now);
         atlas.util.ActionLedger.note(this.getName(), "held-self");
+        return true;
+    }
+
+    private boolean mayLead() {
+        if (!this.conditionsMet || EdgeGuard.claimsPush()) {
+            return false;
+        }
+        return this.mode.getValue() == AIR
+                || System.currentTimeMillis() - this.lastTrigger >= (long) this.cooldown.getValue();
     }
 
     private void hold(PacketEvent event, Packet<?> packet) {
@@ -466,6 +500,10 @@ public class KnockbackDelay extends Module {
 
     private void drainNow() {
         synchronized (this.lock) {
+            if (this.leadOnly) {
+                this.releaseLead();
+                return;
+            }
             List<Packet<?>> out = this.line.drain();
             if (!out.isEmpty()) {
                 atlas.util.ActionLedger.note(this.getName(), "release-self", out.size());
@@ -477,12 +515,28 @@ public class KnockbackDelay extends Module {
         }
     }
 
+    private void releaseLead() {
+        synchronized (this.lock) {
+            for (Packet<?> packet : this.line.drain()) {
+                this.processPacketSilent(packet);
+            }
+            this.leadOnly = false;
+            this.releaseAt = 0L;
+        }
+    }
+
     private void releaseDue() {
         synchronized (this.lock) {
             if (this.line.isEmpty()) {
                 return;
             }
             long now = System.currentTimeMillis();
+            if (this.leadOnly) {
+                if (now >= this.releaseAt) {
+                    this.releaseLead();
+                }
+                return;
+            }
             List<Packet<?>> out;
             if (this.mode.getValue() == STEADY) {
                 out = this.line.due(now, this.steadyNow);

@@ -49,6 +49,10 @@ public class BackTrack extends Module {
 
     private static final double BORDER = 0.1;
 
+    private static final double VANILLA_REACH = 3.0;
+
+    private static final int SMOOTHING_TICKS = 3;
+
     public final FloatProperty range;
 
     public final FloatProperty minRange;
@@ -116,6 +120,8 @@ public class BackTrack extends Module {
     private volatile int holds = 0;
 
     private volatile long lastReleaseAt = 0L;
+
+    private volatile int releasedAtTick = Integer.MIN_VALUE / 2;
 
     private EntityLivingBase lastAttacked;
     private long lastAttackTime = 0L;
@@ -398,6 +404,7 @@ public class BackTrack extends Module {
     private void releaseHeld() {
         if (!incomingQueue.isEmpty()) {
             lastReleaseAt = System.currentTimeMillis();
+            releasedAtTick = mc.thePlayer != null ? mc.thePlayer.ticksExisted : 0;
         }
         atlas.module.extra.PacketQueue.releaseInOrder(incomingQueue::poll, HELD_PACKET, HELD_ORIGIN);
         backtrackStartTime = 0L;
@@ -411,9 +418,22 @@ public class BackTrack extends Module {
         }
     }
 
+    private boolean staleAfterRelease(EntityLivingBase t) {
+        if (!incomingQueue.isEmpty()) {
+            return false;
+        }
+        int since = mc.thePlayer.ticksExisted - releasedAtTick;
+        return since >= 0 && since <= SMOOTHING_TICKS && reachTo(t, serverPosition(t)) > VANILLA_REACH;
+    }
+
     @EventTarget
     public void onAttack(AttackEvent event) {
         if (!isEnabled() || mc.thePlayer == null) return;
+        if (!modes.active() && event.getTarget() instanceof EntityLivingBase
+                && staleAfterRelease((EntityLivingBase) event.getTarget())) {
+            event.setCancelled(true);
+            return;
+        }
         if (event.getTarget() instanceof EntityLivingBase) {
             lastAttacked = (EntityLivingBase) event.getTarget();
             lastAttackTime = System.currentTimeMillis();

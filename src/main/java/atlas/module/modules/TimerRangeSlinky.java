@@ -126,8 +126,10 @@ final class TimerRangeSlinky {
                 beginFreeze();
             }
             if (inputReady && this.target != null) {
+                mc.entityRenderer.getMouseOver(1.0F);
                 MovingObjectPosition hit = mc.objectMouseOver;
                 if (hit != null && hit.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY) {
+                    ((IAccessorMinecraft) mc).setLeftClickCounter(0);
                     KeyBinding.onTick(keys.keyBindAttack.getKeyCode());
                     this.clicks++;
                 }
@@ -202,7 +204,8 @@ final class TimerRangeSlinky {
         Vec3 self = new Vec3(mc.thePlayer.posX, mc.thePlayer.posY + 1.62, mc.thePlayer.posZ);
         Vec3 position = new Vec3(t.posX, t.posY, t.posZ);
         Vec3 desired = server(t);
-        int targetTicks = position.squareDistanceTo(desired) > 1.0E-4 ? 3 : 0;
+
+        int targetTicks = t instanceof EntityOtherPlayerMP ? ((atlas.mixin.IAccessorEntityOtherPlayerMP) t).getIncrements() : 0;
         Vec3 reach = mc.thePlayer.getLookVec();
         reach = new Vec3(reach.xCoord * 3.0, reach.yCoord * 3.0, reach.zCoord * 3.0);
         boolean legit = legit();

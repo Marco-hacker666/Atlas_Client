@@ -3,15 +3,19 @@ package atlas.mixin;
 import atlas.Atlas;
 import atlas.module.modules.Xray;
 import net.minecraft.block.Block;
+import net.minecraft.block.state.IBlockState;
+import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumWorldBlockLayer;
 import net.minecraft.world.IBlockAccess;
+import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import net.minecraftforge.fml.relauncher.SideOnly;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @SideOnly(Side.CLIENT)
@@ -55,5 +59,16 @@ public abstract class MixinBlock {
                 }
             }
         }
+    }
+
+    @Redirect(
+            method = {"addCollisionBoxesToList"},
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/block/Block;getCollisionBoundingBox(Lnet/minecraft/world/World;Lnet/minecraft/util/BlockPos;Lnet/minecraft/block/state/IBlockState;)Lnet/minecraft/util/AxisAlignedBB;"
+            )
+    )
+    private AxisAlignedBB atlas$velocityBox(Block block, World world, BlockPos pos, IBlockState state) {
+        return atlas.module.modules.VelocityPorts.blockBox(block, pos, block.getCollisionBoundingBox(world, pos, state));
     }
 }

@@ -234,6 +234,19 @@ public abstract class MixinMinecraft {
     )
     private void beforeChatVisibility(CallbackInfo callbackInfo) {
         atlas.script.ScriptDispatcher.INSTANCE.onPreInteract();
+        atlas.module.modules.VelocityPorts.beforeClicks();
+    }
+
+    @Inject(
+            method = {"runTick"},
+            at = @At(
+                    value = "INVOKE_STRING",
+                    target = "Lnet/minecraft/profiler/Profiler;endStartSection(Ljava/lang/String;)V",
+                    args = {"ldc=gameRenderer"}
+            )
+    )
+    private void beforeGameRenderer(CallbackInfo callbackInfo) {
+        atlas.module.modules.VelocityPorts.afterClicks();
     }
 
     @Inject(

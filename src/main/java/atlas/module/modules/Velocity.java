@@ -101,7 +101,10 @@ public class Velocity extends Module {
         return Math.max(0.0, Math.min(1.0, share));
     }
 
-    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"Vanilla", "Jump", "Hypixel", "Slap_Attack", "Intave", "GrimAC", "Matrix", "PolarJump", "Legit", "OldDelay", "Tick", "Zip", "Karhu", "MatrixReverse", "MatrixFull", "Intave14", "XZSwitch", "OldGrim", "Vulcan", "BlocksMC", "GrimC03", "IntaveTimer", "Delay", "Polar"})
+    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"Vanilla", "Jump", "Hypixel", "Slap_Attack", "Intave", "GrimAC", "Matrix", "PolarJump", "Legit", "OldDelay", "Tick", "Zip", "Karhu", "MatrixReverse", "MatrixFull", "Intave14", "XZSwitch", "OldGrim", "Vulcan", "BlocksMC", "GrimC03", "IntaveTimer", "Delay", "Polar",
+            "Basic", "LegitJump", "PushGround", "Push", "IntavePolarFlag", "IntaveHit", "Intave13", "Water", "Ladder",
+            "Reverse", "Spoof", "SafeWalk", "OldMinemen", "KarhuGround", "CustomMotion", "BoundingBox", "Grim117",
+            "HypixelTest", "PolarBlock", "Fence"})
 
             .alias("Lag", "Delay")
             .retire("Polar", "Jump", "Slap_Attack", "Intave", "GrimAC", "Matrix", "PolarJump", "Legit", "OldDelay",
@@ -238,6 +241,8 @@ public class Velocity extends Module {
     private int grimC03Ticks = 0;
     public final BooleanProperty onlyWhileTargeting = new BooleanProperty("only-while-targeting", false);
     public final BooleanProperty pauseOnS = new BooleanProperty("pause-on-S", false);
+
+    final VelocityPorts ports = new VelocityPorts(this);
 
     public Velocity() {
         super("Velocity", false, false, "Reduces or modifies incoming knockback velocity.");
@@ -818,7 +823,7 @@ public class Velocity extends Module {
     }
 
     public boolean holdsPackets() {
-        return this.mode.getValue() == LAG;
+        return this.mode.getValue() == LAG || this.ports.holdsPackets();
     }
 
     private boolean lagInFight() {
@@ -1202,12 +1207,61 @@ public class Velocity extends Module {
     }
 
     @EventTarget
+    public void onPortsTick(TickEvent event) {
+        this.ports.onTick(event);
+    }
+
+    @EventTarget
+    public void onPortsUpdate(UpdateEvent event) {
+        this.ports.onUpdate(event);
+    }
+
+    @EventTarget
+    public void onPortsPlayerUpdate(PlayerUpdateEvent event) {
+        this.ports.onPlayerUpdate(event);
+    }
+
+    @EventTarget
+    public void onPortsMoveInput(MoveInputEvent event) {
+        this.ports.onMoveInput(event);
+    }
+
+    @EventTarget
+    public void onPortsLivingUpdate(LivingUpdateEvent event) {
+        this.ports.onLivingUpdate(event);
+    }
+
+    @EventTarget
+    public void onPortsSafeWalk(SafeWalkEvent event) {
+        this.ports.onSafeWalk(event);
+    }
+
+    @EventTarget
+    public void onPortsRender(Render3DEvent event) {
+        this.ports.onRender(event);
+    }
+
+    @EventTarget
+    public void onPortsPacket(PacketEvent event) {
+        if (event.getType() == EventType.RECEIVE) {
+            this.ports.onReceive(event);
+        } else if (event.getType() == EventType.SEND) {
+            this.ports.onSend(event);
+        }
+    }
+
+    void portsSay(String line) {
+        this.debugSay(Atlas.clientName + line);
+    }
+
+    @EventTarget
     public void onLoadWorld(LoadWorldEvent event) {
         this.onDisabled();
     }
 
     @Override
     public void onEnabled() {
+        this.ports.enable();
         this.polarClear();
         this.polarPlan.reset();
         this.pendingExplosion = false;
@@ -1253,6 +1307,7 @@ public class Velocity extends Module {
 
     @Override
     public void onDisabled() {
+        this.ports.disable();
         this.releaseForcedJump();
         this.intaveTimerSet = false;
         this.polarClear();

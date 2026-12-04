@@ -34,6 +34,22 @@ public abstract class MixinEntityLivingBase extends MixinEntity {
             method = {"moveEntityWithHeading"},
             at = @At(
                     value = "INVOKE",
+                    target = "Lnet/minecraft/entity/EntityLivingBase;moveEntity(DDD)V"
+            )
+    )
+    private void atlas$velocityMove(EntityLivingBase entityLivingBase, double x, double y, double z) {
+        if (entityLivingBase instanceof EntityPlayerSP) {
+            double[] move = atlas.module.modules.VelocityPorts.moveArgs(x, y, z);
+            entityLivingBase.moveEntity(move[0], move[1], move[2]);
+        } else {
+            entityLivingBase.moveEntity(x, y, z);
+        }
+    }
+
+    @Redirect(
+            method = {"moveEntityWithHeading"},
+            at = @At(
+                    value = "INVOKE",
                     target = "Lnet/minecraft/entity/EntityLivingBase;moveFlying(FFF)V"
             )
     )

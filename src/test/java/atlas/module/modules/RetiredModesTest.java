@@ -8,7 +8,9 @@ public class RetiredModesTest {
     @Test
     public void velocityKeepsFourModesAndDelayIsTheFormerLag() {
         Velocity velocity = new Velocity();
-        assertArrayEquals(new String[]{"Vanilla", "Hypixel", "Delay", "Polar"}, velocity.mode.visibleModes());
+        String[] visible = velocity.mode.visibleModes();
+        assertArrayEquals(new String[]{"Vanilla", "Hypixel", "Delay", "Polar"}, java.util.Arrays.copyOf(visible, 4));
+        assertArrayEquals(VelocityPorts.NAMES, java.util.Arrays.copyOfRange(visible, 4, visible.length));
         assertTrue(velocity.mode.parseString("Lag"));
         assertEquals("Delay", velocity.mode.getModeString());
         assertEquals(22, (int) velocity.mode.getValue());

@@ -27,4 +27,16 @@ public interface IAccessorEntityLivingBase {
 
     @Accessor("isJumping")
     boolean isJumping();
+
+    @Accessor
+    int getNewPosRotationIncrements();
+
+    @Accessor
+    double getNewPosX();
+
+    @Accessor
+    double getNewPosY();
+
+    @Accessor
+    double getNewPosZ();
 }

@@ -75,6 +75,11 @@ public class DamageTags extends Module {
     }
 
     @EventTarget
+    public void onLoadWorld(atlas.events.LoadWorldEvent event) {
+        resetState();
+    }
+
+    @EventTarget
     public void onAttack(AttackEvent event) {
         if (!isEnabled() || mc.thePlayer == null || !(event.getTarget() instanceof EntityLivingBase)) {
             return;
@@ -82,6 +87,9 @@ public class DamageTags extends Module {
         EntityLivingBase entity = (EntityLivingBase) event.getTarget();
         if (entity instanceof EntityArmorStand || entity == mc.thePlayer) {
             return;
+        }
+        if (watchId != entity.getEntityId()) {
+            baselines.remove(watchId);
         }
         watchId = entity.getEntityId();
         watchUntil = System.currentTimeMillis() + WATCH_MS;

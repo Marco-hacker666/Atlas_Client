@@ -641,6 +641,12 @@ public class HitSelect extends Module {
     public void onWorld(LoadWorldEvent event) {
         this.gate.clear();
         this.hitBackLeft = 0;
+        this.velocityTicks = 0;
+        this.sinceVelocity = 0;
+        this.burstLeft = 0;
+        this.burstTarget = -1;
+        this.waited = 0;
+        this.sprintState = false;
     }
 
     @Override

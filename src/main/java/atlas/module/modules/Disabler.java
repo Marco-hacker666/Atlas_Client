@@ -380,8 +380,9 @@ public class Disabler extends Module {
     @EventTarget
     public void onUpdate(UpdateEvent event) {
         if (this.isEnabled() && mc.thePlayer != null) {
-            if (this.watchdogMotion.getValue() && this.jump) {
+            if (this.watchdogMotion.getValue() && this.jump && event.getType() == EventType.PRE && mc.thePlayer.onGround) {
                 mc.thePlayer.jump();
+                this.jump = false;
             }
 
             if (this.watchdogInventory.getValue()) {
@@ -685,7 +686,7 @@ public class Disabler extends Module {
             } else if (receive && packet instanceof S32PacketConfirmTransaction && this.presetGrimDelayed
                     && atlas.management.PacketHub.take(event, "Disabler")) {
                 while (this.presetDelayed.size() >= MAX_DELAYED_PACKETS) {
-                    this.presetDelayed.pollFirst();
+                    PacketUtil.handlePacket(this.presetDelayed.pollFirst());
                 }
                 this.presetDelayed.add((Packet<INetHandlerPlayClient>) packet);
                 if (this.presetGrim117.getValue()) {
@@ -808,7 +809,7 @@ public class Disabler extends Module {
 
     private void debugMessage(String msg) {
         atlas.util.DiagNotes.note("Disabler", msg, true);
-        if (this.chatDebug.getValue()) {
+        if (this.chatDebug.getValue() && mc.thePlayer != null) {
             mc.thePlayer.addChatMessage(new ChatComponentText("§7[§bDisabler§7] §f" + msg));
         }
     }
@@ -822,6 +823,22 @@ public class Disabler extends Module {
         if (mc.getNetHandler() != null) {
             while (!this.presetDelayed.isEmpty()) {
                 PacketUtil.handlePacket(this.presetDelayed.pollFirst());
+            }
+
+            while (!this.c00s.isEmpty()) {
+                PacketUtil.sendPacketNoEvent(this.c00s.pollFirst());
+            }
+            while (!this.c0fs.isEmpty()) {
+                PacketUtil.sendPacketNoEvent(this.c0fs.pollFirst().getPacket());
+            }
+            while (!this.presetCloud.isEmpty()) {
+                PacketUtil.sendPacketNoEvent(this.presetCloud.pollFirst());
+            }
+            for (Packet<INetHandlerPlayClient> held; (held = this.packets.poll()) != null; ) {
+                PacketUtil.handlePacket(held);
+            }
+            while (!this.betaVerusPacketBuffer.isEmpty()) {
+                PacketUtil.handlePacket(this.betaVerusPacketBuffer.pollFirst());
             }
         }
         this.resetPresetState();

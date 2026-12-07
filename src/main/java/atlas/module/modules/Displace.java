@@ -936,5 +936,7 @@ public class Displace extends Module {
         this.renderTarget = null;
         this.fadingTarget = null;
         this.lastRenderedTarget = null;
+        this.heldTarget = null;
+        this.hitDue = false;
     }
 }

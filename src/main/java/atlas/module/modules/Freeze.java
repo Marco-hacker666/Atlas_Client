@@ -60,7 +60,6 @@ public class Freeze extends Module {
 
     @EventTarget
     public void onLoadWorld(LoadWorldEvent event) {
-        this.flush();
         this.reset();
     }
 

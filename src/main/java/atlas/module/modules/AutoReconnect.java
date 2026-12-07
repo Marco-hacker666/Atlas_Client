@@ -103,7 +103,9 @@ public class AutoReconnect extends Module {
 
     @EventTarget
     public void onWorld(LoadWorldEvent event) {
-        reset();
+        if (!event.isUnload()) {
+            reset();
+        }
     }
 
     private void reset() {

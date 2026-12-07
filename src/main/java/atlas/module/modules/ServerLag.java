@@ -83,7 +83,7 @@ public class ServerLag extends Module {
             }
             return;
         }
-        if (packet instanceof S08PacketPlayerPosLook || packet instanceof S40PacketDisconnect) {
+        if (packet instanceof S08PacketPlayerPosLook || atlas.module.extra.PacketQueue.endsWorld(packet)) {
             this.scheduleReleaseAll();
             return;
         }

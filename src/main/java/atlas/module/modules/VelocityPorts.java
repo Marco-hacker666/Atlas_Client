@@ -254,7 +254,7 @@ public final class VelocityPorts implements PropertyGroup {
     private int karhuHits;
     private boolean customPending = true;
     private int grimLastSetback;
-    private int grimStage = 1;
+    private int grimStage = 0;
 
     private int active = -1;
 
@@ -1043,9 +1043,9 @@ public final class VelocityPorts implements PropertyGroup {
             case HYPIXEL_TEST:
                 return own != null && this.canApply();
             case POLAR_BLOCK:
-                if (packet instanceof S12PacketEntityVelocity && this.canApply() && mc.theWorld != null
+                if (own != null && this.canApply() && mc.theWorld != null
                         && player.onGround && this.blockAboveHead(player)) {
-                    keep((S12PacketEntityVelocity) packet, KEEP_HORIZONTAL);
+                    keep(own, KEEP_HORIZONTAL);
                 }
                 return false;
             case FENCE:
@@ -1430,8 +1430,8 @@ public final class VelocityPorts implements PropertyGroup {
             return false;
         }
         if (player.ticksExisted < 100) {
-            synchronized (this.polarFlagQueue) {
-                this.polarFlagQueue.clear();
+            if (!this.polarFlagQueue.isEmpty()) {
+                this.flush(this.polarFlagQueue);
             }
             return false;
         }
@@ -1716,6 +1716,10 @@ public final class VelocityPorts implements PropertyGroup {
                     this.polarFlagQueue.clear();
                 }
                 break;
+            case GRIM117:
+
+                this.grimStage = 0;
+                break;
             case INTAVE_HIT:
                 this.intaveBoostPending = false;
                 this.intaveBoostTime = System.currentTimeMillis();
@@ -1734,9 +1738,7 @@ public final class VelocityPorts implements PropertyGroup {
     private void modeOff(int mode) {
         if (mode == INTAVE_POLAR_FLAG) {
             this.polarFlagSinking = false;
-            synchronized (this.polarFlagQueue) {
-                this.polarFlagQueue.clear();
-            }
+            this.flush(this.polarFlagQueue);
         } else if (mode == INTAVE_HIT) {
             this.flush(this.intaveQueue);
         }

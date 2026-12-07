@@ -1134,7 +1134,7 @@ public class KillAura extends Module {
         if (lb != null) {
             return lb.getTarget();
         }
-        return this.target != null ? this.target.getEntity() : null;
+        return this.atlasOn() && this.target != null ? this.target.getEntity() : null;
     }
 
     public boolean blocksByItself() {
@@ -2800,5 +2800,6 @@ public class KillAura extends Module {
     @atlas.event.EventTarget(whenDisabled = true)
     public void onWorldDropEntities(atlas.events.LoadWorldEvent event) {
         this.humanAimFor = null;
+        this.target = null;
     }
 }

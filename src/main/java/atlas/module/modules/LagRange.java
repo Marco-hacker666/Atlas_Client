@@ -447,6 +447,11 @@ public class LagRange extends Module {
         RenderUtil.disableRenderState();
     }
 
+    @EventTarget(whenDisabled = true)
+    public void onWorldForgetDistances(atlas.events.LoadWorldEvent event) {
+        this.lastDistance.clear();
+    }
+
     @Override
     public void onDisabled() {
         this.lastDistance.clear();

@@ -10,7 +10,9 @@ import atlas.util.RandomUtil;
 import atlas.util.RotationUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.play.client.C03PacketPlayer.C06PacketPlayerPosLook;
+import net.minecraft.network.play.server.S01PacketJoinGame;
 import net.minecraft.network.play.server.S02PacketChat;
+import net.minecraft.network.play.server.S07PacketRespawn;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook.EnumFlags;
 
@@ -18,12 +20,22 @@ public class NoRotate extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private boolean reset = false;
 
+    private volatile boolean awaitingTerrain = false;
+
     public NoRotate() {
         super("NoRotate", false);
     }
 
-    @EventTarget
+    @EventTarget(whenDisabled = true)
     public void onPacket(PacketEvent event) {
+        if (event.getType() == EventType.RECEIVE) {
+            if (event.getPacket() instanceof S01PacketJoinGame || event.getPacket() instanceof S07PacketRespawn) {
+                this.awaitingTerrain = true;
+            } else if (event.getPacket() instanceof S08PacketPlayerPosLook && this.awaitingTerrain) {
+                this.awaitingTerrain = false;
+                return;
+            }
+        }
         if (this.isEnabled() && event.getType() == EventType.RECEIVE && !event.isCancelled() && mc.thePlayer != null && mc.theWorld != null) {
             if (mc.thePlayer.rotationYaw != -180.0F || mc.thePlayer.rotationPitch != 0.0F) {
                 if (event.getPacket() instanceof S02PacketChat) {

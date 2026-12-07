@@ -43,7 +43,8 @@ public class Velocity extends Module {
     private double knockbackX = 0;
     private double knockbackZ = 0;
     private float[] targetRotation = null;
-    private int reduceTick = -1;
+
+    private int reduceTick = 1;
     private boolean pressed = false;
     private boolean hasReceivedVelocity = false;
     private int ticksSinceVelocity = -1;
@@ -1270,7 +1271,7 @@ public class Velocity extends Module {
         this.targetRotation = null;
         this.knockbackX = 0;
         this.knockbackZ = 0;
-        this.reduceTick = -1;
+        this.reduceTick = 1;
         this.hasReceivedVelocity = false;
         this.ticksSinceVelocity = -1;
         this.jumpFlag = false;
@@ -1321,7 +1322,7 @@ public class Velocity extends Module {
         this.targetRotation = null;
         this.knockbackX = 0;
         this.knockbackZ = 0;
-        this.reduceTick = -1;
+        this.reduceTick = 1;
         this.ticksSinceVelocity = -1;
         this.jumpFlag = false;
         this.ShouldJump = false;

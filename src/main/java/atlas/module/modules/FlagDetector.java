@@ -322,6 +322,11 @@ public class FlagDetector extends Module {
         }
     }
 
+    private static boolean timerOwnerRunning() {
+        Object owner = atlas.util.TimerControl.owner();
+        return owner instanceof atlas.module.Module && ((atlas.module.Module) owner).isEnabled();
+    }
+
     private void checkTimerOrphan() {
         float speed;
         try {
@@ -330,7 +335,8 @@ public class FlagDetector extends Module {
             return;
         }
         if (Math.abs(speed - 1.0F) < 0.001F
-                || anyEnabled(Timer.class, TimerRange.class, NoFall.class)) {
+                || anyEnabled(Timer.class, TimerRange.class, NoFall.class)
+                || timerOwnerRunning()) {
             this.timerOffTicks = 0;
             this.timerOrphanReported = false;
             return;

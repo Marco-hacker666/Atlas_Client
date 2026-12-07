@@ -243,6 +243,8 @@ public class LongJump extends Module {
         }
     }
 
+    private boolean startedServerLag;
+
     @Override
     public void onEnabled() {
         this.jumpTimer.reset();
@@ -250,7 +252,11 @@ public class LongJump extends Module {
             this.setEnabled(false);
             ChatUtil.sendFormatted(String.format("%s%s: &cNo fireball found in your hotbar!&r", Atlas.clientName, this.getName()));
         } else {
-            if (autolag.getValue()) Atlas.moduleManager.modules.get(ServerLag.class).setEnabled(true);
+            if (autolag.getValue()) {
+                Module serverLag = Atlas.moduleManager.modules.get(ServerLag.class);
+                this.startedServerLag = !serverLag.isEnabled();
+                serverLag.setEnabled(true);
+            }
         }
     }
 
@@ -260,6 +266,10 @@ public class LongJump extends Module {
             mc.thePlayer.inventory.currentItem = this.savedHotbarSlot;
         }
         this.savedHotbarSlot = -1;
+        if (this.startedServerLag) {
+            this.startedServerLag = false;
+            Atlas.moduleManager.modules.get(ServerLag.class).setEnabled(false);
+        }
         this.isJumping = false;
         this.tickCounter = 0;
         this.jumpModeStage = 0;

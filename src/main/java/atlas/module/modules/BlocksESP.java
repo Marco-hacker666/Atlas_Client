@@ -131,6 +131,7 @@ public class BlocksESP extends Module {
                 continue;
             }
             if (mc.thePlayer.getDistance(pos.getX() + 0.5, pos.getY() + 0.5, pos.getZ() + 0.5) > maxDist) {
+                this.tracked.remove(pos);
                 continue;
             }
             int rgb = this.paletteFor(id);

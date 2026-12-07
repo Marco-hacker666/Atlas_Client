@@ -151,6 +151,8 @@ public class BedPlates extends Module {
         for (BlockPos known : new LinkedHashSet<>(this.defenses.keySet())) {
             if (!this.isBedHead(known)) {
                 this.defenses.remove(known);
+            } else {
+                this.defenses.put(known, this.defensesOf(known));
             }
         }
         if (this.defenses.size() >= MAX_BEDS) {
@@ -166,22 +168,27 @@ public class BedPlates extends Module {
                     if (!this.isBedHead(pos) || this.defenses.containsKey(pos)) {
                         continue;
                     }
-                    this.defenses.put(pos, this.flood(pos, this.surroundingRange.getValue()));
-                    BlockPos other = this.otherHalf(pos);
-                    if (other != null && !other.equals(pos)) {
-                        for (BlockPos extra : this.flood(other, this.surroundingRange.getValue())) {
-                            if (this.defenses.get(pos).size() >= MAX_DEFENSE_PER_BED) {
-                                break;
-                            }
-                            this.defenses.get(pos).add(extra);
-                        }
-                    }
+                    this.defenses.put(pos, this.defensesOf(pos));
                     if (this.defenses.size() >= MAX_BEDS) {
                         return;
                     }
                 }
             }
         }
+    }
+
+    private Set<BlockPos> defensesOf(BlockPos head) {
+        Set<BlockPos> found = this.flood(head, this.surroundingRange.getValue());
+        BlockPos other = this.otherHalf(head);
+        if (other != null && !other.equals(head)) {
+            for (BlockPos extra : this.flood(other, this.surroundingRange.getValue())) {
+                if (found.size() >= MAX_DEFENSE_PER_BED) {
+                    break;
+                }
+                found.add(extra);
+            }
+        }
+        return found;
     }
 
     private boolean isBedHead(BlockPos pos) {

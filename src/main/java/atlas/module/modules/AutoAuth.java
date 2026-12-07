@@ -14,7 +14,7 @@ import net.minecraft.network.play.server.S02PacketChat;
 
 public class AutoAuth extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
-    private static final String[] PASSWORD_TOKENS = {"password", "pass"};
+    private static final java.util.regex.Pattern PASSWORD_SLOT = java.util.regex.Pattern.compile("pass(?:word)?");
 
     public final TextProperty password = new TextProperty("password", "");
     public final IntProperty delay = new IntProperty("delay", 1000, 100, 5000);
@@ -94,13 +94,11 @@ public class AutoAuth extends Module {
 
     private int countPasswordSlots(String message) {
         String normalized = message.toLowerCase(Locale.ROOT);
+
+        java.util.regex.Matcher matcher = PASSWORD_SLOT.matcher(normalized);
         int count = 0;
-        for (String token : PASSWORD_TOKENS) {
-            int index = 0;
-            while ((index = normalized.indexOf(token, index)) != -1) {
-                count++;
-                index += token.length();
-            }
+        while (matcher.find()) {
+            count++;
         }
         return count;
     }

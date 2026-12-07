@@ -73,7 +73,7 @@ public class ChestStealer extends Module {
             return !invManager.isEnabled() || ItemUtil.findInventorySlot(ItemUtil.ItemType.Projectile) < invManager.projectiles.getValue();
         }
         if (ItemUtil.ItemType.FishRod.contains(itemStack)) {
-            return ItemUtil.findInventorySlot(ItemUtil.ItemType.Projectile) == 0;
+            return ItemUtil.findInventorySlot(ItemUtil.ItemType.FishRod) == 0;
         }
         if (ItemUtil.ItemType.Arrow.contains(itemStack)) {
             return !invManager.isEnabled() || ItemUtil.findInventorySlot(ItemUtil.ItemType.Arrow) < invManager.arrow.getValue();

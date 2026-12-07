@@ -131,6 +131,8 @@ public class PreTurnDisplacement extends Module {
     public void onDisabled() {
         this.boundSlot = -1;
         this.displacing = false;
+        this.pendingForceAttack = false;
+        this.restoreLook = null;
     }
 
     @EventTarget

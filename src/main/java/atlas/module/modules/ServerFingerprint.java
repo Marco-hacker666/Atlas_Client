@@ -419,6 +419,8 @@ public class ServerFingerprint extends Module {
         double dz = (flags != null && flags.contains(S08PacketPlayerPosLook.EnumFlags.Z))
                 ? packet.getZ() : packet.getZ() - mc.thePlayer.posZ;
         double horizontal = Math.sqrt(dx * dx + dz * dz);
+        double dy = (flags != null && flags.contains(S08PacketPlayerPosLook.EnumFlags.Y))
+                ? packet.getY() : packet.getY() - mc.thePlayer.posY;
 
         if (mc.thePlayer.isSpectator() || mc.thePlayer.isDead
                 || mc.thePlayer.getHealth() <= 0.0F
@@ -427,7 +429,7 @@ public class ServerFingerprint extends Module {
             this.teleports++;
             return;
         }
-        if (horizontal >= TELEPORT_BLOCKS || Math.abs(packet.getY()) >= TELEPORT_BLOCKS) {
+        if (horizontal >= TELEPORT_BLOCKS || Math.abs(dy) >= TELEPORT_BLOCKS) {
             this.teleports++;
             this.lastTeleportTick = this.tickCounter;
             return;

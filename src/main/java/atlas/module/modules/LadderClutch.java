@@ -42,10 +42,10 @@ public class LadderClutch extends Module {
             return;
         }
         if (mc.thePlayer.onGround) {
+            this.resetClutch();
             if (this.sneakOnLand.getValue()) {
                 mc.thePlayer.movementInput.sneak = true;
             }
-            this.resetClutch();
             return;
         }
         if (mc.thePlayer.capabilities.isFlying || mc.thePlayer.isInWater() || mc.thePlayer.isOnLadder()) {
@@ -150,9 +150,6 @@ public class LadderClutch extends Module {
     }
 
     private void resetClutch() {
-        if (mc.thePlayer != null) {
-            mc.thePlayer.movementInput.sneak = false;
-        }
         if (this.lastSlot != -1 && mc.thePlayer != null && mc.playerController != null) {
             mc.thePlayer.inventory.currentItem = this.lastSlot;
             mc.playerController.updateController();

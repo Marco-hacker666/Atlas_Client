@@ -36,7 +36,7 @@ public class MurderMystery extends Module {
     public final BooleanProperty showRole = new BooleanProperty("show-role", true);
     public final BooleanProperty showMap = new BooleanProperty("show-map", true);
     public final BooleanProperty showMode = new BooleanProperty("show-mode", true);
-    public final IntProperty goldTarget = new IntProperty("gold-target", 10, 1, 64, () -> display.getValue() == 1);
+    public final IntProperty goldTarget = new IntProperty("gold-target", 10, 1, 64);
     public final BooleanProperty announceRole = new BooleanProperty("announce-role", true, () -> display.getValue() == 2);
     public final FloatProperty scale = new FloatProperty("scale", 1.0F, 0.5F, 2.0F);
     public final IntProperty offsetX = new IntProperty("offset-x", 4, 0, 1000);

@@ -93,6 +93,7 @@ public class Humanization extends Module {
 
     @Override
     public void onEnabled() {
+        this.lastPreset = -1;
         publishNow();
     }
 

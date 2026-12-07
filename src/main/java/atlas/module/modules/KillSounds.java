@@ -84,8 +84,12 @@ public class KillSounds extends Module {
             this.target = null;
             return;
         }
-        if (this.target.isDead || this.target.getHealth() <= 0.0F) {
+        if (this.target.getHealth() <= 0.0F || this.target.deathTime > 0) {
             playKillSound();
+            this.target = null;
+            return;
+        }
+        if (this.target.isDead) {
             this.target = null;
             return;
         }

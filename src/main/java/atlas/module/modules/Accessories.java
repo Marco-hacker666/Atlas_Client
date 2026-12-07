@@ -68,7 +68,7 @@ public class Accessories extends Module {
         double z = player.lastTickPosZ + (player.posZ - player.lastTickPosZ) * partialTicks;
         float bodyYaw = player.prevRenderYawOffset
                 + (player.renderYawOffset - player.prevRenderYawOffset) * partialTicks;
-        double headTop = y + player.getEntityBoundingBox().maxY - player.getEntityBoundingBox().minY;
+        double headTop = player.getEntityBoundingBox().maxY - player.getEntityBoundingBox().minY;
 
         GL11.glPushMatrix();
         GL11.glTranslated(x - renderX, y - renderY, z - renderZ);

@@ -113,8 +113,13 @@ public class BedwarUtils extends Module {
 
     @EventTarget
     public void onPacket(PacketEvent event) {
-        if (!this.isEnabled() || event.getType() != EventType.RECEIVE
-                || !(event.getPacket() instanceof S02PacketChat)) {
+        if (!this.isEnabled() || event.getType() != EventType.RECEIVE) {
+            return;
+        }
+        if (!(event.getPacket() instanceof S02PacketChat)) {
+            if (this.bedTracker.getValue()) {
+                this.bedTrackerDelegate.onPacket(event);
+            }
             return;
         }
         String text = ((S02PacketChat) event.getPacket()).getChatComponent().getUnformattedText();
@@ -161,6 +166,9 @@ public class BedwarUtils extends Module {
 
     @EventTarget
     public void onRender2D(Render2DEvent event) {
+        if (this.isEnabled() && this.bedTracker.getValue()) {
+            this.bedTrackerDelegate.onRender(event);
+        }
         if (!this.isEnabled() || !this.hud.getValue()) {
             return;
         }
@@ -691,7 +699,7 @@ public class BedwarUtils extends Module {
                                 this.alertCooldowns.put(name, millis);
                                 ChatUtil.display(
                                         String.format("%s%s: %s&r &fhas &5Ender Pearl&r &e&l⚠&r",
-                                                this.getName(), text));
+                                                Atlas.clientName, this.getName(), text));
                                 pearl = true;
                             }
                         }

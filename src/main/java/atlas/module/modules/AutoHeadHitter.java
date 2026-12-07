@@ -52,6 +52,7 @@ public class AutoHeadHitter extends Module {
     private BlockPos lockedColBot = null;
 
     private int  lastSlot      = -1;
+    private boolean swapped    = false;
     private long lastPlaceTime = 0;
     private int  airTicks      = 0;
     private long cooldownUntil = 0;
@@ -67,7 +68,7 @@ public class AutoHeadHitter extends Module {
             serverPitch = mc.thePlayer.rotationPitch;
             aimYaw      = serverYaw;
             aimPitch    = serverPitch;
-            lastSlot    = mc.thePlayer.inventory.currentItem;
+            lastSlot    = -1;
             wasOnGround = mc.thePlayer.onGround;
         }
         resetState();
@@ -75,10 +76,7 @@ public class AutoHeadHitter extends Module {
 
     @Override
     public void onDisabled() {
-        if (lastSlot != -1 && mc.thePlayer != null
-                && mc.thePlayer.inventory.currentItem != lastSlot) {
-            mc.thePlayer.inventory.currentItem = lastSlot;
-        }
+        this.restoreSlot();
         cooldownUntil = 0;
         resetState();
     }
@@ -102,6 +100,7 @@ public class AutoHeadHitter extends Module {
         if (mc.thePlayer == null) return;
 
         if (mc.thePlayer.onGround) {
+            this.restoreSlot();
             colDir  = yawToForward(mc.thePlayer.rotationYaw);
             sideDir = leftOf(colDir);
             lockedColBot = new BlockPos(
@@ -142,8 +141,13 @@ public class AutoHeadHitter extends Module {
             targetBlock = null; targetFacing = null; targetHitVec = null;
             return;
         }
-        if (mc.thePlayer.inventory.currentItem != blockSlot)
+        if (mc.thePlayer.inventory.currentItem != blockSlot) {
+            if (!swapped) {
+                lastSlot = mc.thePlayer.inventory.currentItem;
+                swapped = true;
+            }
             mc.thePlayer.inventory.currentItem = blockSlot;
+        }
 
         refreshStage();
         if (stage >= 4) {
@@ -218,10 +222,19 @@ public class AutoHeadHitter extends Module {
 
     @EventTarget
     public void onSwap(SwapItemEvent event) {
-        if (isEnabled()) {
+        if (isEnabled() && swapped) {
             lastSlot = event.setSlot(lastSlot);
             event.setCancelled(true);
         }
+    }
+
+    private void restoreSlot() {
+        if (swapped && lastSlot != -1 && mc.thePlayer != null
+                && mc.thePlayer.inventory.currentItem != lastSlot) {
+            mc.thePlayer.inventory.currentItem = lastSlot;
+        }
+        swapped = false;
+        lastSlot = -1;
     }
 
     private void refreshStage() {

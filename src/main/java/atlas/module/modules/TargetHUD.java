@@ -243,7 +243,7 @@ public class TargetHUD extends Module {
         this.target = this.resolveTarget();
 
         if (this.target != null) {
-            if (previousTarget == null && fadeTimer == null) {
+            if (previousTarget == null && (fadeTimer == null || !fadingIn)) {
                 fadeTimer = new TimerUtil();
                 fadeTimer.reset();
                 fadingIn = true;
@@ -310,6 +310,14 @@ public class TargetHUD extends Module {
             this.animatedScale = fadingIn ? Math.min(1.0F, elapsed / 400.0F) : Math.max(0.0F, 1.0F - elapsed / 400.0F);
         } else {
             this.animatedScale = this.target != null ? 1.0F : 0.0F;
+        }
+
+        if (fadeTimer != null && !fadingIn && fadeTimer.getElapsedTime() >= 400) {
+            fadeTimer = null;
+            fadingEntity = null;
+            if (this.target == null) {
+                return;
+            }
         }
 
         ResourceLocation resourceLocation = this.getSkin(entity);

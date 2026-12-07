@@ -94,10 +94,12 @@ public class AutoHeal extends Module {
         if (!this.isEnabled()) {
             restorePrevSlot();
         } else {
-            if (hurtCheck.getValue()){
-                if (hurtTick > 0) hurtTick--;
-                if (mc.thePlayer.hurtTime > 0) {
-                    hurtTick = hurtTime.getValue();
+            if (hurtCheck.getValue()) {
+                if (event.getType() == atlas.event.types.EventType.PRE) {
+                    if (hurtTick > 0) hurtTick--;
+                    if (mc.thePlayer.hurtTime > 0) {
+                        hurtTick = hurtTime.getValue();
+                    }
                 }
             } else {
                 hurtTick = 1;

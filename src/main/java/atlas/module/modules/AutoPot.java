@@ -99,7 +99,8 @@ public class AutoPot extends Module {
         mc.playerController.updateController();
         ItemStack stack = mc.thePlayer.inventory.getStackInSlot(potionSlot);
         if (stack != null) {
-            mc.thePlayer.rotationPitch = 90.0F;
+            PacketUtil.sendPacket(new net.minecraft.network.play.client.C03PacketPlayer.C05PacketPlayerLook(
+                    mc.thePlayer.rotationYaw, 90.0F, mc.thePlayer.onGround));
             PacketUtil.sendPacket(new C08PacketPlayerBlockPlacement(stack));
             ((IAccessorPlayerControllerMP) mc.playerController).callSyncCurrentPlayItem();
             this.timer.reset();

@@ -21,6 +21,7 @@ public class WaterClutch extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private int lastSlot = -1;
     private boolean placed = false;
+    private int aimTicks = 0;
     private float savedPitch = 0.0F;
     private boolean pitchSaved = false;
     private long lastActiveMs = 0L;
@@ -75,10 +76,13 @@ public class WaterClutch extends Module {
             }
             mc.thePlayer.rotationPitch = 90.0F;
         }
+        this.aimTicks++;
         if (!this.placed && mc.thePlayer.getDistance(target.getX() + 0.5, target.getY() + 0.5, target.getZ() + 0.5) <= mc.playerController.getBlockReachDistance() + 1.5F) {
             Vec3 hitVec = new Vec3(target.getX() + 0.5, target.getY() + 1.0, target.getZ() + 0.5);
             ItemStack stack = mc.thePlayer.inventory.getCurrentItem();
-            if (stack != null && mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, stack, target, EnumFacing.UP, hitVec)) {
+
+            if (stack != null && (mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, stack, target, EnumFacing.UP, hitVec)
+                    || this.aimTicks >= 2 && mc.playerController.sendUseItem(mc.thePlayer, mc.theWorld, stack))) {
                 mc.thePlayer.swingItem();
                 this.placed = true;
             }
@@ -98,8 +102,10 @@ public class WaterClutch extends Module {
         ItemStack stack = mc.thePlayer.inventory.getCurrentItem();
         if (stack != null) {
             BlockPos below = new BlockPos(mc.thePlayer.posX, mc.thePlayer.posY - 1.0, mc.thePlayer.posZ);
-            mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, stack, below, EnumFacing.UP,
-                    new Vec3(below.getX() + 0.5, below.getY() + 1.0, below.getZ() + 0.5));
+            if (!mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, stack, below, EnumFacing.UP,
+                    new Vec3(below.getX() + 0.5, below.getY() + 1.0, below.getZ() + 0.5))) {
+                mc.playerController.sendUseItem(mc.thePlayer, mc.theWorld, stack);
+            }
             mc.thePlayer.swingItem();
         }
         this.resetClutch();
@@ -130,6 +136,7 @@ public class WaterClutch extends Module {
     }
 
     private void resetClutch() {
+        this.aimTicks = 0;
         if (this.pitchSaved && mc.thePlayer != null) {
             mc.thePlayer.rotationPitch = this.savedPitch;
         }

@@ -86,8 +86,15 @@ public class AutoArmor extends Module {
                 bestSlot = i;
             }
         }
-        if (bestSlot == -1) {
+        if (bestSlot == -1 || current != null && this.getScore(mc.thePlayer.inventoryContainer.getSlot(bestSlot).getStack()) <= this.getScore(current)) {
             return false;
+        }
+        if (current != null) {
+            if (mc.thePlayer.inventory.getFirstEmptyStack() == -1) {
+                return false;
+            }
+            mc.playerController.windowClick(0, 8 - type, 0, 1, mc.thePlayer);
+            return true;
         }
         mc.playerController.windowClick(0, bestSlot, 0, 1, mc.thePlayer);
         return true;

@@ -143,11 +143,7 @@ public class AntiFireball extends Module {
                 Color color = new Color(-1);
                 switch (this.showTarget.getValue()) {
                     case 1:
-                        double dist = (this.target.posX - this.target.lastTickPosX) * (mc.thePlayer.posX - this.target.posX)
-                                + (this.target.posY - this.target.lastTickPosY) * (mc.thePlayer.posY - this.target.posY)
-                                * (mc.thePlayer.posY + (double) mc.thePlayer.getEyeHeight() - this.target.posY - (double) this.target.height / 2.0)
-                                + (this.target.posZ - this.target.lastTickPosZ) * (mc.thePlayer.posZ - this.target.posZ);
-                        if (dist < 0.0) {
+                        if (!approaching(this.target)) {
                             color = new Color(16733525);
                         } else {
                             color = new Color(5635925);

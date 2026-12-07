@@ -361,6 +361,12 @@ public class AutoClicker extends Module {
     }
 
     public void onDisabled() {
+        if (this.clickPending) {
+            KeyBindUtil.updateKeyState(mc.gameSettings.keyBindAttack.getKeyCode());
+        }
+        if (this.blockHitPending) {
+            KeyBindUtil.updateKeyState(mc.gameSettings.keyBindUseItem.getKeyCode());
+        }
         this.moduleClickThisTick = false;
         this.clickPending = false;
         this.blockHitPending = false;

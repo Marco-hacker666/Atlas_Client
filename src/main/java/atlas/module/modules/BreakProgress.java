@@ -33,7 +33,7 @@ public class BreakProgress extends Module {
 
     @EventTarget
     public void onTick(TickEvent event) {
-        if (!this.isEnabled()) return;
+        if (!this.isEnabled() || event.getType() != atlas.event.types.EventType.PRE) return;
         updateProgress();
         animatedProgress += (progress - animatedProgress) * 0.35D;
     }

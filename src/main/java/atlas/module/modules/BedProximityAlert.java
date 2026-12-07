@@ -36,6 +36,7 @@ public class BedProximityAlert extends Module {
     private final Map<String, Long> alertCooldowns = new LinkedHashMap<String, Long>();
     private BlockPos anchor;
     private long nextRescanAt = -1L;
+    private int anchorMode = -1;
 
     public BedProximityAlert() {
         super("BedProximityAlert", false, false, "Warns in chat when enemies approach your bed.");
@@ -65,6 +66,11 @@ public class BedProximityAlert extends Module {
         if (!this.isEnabled() || event.getType() != EventType.POST
                 || mc.theWorld == null || mc.thePlayer == null) {
             return;
+        }
+        if (this.mode.getValue() != this.anchorMode) {
+            this.anchorMode = this.mode.getValue();
+            this.anchor = null;
+            this.nextRescanAt = -1L;
         }
         if (this.anchor == null || (this.mode.getValue() == 0 && !this.isBed(this.anchor))) {
             long now = System.currentTimeMillis();

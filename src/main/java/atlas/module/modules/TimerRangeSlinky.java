@@ -103,7 +103,7 @@ final class TimerRangeSlinky {
             float pitchTo = (float) -Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)));
             float yaw = net.minecraft.util.MathHelper.wrapAngleTo180_float(yawTo - mc.thePlayer.rotationYaw);
             float pitch = pitchTo - mc.thePlayer.rotationPitch;
-            if (yaw * yaw + pitch + pitch > 4900.0F) {
+            if (yaw * yaw + pitch * pitch > 4900.0F) {
                 continue;
             }
             best = d;

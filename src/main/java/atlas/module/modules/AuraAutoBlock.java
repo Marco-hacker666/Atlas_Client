@@ -122,7 +122,7 @@ public class AuraAutoBlock extends Module {
             this.releaseBlock();
             return;
         }
-        if (this.requireRightClick.getValue() && !mc.gameSettings.keyBindUseItem.isKeyDown()) {
+        if (this.requireRightClick.getValue() && !KeyBindUtil.isKeyDown(mc.gameSettings.keyBindUseItem.getKeyCode())) {
             this.releaseBlock();
             return;
         }
@@ -249,7 +249,7 @@ public class AuraAutoBlock extends Module {
     }
 
     private void releaseBlock() {
-        if (!this.blocking && mc.thePlayer == null) {
+        if (!this.blocking) {
             return;
         }
         this.blocking = false;

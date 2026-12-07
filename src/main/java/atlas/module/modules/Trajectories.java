@@ -136,9 +136,15 @@ public class Trajectories extends Module {
                         }
                     }
                 }
-                x += mx;
-                y += my;
-                z += mz;
+                if (mop != null) {
+                    x = mop.hitVec.xCoord;
+                    y = mop.hitVec.yCoord;
+                    z = mop.hitVec.zCoord;
+                } else {
+                    x += mx;
+                    y += my;
+                    z += mz;
+                }
                 if (mc.theWorld.getBlockState(new BlockPos(x, y, z)).getBlock().getMaterial() == Material.water) {
                     mx *= 0.6;
                     my *= 0.6;

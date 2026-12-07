@@ -146,11 +146,11 @@ public class KeepSprint extends Module {
         }
 
         if (bufferAbuse.getValue()) {
-            if (bufferCount < maxBuffer.getValue() && !hitFlag) {
+            if (bufferCount < maxBuffer.getValue() / 100.0 && !hitFlag) {
                 bufferCount++;
             } else {
                 if (bufferCount > 0) {
-                    bufferCount = Math.max(0, bufferCount - bufferDecrease.getValue());
+                    bufferCount = Math.max(0, bufferCount - bufferDecrease.getValue() / 100.0);
                     hitFlag = true;
                     return;
                 }

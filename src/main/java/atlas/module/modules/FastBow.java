@@ -28,7 +28,7 @@ public class FastBow extends Module {
 
     @EventTarget
     public void onTick(TickEvent event) {
-        if (!this.isEnabled()) return;
+        if (!this.isEnabled() || event.getType() != atlas.event.types.EventType.PRE) return;
 
         if (mc.thePlayer != null && mc.theWorld != null) {
             if (mc.thePlayer.isEating() || mc.thePlayer.isUsingItem()) {

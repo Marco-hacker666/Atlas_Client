@@ -208,6 +208,8 @@ public class TimerBurst extends Module implements TimerHook.Listener {
             EntityLivingBase auraTarget = Auras.target();
             if (now - this.activationStart >= this.delay.getValue() && (auraTarget != null || !this.onlyAura.getValue())) {
                 int frameTicks = timer.elapsedTicks;
+
+                bursts:
                 for (int i = this.ticksForward.getValue(); i >= 1; i--) {
                     List<Entity> entities = mc.theWorld.loadedEntityList;
                     for (int e = 0; e < entities.size(); e++) {
@@ -218,8 +220,8 @@ public class TimerBurst extends Module implements TimerHook.Listener {
                         if (this.onlyAura.getValue()) {
                             obj = auraTarget;
                         }
-                        if (obj instanceof EntityOtherPlayerMP) {
-                            this.tryBurst(timer, (EntityOtherPlayerMP) obj, i, frameTicks);
+                        if (obj instanceof EntityOtherPlayerMP && this.tryBurst(timer, (EntityOtherPlayerMP) obj, i, frameTicks)) {
+                            break bursts;
                         }
                         if (!this.dynamic.getValue() || this.onlyAura.getValue()) {
                             break;
@@ -246,7 +248,7 @@ public class TimerBurst extends Module implements TimerHook.Listener {
         timer.renderPartialTicks = 0.0F;
     }
 
-    private void tryBurst(Timer timer, EntityOtherPlayerMP target, int ticks, int frameTicks) {
+    private boolean tryBurst(Timer timer, EntityOtherPlayerMP target, int ticks, int frameTicks) {
         Vec3 future = interpolated(target, ticks);
         AxisAlignedBB futureBox = box(target, future.xCoord, future.yCoord, future.zCoord);
         float strafe = mc.thePlayer.movementInput.moveStrafe;
@@ -304,6 +306,8 @@ public class TimerBurst extends Module implements TimerHook.Listener {
             this.recoveryStart = System.currentTimeMillis();
             this.activationStart = System.currentTimeMillis();
             this.patternTick = 0;
+            return true;
         }
+        return false;
     }
 }

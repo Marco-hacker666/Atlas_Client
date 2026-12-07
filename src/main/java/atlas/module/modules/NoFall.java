@@ -37,6 +37,7 @@ public class NoFall extends Module {
     private boolean lastOnGround = false;
     private int lastMlgSlot = -1;
     private boolean mlgPlaced = false;
+    private int mlgAimTicks = 0;
     private int timerTicks = 0;
     private int timerSettick = 0;
     private double timerRepdist = 0.0;
@@ -252,10 +253,13 @@ public class NoFall extends Module {
                             mc.thePlayer.inventory.currentItem = waterSlot;
                             mc.playerController.updateController();
                             mc.thePlayer.rotationPitch = 90.0F;
+                            this.mlgAimTicks++;
                             if (!this.mlgPlaced && mc.thePlayer.getDistance(target.getX() + 0.5, target.getY() + 0.5, target.getZ() + 0.5) <= mc.playerController.getBlockReachDistance() + 1.5F) {
                                 Vec3 hitVec = new Vec3(target.getX() + 0.5, target.getY() + 1.0, target.getZ() + 0.5);
                                 ItemStack stack = mc.thePlayer.inventory.getCurrentItem();
-                                if (stack != null && mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, stack, target, EnumFacing.UP, hitVec)) {
+
+                                if (stack != null && (mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, stack, target, EnumFacing.UP, hitVec)
+                                        || this.mlgAimTicks >= 2 && mc.playerController.sendUseItem(mc.thePlayer, mc.theWorld, stack))) {
                                     mc.thePlayer.swingItem();
                                     this.mlgPlaced = true;
                                 }
@@ -300,6 +304,7 @@ public class NoFall extends Module {
         }
         this.lastMlgSlot = -1;
         this.mlgPlaced = false;
+        this.mlgAimTicks = 0;
     }
 
     @EventTarget

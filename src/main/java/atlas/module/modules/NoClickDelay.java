@@ -2,17 +2,15 @@ package atlas.module.modules;
 
 // Ported from OpenSkid (GPL-3.0), itself adapted from MiauMinus ghost/NoClickDelay
 
-import java.lang.reflect.Field;
-
 import atlas.event.EventTarget;
 import atlas.event.types.EventType;
 import atlas.events.UpdateEvent;
+import atlas.mixin.IAccessorMinecraft;
 import atlas.module.Module;
 import net.minecraft.client.Minecraft;
 
 public class NoClickDelay extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
-    private static Field leftClickField;
 
     public NoClickDelay() {
         super("NoClickDelay", false, false, "Removes the delay between left clicks.");
@@ -45,15 +43,9 @@ public class NoClickDelay extends Module {
     }
 
     private void clearCounter() {
-        try {
-            if (leftClickField == null) {
-                leftClickField = Minecraft.class.getDeclaredField("leftClickCounter");
-                leftClickField.setAccessible(true);
-            }
-            if (leftClickField.getInt(mc) > 0) {
-                leftClickField.setInt(mc, 0);
-            }
-        } catch (Exception ignored) {
+        IAccessorMinecraft access = (IAccessorMinecraft) mc;
+        if (access.getLeftClickCounter() > 0) {
+            access.setLeftClickCounter(0);
         }
     }
 }

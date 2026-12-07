@@ -28,10 +28,10 @@ public class AutoHypixel extends Module {
     public void onTick(TickEvent event) {
         if (this.isEnabled() && event.getType() == atlas.event.types.EventType.PRE) {
             if (this.hypixelinv.getValue() && mc.currentScreen instanceof GuiInventory) {
-                boolean moving = (Keyboard.isKeyDown(mc.gameSettings.keyBindForward.getKeyCode()) ||
-                        Keyboard.isKeyDown(mc.gameSettings.keyBindBack.getKeyCode()) ||
-                        Keyboard.isKeyDown(mc.gameSettings.keyBindLeft.getKeyCode()) ||
-                        Keyboard.isKeyDown(mc.gameSettings.keyBindRight.getKeyCode()));
+                boolean moving = (atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindForward.getKeyCode()) ||
+                        atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindBack.getKeyCode()) ||
+                        atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindLeft.getKeyCode()) ||
+                        atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindRight.getKeyCode()));
                 if (mc.thePlayer.isPotionActive(net.minecraft.potion.Potion.moveSpeed)) {
                     if (mc.thePlayer.ticksExisted % 4 == 0 && moving) {
                         PacketUtil.sendPacket(new C0DPacketCloseWindow(mc.thePlayer.inventoryContainer.windowId));

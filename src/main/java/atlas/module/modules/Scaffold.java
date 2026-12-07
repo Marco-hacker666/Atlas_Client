@@ -1253,10 +1253,10 @@ public class Scaffold extends Module {
                 this.rotationTick--;
             }
             this.updateEagle();
-            if (hypixeltower.getValue() && mc.thePlayer.motionY <= 0.0 && Math.sqrt(mc.thePlayer.motionX * mc.thePlayer.motionX + mc.thePlayer.motionZ * mc.thePlayer.motionZ) <= 0.02D && mc.thePlayer.motionY >= -0.09 && !(Keyboard.isKeyDown(mc.gameSettings.keyBindForward.getKeyCode()) ||
-                    Keyboard.isKeyDown(mc.gameSettings.keyBindBack.getKeyCode()) ||
-                    Keyboard.isKeyDown(mc.gameSettings.keyBindLeft.getKeyCode()) ||
-                    Keyboard.isKeyDown(mc.gameSettings.keyBindRight.getKeyCode())) && Keyboard.isKeyDown(mc.gameSettings.keyBindJump.getKeyCode())) {
+            if (hypixeltower.getValue() && mc.thePlayer.motionY <= 0.0 && Math.sqrt(mc.thePlayer.motionX * mc.thePlayer.motionX + mc.thePlayer.motionZ * mc.thePlayer.motionZ) <= 0.02D && mc.thePlayer.motionY >= -0.09 && !(atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindForward.getKeyCode()) ||
+                    atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindBack.getKeyCode()) ||
+                    atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindLeft.getKeyCode()) ||
+                    atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindRight.getKeyCode())) && atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindJump.getKeyCode())) {
                 mc.thePlayer.motionY = -0.38;
             }
             if (mc.thePlayer.onGround) {

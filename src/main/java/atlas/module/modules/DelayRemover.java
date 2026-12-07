@@ -2,8 +2,6 @@ package atlas.module.modules;
 
 // Ported from OpenSkid (GPL-3.0)
 
-import java.lang.reflect.Field;
-
 import atlas.Atlas;
 import atlas.event.EventTarget;
 import atlas.event.types.EventType;
@@ -15,7 +13,6 @@ import net.minecraft.client.Minecraft;
 
 public class DelayRemover extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
-    private Field clickField;
     public final BooleanProperty hitReg = new BooleanProperty("hit-reg", true);
     public final BooleanProperty jumpTicks = new BooleanProperty("jump-ticks", false);
     public final BooleanProperty notWhileScaffold = new BooleanProperty("not-while-scaffold", false, () -> this.jumpTicks.getValue());
@@ -34,15 +31,9 @@ public class DelayRemover extends Module {
     }
 
     private void clearClick() {
-        try {
-            if (this.clickField == null) {
-                this.clickField = Minecraft.class.getDeclaredField("leftClickCounter");
-                this.clickField.setAccessible(true);
-            }
-            if (this.clickField.getInt(mc) > 0) {
-                this.clickField.setInt(mc, 0);
-            }
-        } catch (Exception ignored) {
+        atlas.mixin.IAccessorMinecraft access = (atlas.mixin.IAccessorMinecraft) mc;
+        if (access.getLeftClickCounter() > 0) {
+            access.setLeftClickCounter(0);
         }
     }
 

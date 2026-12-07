@@ -141,11 +141,11 @@ public class KeyStrokes extends Module {
                 HudLayout.ints(offX, posX.getValue() == 2 ? -1 : 1, offY, posY.getValue() == 2 ? -1 : 1),
                 HudLayout.scale(this.scale));
         long now = System.currentTimeMillis();
-        boolean wDown = Keyboard.isKeyDown(mc.gameSettings.keyBindForward.getKeyCode());
-        boolean aDown = Keyboard.isKeyDown(mc.gameSettings.keyBindLeft.getKeyCode());
-        boolean sDown = Keyboard.isKeyDown(mc.gameSettings.keyBindBack.getKeyCode());
-        boolean dDown = Keyboard.isKeyDown(mc.gameSettings.keyBindRight.getKeyCode());
-        boolean jumpDown = Keyboard.isKeyDown(mc.gameSettings.keyBindJump.getKeyCode());
+        boolean wDown = atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindForward.getKeyCode());
+        boolean aDown = atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindLeft.getKeyCode());
+        boolean sDown = atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindBack.getKeyCode());
+        boolean dDown = atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindRight.getKeyCode());
+        boolean jumpDown = atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindJump.getKeyCode());
         boolean lHeld = Mouse.isButtonDown(0);
         boolean rHeld = Mouse.isButtonDown(1);
 

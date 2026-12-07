@@ -37,7 +37,7 @@ public class FreeLook extends Module {
 
     private boolean holding() {
         int key = this.getKey();
-        return key == Keyboard.KEY_NONE || Keyboard.isKeyDown(key);
+        return key == Keyboard.KEY_NONE || atlas.util.KeyBindUtil.isKeyDown(key);
     }
 
     @EventTarget(whenDisabled = true)

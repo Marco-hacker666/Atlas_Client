@@ -215,6 +215,7 @@ public class KnockbackDelay extends Module {
     public void onLoadWorld(LoadWorldEvent event) {
         synchronized (this.lock) {
             this.line.clear();
+            this.leadOnly = false;
         }
         this.releaseAt = 0L;
         this.groundedTicks = 0;
@@ -561,9 +562,8 @@ public class KnockbackDelay extends Module {
     private static int statusEntityId(S19PacketEntityStatus status) {
         try {
             if (STATUS_ENTITY_ID == null) {
-                Field field = S19PacketEntityStatus.class.getDeclaredField("entityId");
-                field.setAccessible(true);
-                STATUS_ENTITY_ID = field;
+                STATUS_ENTITY_ID = net.minecraftforge.fml.relauncher.ReflectionHelper.findField(
+                        S19PacketEntityStatus.class, "field_149164_a", "entityId");
             }
             return STATUS_ENTITY_ID.getInt(status);
         } catch (Exception ignored) {

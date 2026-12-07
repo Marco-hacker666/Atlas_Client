@@ -356,14 +356,20 @@ public class BedTracker extends Module {
             if (event.getPacket() instanceof S02PacketChat) {
                 String msg = ((S02PacketChat) event.getPacket()).getChatComponent().getFormattedText();
                 if (msg.contains("§e§lProtect your bed and destroy the enemy bed") || msg.contains("§e§lDestroy the enemy bed and then eliminate them")) {
-                    this.bedScanAt = -1L;
-                    this.resetTracking();
-                    this.waiting = true;
+                    mc.addScheduledTask(() -> {
+                        this.bedScanAt = -1L;
+                        this.resetTracking();
+                        this.waiting = true;
+                    });
                 }
             }
-            if (event.getPacket() instanceof S08PacketPlayerPosLook && this.waiting) {
-                this.waiting = false;
-                this.scheduleBedScan();
+            if (event.getPacket() instanceof S08PacketPlayerPosLook) {
+                mc.addScheduledTask(() -> {
+                    if (this.waiting) {
+                        this.waiting = false;
+                        this.scheduleBedScan();
+                    }
+                });
             }
         }
     }

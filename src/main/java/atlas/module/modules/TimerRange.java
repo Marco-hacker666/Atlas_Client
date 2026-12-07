@@ -306,14 +306,7 @@ public class TimerRange extends Module {
             shouldResetTimer();
          }
       } else if (event.getType() == EventType.POST && blink.getValue()) {
-         if (!packetsReceived.isEmpty()) {
-            for (Packet<?> p : packetsReceived) {
-               try {
-                  PacketUtil.handlePacket((Packet<INetHandlerPlayClient>) p);
-               } catch (Exception ignored) {}
-            }
-            packetsReceived.clear();
-         }
+         drainReceived();
       }
    }
 
@@ -417,15 +410,17 @@ public class TimerRange extends Module {
    }
 
    private void unblink() {
-      if (!packetsReceived.isEmpty()) {
-         for (Packet<?> p : packetsReceived) {
-            try {
-               PacketUtil.handlePacket((Packet<INetHandlerPlayClient>) p);
-            } catch (Exception ignored) {}
-         }
-         packetsReceived.clear();
-      }
+      drainReceived();
       blinked = false;
+   }
+
+   @SuppressWarnings("unchecked")
+   private void drainReceived() {
+      for (Packet<?> p; (p = packetsReceived.poll()) != null; ) {
+         try {
+            PacketUtil.handlePacket((Packet<INetHandlerPlayClient>) p);
+         } catch (Exception ignored) {}
+      }
    }
 
    private boolean isPlayerMoving() {

@@ -34,8 +34,8 @@ public class BedWars extends Module {
     public final BooleanProperty pearl = new BooleanProperty("pearl", true);
     public final BooleanProperty obsidian = new BooleanProperty("obsidian", true);
     public final ModeProperty timers = new ModeProperty("timers", 0, new String[]{"OFF", "CHAT", "HUD"});
-    public final IntProperty trapWindow = new IntProperty("trap-window", 30, 5, 120, () -> this.timers.getValue() == 1);
-    public final IntProperty upgradeWindow = new IntProperty("upgrade-window", 6, 1, 12, () -> this.timers.getValue() == 2);
+    public final IntProperty trapWindow = new IntProperty("trap-window", 30, 5, 120, () -> this.timers.getValue() != 0);
+    public final IntProperty upgradeWindow = new IntProperty("upgrade-window", 6, 1, 12, () -> this.timers.getValue() != 0);
     public final BooleanProperty chatAlert = new BooleanProperty("chat-alert", true);
     public final BooleanProperty sound = new BooleanProperty("sound", true);
 
@@ -125,7 +125,7 @@ public class BedWars extends Module {
         long now = System.currentTimeMillis();
         if (lower.contains("trap")) {
             if (lower.contains("triggered") || lower.contains("set off")) {
-                this.notify("&cTrap triggered!&r");
+                mc.addScheduledTask(() -> this.notify("&cTrap triggered!&r"));
             } else if (lower.contains("purchased") && this.timers.getValue() != 0) {
                 this.lastTrapAt = now;
             }
@@ -144,18 +144,16 @@ public class BedWars extends Module {
 
     private void checkTimerExpiry() {
         long now = System.currentTimeMillis();
-        if (this.timers.getValue() == 1) {
-            if (this.lastTrapAt > 0 && now - this.lastTrapAt >= (long) this.trapWindow.getValue() * 1000L) {
-                this.lastTrapAt = 0L;
-                this.notify("&fTrap window passed&r");
-            }
+        if (this.timers.getValue() == 0) {
             return;
         }
-        if (this.timers.getValue() == 2) {
-            if (this.lastUpgradeAt > 0 && now - this.lastUpgradeAt >= (long) this.upgradeWindow.getValue() * 60L * 1000L) {
-                this.lastUpgradeAt = 0L;
-                this.notify("&fUpgrade window passed&r");
-            }
+        if (this.lastTrapAt > 0 && now - this.lastTrapAt >= (long) this.trapWindow.getValue() * 1000L) {
+            this.lastTrapAt = 0L;
+            this.notify("&fTrap window passed&r");
+        }
+        if (this.lastUpgradeAt > 0 && now - this.lastUpgradeAt >= (long) this.upgradeWindow.getValue() * 60L * 1000L) {
+            this.lastUpgradeAt = 0L;
+            this.notify("&fUpgrade window passed&r");
         }
     }
 

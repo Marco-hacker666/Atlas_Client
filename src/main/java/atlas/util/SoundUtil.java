@@ -9,6 +9,10 @@ public class SoundUtil {
     private static final Minecraft mc = Minecraft.getMinecraft();
 
     public static void playSound(String soundName) {
+        if (!mc.isCallingFromMinecraftThread()) {
+            mc.addScheduledTask(() -> playSound(soundName));
+            return;
+        }
         SoundHandler soundHandler = mc.getSoundHandler();
         if (soundHandler != null) {
             PositionedSoundRecord positionedSoundRecord = PositionedSoundRecord.create(new ResourceLocation(soundName));

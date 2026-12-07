@@ -36,7 +36,7 @@ import java.util.regex.Pattern;
 
 public class FKCounter extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
-    private static final Pattern FINAL_BY = Pattern.compile(".*FINAL KILL.*by ([A-Za-z0-9_]{2,16}).*");
+    private static final Pattern FINAL_BY = Pattern.compile("\\bby ([A-Za-z0-9_]{2,16})\\b");
     private static final String UNKNOWN_TEAM = "§7?";
 
     public final BooleanProperty background = new BooleanProperty("background", true);
@@ -96,8 +96,15 @@ public class FKCounter extends Module {
         if (stripped == null) {
             return;
         }
+        mc.addScheduledTask(() -> this.count(stripped));
+    }
+
+    private void count(String stripped) {
+        if (mc.theWorld == null) {
+            return;
+        }
         Matcher matcher = FINAL_BY.matcher(stripped);
-        if (matcher.matches()) {
+        if (matcher.find()) {
             String killer = matcher.group(1);
             String team = this.teamOfName(killer);
             this.kills.put(team, this.kills.getOrDefault(team, 0) + 1);

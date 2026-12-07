@@ -62,7 +62,7 @@ public class PacketLogger extends Module {
     }
 
     @Override
-    public void onEnabled() {
+    public synchronized void onEnabled() {
         buffer.clear();
         counts.clear();
         total = 0;
@@ -131,7 +131,7 @@ public class PacketLogger extends Module {
         }
     }
 
-    private void record(boolean send, Packet<?> packet, boolean cancelled) {
+    private synchronized void record(boolean send, Packet<?> packet, boolean cancelled) {
         String name = packet.getClass().getSimpleName();
         String needle = filter.getValue();
         if (needle != null && !needle.isEmpty()
@@ -206,7 +206,7 @@ public class PacketLogger extends Module {
         return Math.round(v * 100.0) / 100.0;
     }
 
-    private String topCounts(int limit) {
+    private synchronized String topCounts(int limit) {
         List<Map.Entry<String, Integer>> entries = new ArrayList<Map.Entry<String, Integer>>(counts.entrySet());
         Collections.sort(entries, new Comparator<Map.Entry<String, Integer>>() {
             @Override
@@ -225,7 +225,7 @@ public class PacketLogger extends Module {
         return sb.toString();
     }
 
-    public void dump(String reason) {
+    public synchronized void dump(String reason) {
         if (total == 0) {
             return;
         }

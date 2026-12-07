@@ -103,7 +103,8 @@ public class ChestAura extends Module {
         if (event.getPacket() instanceof S24PacketBlockAction) {
             S24PacketBlockAction packet = (S24PacketBlockAction) event.getPacket();
             if (packet.getData2() == 1) {
-                addOpenedChest(packet.getBlockPosition());
+                BlockPos pos = packet.getBlockPosition();
+                mc.addScheduledTask(() -> addOpenedChest(pos));
             }
         }
     }

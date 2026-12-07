@@ -279,8 +279,12 @@ public class Blink extends Module {
             return;
         }
         if (event.getPacket() instanceof S08PacketPlayerPosLook) {
-            Atlas.blinkManager.discardHeld();
-            this.setEnabled(false);
+            mc.addScheduledTask(() -> {
+                if (this.isEnabled() && Atlas.blinkManager.getBlinkingModule() == atlas.enums.BlinkModules.BLINK) {
+                    Atlas.blinkManager.discardHeld();
+                    this.setEnabled(false);
+                }
+            });
         }
     }
 

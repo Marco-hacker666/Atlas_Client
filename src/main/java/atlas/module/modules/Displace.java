@@ -9,6 +9,7 @@ import java.util.Map;
 import atlas.Atlas;
 import atlas.enums.BlinkModules;
 import atlas.event.EventTarget;
+import atlas.events.LeftClickMouseEvent;
 import atlas.events.MoveInputEvent;
 import atlas.events.PacketEvent;
 import atlas.events.Render3DEvent;
@@ -77,6 +78,8 @@ public class Displace extends Module {
             new BooleanProperty("Find-void", false, () -> dynamicAngle.getValue() == 0);
     public final BooleanProperty blink = new BooleanProperty("Blink", false);
     public final BooleanProperty ignoreTeammates = new BooleanProperty("Ignore-teammates", true);
+
+    public final BooleanProperty notWhileHurt = new BooleanProperty("Not-while-hurt", true);
     public final BooleanProperty hasKnockback = new BooleanProperty("Has-knockback", false);
     public final BooleanProperty itemWhitelistToggle = new BooleanProperty("Item-whitelist", false);
     public final ItemListProperty itemWhitelist = new ItemListProperty("Whitelisted-items", "");
@@ -167,6 +170,7 @@ public class Displace extends Module {
 
     @Override
     public void onDisabled() {
+        Hitflick.flushClickSwing();
         active = false;
         compensateNextTick = false;
         heldTarget = null;
@@ -550,6 +554,9 @@ public class Displace extends Module {
         if (Hitflick.standsAside()) {
             return false;
         }
+        if (notWhileHurt.getValue() && mc.thePlayer.hurtTime > 0) {
+            return false;
+        }
         EntityPlayer player = (EntityPlayer) target;
         if (!passesItemCondition() || !CombatTargeting.isTrackablePlayer(player, ignoreTeammates.getValue())
                 || (EnchantmentHelper.getKnockbackModifier(mc.thePlayer) <= 0 && !anyMovementKey())
@@ -647,6 +654,7 @@ public class Displace extends Module {
     @EventTarget(value = Priority.HIGHEST, whenDisabled = true)
     public void onGameTick(TickEvent e) {
         if (e.getType() != EventType.PRE) return;
+        Hitflick.flushClickSwing();
         if (releaseBlinkNextGameTick) {
             releaseBlink();
             releaseBlinkNextGameTick = false;
@@ -659,6 +667,7 @@ public class Displace extends Module {
                     && mc.thePlayer.getDistanceToEntity(target) <= 6.0F) {
                 sendingHit = true;
                 try {
+                    mc.thePlayer.swingItem();
                     mc.playerController.attackEntity(mc.thePlayer, target);
                 } finally {
                     sendingHit = false;
@@ -822,6 +831,18 @@ public class Displace extends Module {
 
         mc.thePlayer.movementInput.moveForward = 1;
         compensateNextTick = turnedFar;
+    }
+
+    @EventTarget(Priority.LOWEST)
+    public void onClickStart(LeftClickMouseEvent e) {
+        if (!e.isCancelled()) {
+            Hitflick.armClickSwing();
+        }
+    }
+
+    @EventTarget(Priority.HIGHEST)
+    public void onClickSwingPacket(PacketEvent e) {
+        Hitflick.onClickSwingSend(e);
     }
 
     @EventTarget(Priority.HIGH)

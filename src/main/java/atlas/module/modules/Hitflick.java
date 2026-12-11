@@ -4,6 +4,9 @@ import atlas.Atlas;
 import atlas.enums.BlinkModules;
 import atlas.event.EventTarget;
 import atlas.event.types.EventType;
+import atlas.events.LeftClickMouseEvent;
+import atlas.events.LoadWorldEvent;
+import atlas.events.PacketEvent;
 import atlas.events.TickEvent;
 import atlas.events.UpdateEvent;
 import atlas.module.Module;
@@ -11,6 +14,8 @@ import atlas.property.properties.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
+import net.minecraft.network.Packet;
+import net.minecraft.network.play.client.C0APacketAnimation;
 
 public class Hitflick extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
@@ -59,6 +64,7 @@ public class Hitflick extends Module {
 
     @Override
     public void onDisabled() {
+        flushClickSwing();
         state = FlickState.IDLE;
         heldTarget = null;
         sinceLastFlick = 0;
@@ -69,6 +75,10 @@ public class Hitflick extends Module {
 
     static boolean standsAside() {
         if (atlas.management.Arbiter.catching()) {
+            return true;
+        }
+
+        if (TimerRange.busy()) {
             return true;
         }
         Module scaffold = Atlas.moduleManager == null ? null : Atlas.moduleManager.modules.get(Scaffold.class);
@@ -102,6 +112,16 @@ public class Hitflick extends Module {
     }
 
     public static boolean holdsHit(Entity target) {
+        boolean held = decideHold(target);
+        if (held) {
+            dropClickSwing();
+        } else {
+            flushClickSwing();
+        }
+        return held;
+    }
+
+    private static boolean decideHold(Entity target) {
         if (Atlas.moduleManager == null) {
             return false;
         }
@@ -113,9 +133,70 @@ public class Hitflick extends Module {
         return displace != null && displace.holdHit(target);
     }
 
+    private static Packet<?> clickSwing;
+    private static boolean swingArmed;
+    private static boolean resendingSwing;
+
+    static void armClickSwing() {
+        flushClickSwing();
+        swingArmed = true;
+    }
+
+    static void onClickSwingSend(PacketEvent event) {
+        if (event.getType() != EventType.SEND || resendingSwing || event.isCancelled()) {
+            return;
+        }
+        if (swingArmed && clickSwing == null && event.getPacket() instanceof C0APacketAnimation) {
+            clickSwing = event.getPacket();
+            event.setCancelled(true);
+            return;
+        }
+        if (swingArmed || clickSwing != null) {
+            flushClickSwing();
+        }
+    }
+
+    static void flushClickSwing() {
+        swingArmed = false;
+        Packet<?> swing = clickSwing;
+        clickSwing = null;
+        if (swing != null && mc.getNetHandler() != null) {
+            resendingSwing = true;
+            try {
+                atlas.util.PacketUtil.sendPacket(swing);
+            } finally {
+                resendingSwing = false;
+            }
+        }
+    }
+
+    static void dropClickSwing() {
+        swingArmed = false;
+        clickSwing = null;
+    }
+
+    @EventTarget(atlas.event.types.Priority.LOWEST)
+    public void onClickStart(LeftClickMouseEvent event) {
+        if (!event.isCancelled() && this.mode.getValue() == 0) {
+            armClickSwing();
+        }
+    }
+
+    @EventTarget(atlas.event.types.Priority.HIGHEST)
+    public void onClickSwingPacket(PacketEvent event) {
+        onClickSwingSend(event);
+    }
+
+    @EventTarget(whenDisabled = true)
+    public void onWorldDropSwing(LoadWorldEvent event) {
+        dropClickSwing();
+    }
+
     @EventTarget
     public void onGameTick(TickEvent event) {
-        if (event.getType() != EventType.PRE || state != FlickState.HIT_DUE) return;
+        if (event.getType() != EventType.PRE) return;
+        flushClickSwing();
+        if (state != FlickState.HIT_DUE) return;
         Entity target = heldTarget;
         heldTarget = null;
         state = FlickState.RESTORING;
@@ -124,6 +205,7 @@ public class Hitflick extends Module {
         }
         sendingHit = true;
         try {
+            mc.thePlayer.swingItem();
             mc.playerController.attackEntity(mc.thePlayer, target);
         } finally {
             sendingHit = false;

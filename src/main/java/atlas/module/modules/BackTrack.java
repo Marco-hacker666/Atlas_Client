@@ -82,6 +82,8 @@ public class BackTrack extends Module {
     public final BooleanProperty onlyInCombat;
     public final BooleanProperty requireAttackKey;
 
+    public final BooleanProperty crosshairGate;
+
     public final atlas.module.extra.BackTrackModes modes;
     private int lastMode = -1;
 
@@ -191,13 +193,14 @@ public class BackTrack extends Module {
         this.hitStats = new BooleanProperty("hit-stats", false);
         this.onlyInCombat = new BooleanProperty("only-in-combat", true);
         this.requireAttackKey = new BooleanProperty("require-attack-key", false);
+        this.crosshairGate = new BooleanProperty("crosshair-gate", true);
         this.modes = new atlas.module.extra.BackTrackModes(this::isValidTarget, this::fightTarget);
 
         java.util.function.BooleanSupplier atlasMode = () -> !this.modes.active();
         for (atlas.property.Property<?> own : new atlas.property.Property<?>[]{this.range, this.minRange,
                 this.maxHurtTime, this.cooldown, this.weaponsOnly, this.adaptive, this.normalDelay,
                 this.adaptiveDelay, this.releaseOnHit, this.randomize, this.hold, this.interruptLagRange,
-                this.espHead, this.hitStats, this.onlyInCombat, this.requireAttackKey}) {
+                this.espHead, this.hitStats, this.onlyInCombat, this.requireAttackKey, this.crosshairGate}) {
             own.alsoWhen(atlasMode);
         }
         instance = this;
@@ -349,8 +352,31 @@ public class BackTrack extends Module {
         if (backtrackStartTime > 0 && System.currentTimeMillis() - backtrackStartTime > currentMaxDelay()) return false;
         double far = reachTo(t, real);
         if (far > range.getValue() || far < minRange.getValue()) return false;
-        double near = reachTo(t, serverPosition(t));
-        return adaptive.getValue() ? far > near : far > near + 0.1;
+        Vec3 shown = serverPosition(t);
+        double near = reachTo(t, shown);
+        if (!(adaptive.getValue() ? far > near : far > near + 0.1)) return false;
+        return !crosshairGate.getValue() || lookAngle(t, shown) <= lookAngle(t, real) + GATE_SLACK_DEG;
+    }
+
+    private static final double GATE_SLACK_DEG = 0.5;
+
+    private static double lookAngle(Entity entity, Vec3 pos) {
+        AxisAlignedBB box = boxAt(entity, pos).expand(BORDER, BORDER, BORDER);
+        Vec3 eyes = mc.thePlayer.getPositionEyes(1.0F);
+        float yaw = atlas.management.RotationHelper.serverYaw();
+        float pitch = atlas.management.RotationHelper.serverPitch();
+        double cosPitch = Math.cos(Math.toRadians(pitch));
+        Vec3 look = new Vec3(-Math.sin(Math.toRadians(yaw)) * cosPitch, -Math.sin(Math.toRadians(pitch)),
+                Math.cos(Math.toRadians(yaw)) * cosPitch);
+        double depth = eyes.distanceTo(new Vec3((box.minX + box.maxX) / 2.0, (box.minY + box.maxY) / 2.0,
+                (box.minZ + box.maxZ) / 2.0));
+        double x = Math.max(box.minX, Math.min(box.maxX, eyes.xCoord + look.xCoord * depth)) - eyes.xCoord;
+        double y = Math.max(box.minY, Math.min(box.maxY, eyes.yCoord + look.yCoord * depth)) - eyes.yCoord;
+        double z = Math.max(box.minZ, Math.min(box.maxZ, eyes.zCoord + look.zCoord * depth)) - eyes.zCoord;
+        double length = Math.sqrt(x * x + y * y + z * z);
+        if (length < 1.0E-6) return 0.0;
+        double cos = (x * look.xCoord + y * look.yCoord + z * look.zCoord) / length;
+        return Math.toDegrees(Math.acos(Math.max(-1.0, Math.min(1.0, cos))));
     }
 
     private boolean mayOpen(EntityLivingBase t) {

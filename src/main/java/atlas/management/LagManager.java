@@ -160,6 +160,18 @@ public class LagManager {
         this.tickDelay = delay;
     }
 
+    public synchronized int discardHeldMovement() {
+        int dropped = 0;
+        for (java.util.Iterator<LagPacket> it = this.packetQueue.iterator(); it.hasNext(); ) {
+            if (it.next().packet instanceof C03PacketPlayer) {
+                it.remove();
+                dropped++;
+            }
+        }
+        this.flushQueue(true);
+        return dropped;
+    }
+
     public void releaseAll() {
         this.flushQueue(true);
     }

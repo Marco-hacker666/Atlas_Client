@@ -239,6 +239,9 @@ public class KnockbackDelay extends Module {
             this.classicTick();
             return;
         }
+        if (this.mode.getValue() == AIR && mc.thePlayer.onGround && !this.leadOnly && !this.line.isEmpty()) {
+            this.drainOnClientThread();
+        }
         if (mc.currentScreen != null || mc.thePlayer.isDead || Arbiter.catching()) {
             if (Arbiter.catching() && !this.line.isEmpty()) {
                 Arbiter.yielded(this.getName());
@@ -387,8 +390,8 @@ public class KnockbackDelay extends Module {
     }
 
     private void classicPacket(PacketEvent event, Packet<?> packet) {
-        if (packet instanceof S07PacketRespawn || packet instanceof S01PacketJoinGame
-                || packet instanceof S40PacketDisconnect) {
+        if (packet instanceof S08PacketPlayerPosLook || packet instanceof S07PacketRespawn
+                || packet instanceof S01PacketJoinGame || packet instanceof S40PacketDisconnect) {
             this.flush();
             return;
         }

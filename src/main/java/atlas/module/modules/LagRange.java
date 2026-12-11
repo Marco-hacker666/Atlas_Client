@@ -123,6 +123,10 @@ public class LagRange extends Module {
         return Math.max(1, Math.round(millis / 50.0F));
     }
 
+    private int jitteredTicks() {
+        return ticksFor(Math.round(this.delay.getValue() * (0.8F + 0.2F * (float) Math.random())));
+    }
+
     private boolean isValidTarget(EntityPlayer entityPlayer) {
         if (entityPlayer == mc.thePlayer || entityPlayer == mc.thePlayer.ridingEntity) {
             return false;
@@ -224,7 +228,7 @@ public class LagRange extends Module {
 
                 if (distance < RotationUtil.distanceToBox(player, lastEye)
                         || distance < RotationUtil.distanceToBox(player, serverEye)) {
-                    wanted = ticksFor(this.delay.getValue());
+                    wanted = jitteredTicks();
                     this.hasTarget = true;
                     this.holdTarget = player.getName() + " " + String.format("%.1f", distance);
                     why = null;
@@ -298,7 +302,7 @@ public class LagRange extends Module {
         if (step == LagRangeRaven.Step.FLUSH) {
             releaseNow(this.raven.reason, 0L);
         } else {
-            apply(this.raven.lagging ? ticksFor(this.delay.getValue()) : 0, this.raven.reason);
+            apply(this.raven.lagging ? jitteredTicks() : 0, this.raven.reason);
         }
     }
 
@@ -406,9 +410,13 @@ public class LagRange extends Module {
         } else {
             return;
         }
+        final boolean correction = packet instanceof S08PacketPlayerPosLook;
 
         mc.addScheduledTask(() -> {
             if (this.isEnabled()) {
+                if (correction && NAME.equals(Atlas.lagManager.holder()) && !Atlas.lagManager.packetQueue.isEmpty()) {
+                    writeLog("DISCARD correction " + Atlas.lagManager.discardHeldMovement() + " position(s)");
+                }
                 releaseNow(cause, pause);
                 this.raven.released();
                 approachOver();

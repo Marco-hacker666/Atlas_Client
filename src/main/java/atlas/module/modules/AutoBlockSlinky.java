@@ -28,6 +28,10 @@ final class AutoBlockSlinky {
 
     static final int USE_DURATION = 72000;
 
+    static final long LEFT_PRESS_LATCH_MS = 100L;
+
+    private static volatile long attackPressedAt;
+
     private final BlockHit module;
     private final Random random = new Random();
     private boolean active;
@@ -59,6 +63,23 @@ final class AutoBlockSlinky {
         return this.lagging;
     }
 
+    static void noteAttackPress() {
+        attackPressedAt = System.currentTimeMillis();
+    }
+
+    private static boolean attackHeld() {
+        long now = System.currentTimeMillis();
+        if (KeyBindUtil.isKeyDown(mc.gameSettings.keyBindAttack.getKeyCode())) {
+            attackPressedAt = now;
+            return true;
+        }
+        return now - attackPressedAt < LEFT_PRESS_LATCH_MS;
+    }
+
+    boolean cancelsRightClick() {
+        return this.active && this.rightRequired && !this.blocking && ItemUtil.isHoldingSword();
+    }
+
     static int ticks(float value, float roll) {
         if (Float.isNaN(value) || value <= 0.0F) {
             return 0;
@@ -82,6 +103,14 @@ final class AutoBlockSlinky {
                 this.keyOwned = false;
             }
             this.rightRequired = false;
+
+            this.blocking = false;
+            this.heldTicks = 0;
+            this.extraHold = 0;
+            this.cooldown = 0;
+            this.sinceAttack = 0;
+            this.lastTargetId = 0;
+            this.animationCount = USE_DURATION;
             stopLag();
             return;
         }
@@ -100,7 +129,10 @@ final class AutoBlockSlinky {
         if (!sword) {
             giveBack = this.keyOwned;
             skipKey = !giveBack;
-        } else if (this.module.sRequireLeft.getValue() && !KeyBindUtil.isKeyDown(mc.gameSettings.keyBindAttack.getKeyCode())) {
+        } else if (TimerRange.busy()) {
+            giveBack = this.keyOwned;
+            skipKey = !giveBack;
+        } else if (this.module.sRequireLeft.getValue() && !attackHeld()) {
             giveBack = true;
         } else {
             boolean needRight = this.module.sRequireRight.getValue();
@@ -177,10 +209,11 @@ final class AutoBlockSlinky {
                 return;
             }
             setUseKey(false);
-            this.keyOwned = true;
+
+            this.keyOwned = !TimerRange.busy();
             this.blockEndedAt = System.currentTimeMillis();
             int chance = this.module.sLagChance.getValue();
-            if (chance > 0 && this.random.nextFloat() * 100.0F < chance) {
+            if (chance > 0 && !TimerRange.busy() && this.random.nextFloat() * 100.0F < chance) {
                 this.lagTicks = this.module.sLagTicks.getValue();
                 if (this.lagTicks > 0) {
                     startLag();
@@ -222,9 +255,6 @@ final class AutoBlockSlinky {
     void onAttack(AttackEvent event) {
         if (!ItemUtil.isHoldingSword()) {
             stopLag();
-        }
-        if (this.rightRequired && !this.blocking) {
-            event.setCancelled(true);
         }
     }
 

@@ -449,9 +449,18 @@ public class BlockHit extends Module {
 
     @EventTarget
     public void onSlinkyRightClick(atlas.events.RightClickMouseEvent event) {
-        if (this.isRunning() && (this.slinkyEngine.lagging() || this.raven.lagging() || this.modeIndex() == 9 && this.raven.cancelsUse())
+        boolean slinkyMode = this.modeIndex() == 6 || this.modeIndex() == 10;
+        if (this.isRunning() && (this.slinkyEngine.lagging() || this.raven.lagging() || this.modeIndex() == 9 && this.raven.cancelsUse()
+                || slinkyMode && this.slinkyEngine.cancelsRightClick())
                 && mc.currentScreen == null && ItemUtil.isHoldingSword()) {
             event.setCancelled(true);
+        }
+    }
+
+    @EventTarget
+    public void onSlinkyKey(atlas.events.KeyEvent event) {
+        if (event.getKey() == mc.gameSettings.keyBindAttack.getKeyCode()) {
+            AutoBlockSlinky.noteAttackPress();
         }
     }
 

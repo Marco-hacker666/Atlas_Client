@@ -52,8 +52,14 @@ final class TimerRangeSlinky {
         PacketHub.register(HUB, PacketHub.MOVEMENT, this.held::size, this::flushHeld);
     }
 
+    private Boolean plannedLegit;
+
     private boolean legit() {
-        return this.module.timerBoostMode.getValue() == TimerRange.MODE_LEGIT;
+        return this.plannedLegit != null ? this.plannedLegit : this.module.timerBoostMode.getValue() == TimerRange.MODE_LEGIT;
+    }
+
+    boolean busy() {
+        return this.remaining > 0 || this.frozen;
     }
 
     private static Timer timer() {
@@ -142,6 +148,7 @@ final class TimerRangeSlinky {
         }
         this.eligible = false;
         if (inputReady && this.target != null && this.targetDistanceSq >= 3.0 && mc.thePlayer.onGround
+                && mc.thePlayer.getHealth() > 0.0F && !mc.thePlayer.isDead
                 && this.target.hurtTime <= 1
                 && (!this.module.slRequireMouse.getValue() || keys.keyBindAttack.isKeyDown())
                 && (!this.module.slRequireWeapon.getValue() || ItemUtil.isHoldingSword())
@@ -196,6 +203,11 @@ final class TimerRangeSlinky {
             this.cooldown -= elapsed;
             return;
         }
+
+        if (this.busy()) {
+            return;
+        }
+        this.plannedLegit = null;
         if (!this.eligible || mc.currentScreen != null || this.target == null) {
             return;
         }
@@ -223,6 +235,7 @@ final class TimerRangeSlinky {
                     if (radius * radius > distance) {
                         return;
                     }
+                    this.plannedLegit = legit;
                     if (legit) {
                         beginFreeze();
                     } else {
@@ -230,7 +243,8 @@ final class TimerRangeSlinky {
                     }
                     this.remaining = step;
                     this.freezeRemaining = (step - renderPartialTicks) * 0.05;
-                    this.cooldown = this.module.slCooldown.getValue();
+
+                    this.cooldown = this.module.slCooldown.getValue() + Math.random() * this.module.slCooldownRandom.getValue();
                     this.triggeredAt = System.currentTimeMillis();
                     this.clicks = 0;
                     this.triggerTarget = t.getName();
@@ -348,6 +362,7 @@ final class TimerRangeSlinky {
             releaseUse();
         }
         this.remaining = 0;
+        this.plannedLegit = null;
         this.eligible = false;
         this.freezeRemaining = 0.0;
         this.cooldown = 0.0;

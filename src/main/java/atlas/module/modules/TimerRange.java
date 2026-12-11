@@ -49,6 +49,8 @@ public class TimerRange extends Module {
    public final IntProperty slDuration = new IntProperty("duration", 1, 1, 10, () -> timerBoostMode.getValue() == MODE_SLINKY);
    public final IntProperty slDurationLegit = new IntProperty("duration-legit", 2, 1, 4, () -> timerBoostMode.getValue() == MODE_LEGIT);
    public final FloatProperty slCooldown = new FloatProperty("cooldown", 0.15F, 0.1F, 5.0F, slinkyModes);
+
+   public final FloatProperty slCooldownRandom = new FloatProperty("cooldown-random", 0.4F, 0.0F, 2.0F, slinkyModes);
    public final BooleanProperty slBlockWhileFrozen = new BooleanProperty("block-while-frozen", true, () -> timerBoostMode.getValue() == MODE_SLINKY);
    public final BooleanProperty slRequireMouse = new BooleanProperty("require-mouse-pressed", true, slinkyModes);
    public final BooleanProperty slRequireWeapon = new BooleanProperty("require-weapon", true, slinkyModes);
@@ -421,6 +423,15 @@ public class TimerRange extends Module {
             PacketUtil.handlePacket((Packet<INetHandlerPlayClient>) p);
          } catch (Exception ignored) {}
       }
+   }
+
+   public static boolean busy() {
+      Module module = atlas.Atlas.moduleManager == null ? null : atlas.Atlas.moduleManager.getModule(TimerRange.class);
+      if (!(module instanceof TimerRange) || !module.isEnabled()) {
+         return false;
+      }
+      TimerRange range = (TimerRange) module;
+      return range.slinkyModes.getAsBoolean() ? range.slinky.busy() : range.boosting || range.playerTicks > 0;
    }
 
    private boolean isPlayerMoving() {

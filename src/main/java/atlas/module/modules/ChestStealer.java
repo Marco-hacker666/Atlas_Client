@@ -4,7 +4,6 @@ import atlas.Atlas;
 import atlas.event.EventTarget;
 import atlas.event.types.EventType;
 import atlas.events.UpdateEvent;
-import atlas.events.WindowClickEvent;
 import atlas.mixin.IAccessorItemSword;
 import atlas.module.Module;
 import atlas.util.ChatUtil;
@@ -23,9 +22,25 @@ import net.minecraft.item.*;
 import net.minecraft.world.WorldSettings.GameType;
 import org.apache.commons.lang3.RandomUtils;
 
+import java.util.ArrayList;
+import java.util.List;
+
 public class ChestStealer extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
-    private int clickDelay = 0;
+    private double clickDelay = 0.0;
+
+    private static final int MIN_OPEN_TICKS = 5;
+    private final java.util.Random random = new java.util.Random();
+    private int openTicks = 0;
+    private int closeTicks = -1;
+    private int cursor = -1;
+    private int lastStepX = 0;
+    private int lastStepY = 0;
+    private int plannedSlot = -1;
+    private double detourChance = 0.05;
+    private double drift = 1.0;
+    private double driftTarget = 1.0;
+    private long driftRetargetAt = 0L;
     private int oDelay = 0;
     private boolean inChest = false;
     private boolean warnedFull = false;
@@ -33,6 +48,8 @@ public class ChestStealer extends Module {
     public final IntProperty maxDelay = new IntProperty("max-delay", 2, 0, 20);
     public final IntProperty openDelay = new IntProperty("open-delay", 1, 0, 20);
     public final BooleanProperty autoClose = new BooleanProperty("auto-close", false);
+    public final IntProperty closeDelayMin = new IntProperty("close-delay-min", 2, 0, 20, () -> this.autoClose.getValue());
+    public final IntProperty closeDelayMax = new IntProperty("close-delay-max", 4, 0, 20, () -> this.autoClose.getValue());
     public final BooleanProperty nameCheck = new BooleanProperty("name-check", true);
     public final BooleanProperty HypixelMode = new BooleanProperty("hypixel-mode", false);
     public final BooleanProperty skipTrash = new BooleanProperty("skip-trash", true);
@@ -92,8 +109,9 @@ public class ChestStealer extends Module {
     @EventTarget(whenDisabled = true)
     public void onUpdate(UpdateEvent event) {
         if (event.getType() == EventType.PRE) {
-            if (this.clickDelay > 0) {
-                this.clickDelay--;
+            this.updateDrift();
+            if (this.clickDelay > 0.0) {
+                this.clickDelay -= 1.0;
             }
             if (this.oDelay > 0) {
                 this.oDelay--;
@@ -109,8 +127,10 @@ public class ChestStealer extends Module {
                         this.inChest = true;
                         this.warnedFull = false;
                         this.oDelay = this.openDelay.getValue() + 1;
+                        this.startSession();
                     }
-                    if (this.oDelay <= 0 && this.clickDelay <= 0) {
+                    this.openTicks++;
+                    if (this.oDelay <= 0 && this.clickDelay <= 0.0) {
                         if (this.isEnabled() && this.isValidGameMode()) {
                             IInventory inventory = ((ContainerChest) container).getLowerChestInventory();
                             if (this.HypixelMode.getValue()) {
@@ -133,9 +153,10 @@ public class ChestStealer extends Module {
                                     this.warnedFull = true;
                                 }
                                 if (this.autoClose.getValue()) {
-                                    mc.thePlayer.closeScreen();
+                                    this.closeAfterDelay();
                                 }
                             } else {
+                                List<Integer> gear = new ArrayList<Integer>();
                                 if (this.skipTrash.getValue()) {
                                     int bestSword = -1;
                                     double bestDamage = 0.0;
@@ -195,56 +216,57 @@ public class ChestStealer extends Module {
                                     }
                                     int swordInInventorySlot = ItemUtil.findSwordInInventorySlot(0, true);
                                     double damage = swordInInventorySlot != -1 ? ItemUtil.getAttackBonus(mc.thePlayer.inventory.getStackInSlot(swordInInventorySlot)) : 0.0;
-                                    if (bestDamage > damage) {
-                                        this.shiftClick(container.windowId, bestSword);
-                                        return;
+                                    if (bestDamage > damage && bestSword >= 0) {
+                                        gear.add(bestSword);
                                     }
                                     for (int i = 0; i < 4; i++) {
                                         int slot = ItemUtil.findArmorInventorySlot(i, true);
                                         double protectionLevel = slot != -1
                                                 ? ItemUtil.getArmorProtection(mc.thePlayer.inventory.getStackInSlot(slot))
                                                 : 0.0;
-                                        if (bestArmorProtection[i] > protectionLevel) {
-                                            this.shiftClick(container.windowId, bestArmorSlots[i]);
-                                            return;
+                                        if (bestArmorProtection[i] > protectionLevel && bestArmorSlots[i] >= 0) {
+                                            gear.add(bestArmorSlots[i]);
                                         }
                                     }
                                     int pickaxeSlot = ItemUtil.findInventorySlot("pickaxe", 0, true);
                                     float pickaxeEfficiency = pickaxeSlot != -1 ? ItemUtil.getToolEfficiency(mc.thePlayer.inventory.getStackInSlot(pickaxeSlot)) : 1.0F;
-                                    if (bestPickaxeEfficiency > pickaxeEfficiency) {
-                                        this.shiftClick(container.windowId, bestPickaxeSlot);
-                                        return;
+                                    if (bestPickaxeEfficiency > pickaxeEfficiency && bestPickaxeSlot >= 0) {
+                                        gear.add(bestPickaxeSlot);
                                     }
                                     int shovelSlot = ItemUtil.findInventorySlot("shovel", 0, true);
                                     float shovelEfficiency = shovelSlot != -1 ? ItemUtil.getToolEfficiency(mc.thePlayer.inventory.getStackInSlot(shovelSlot)) : 1.0F;
-                                    if (bestShovelEfficiency > shovelEfficiency) {
-                                        this.shiftClick(container.windowId, bestShovelSlot);
-                                        return;
+                                    if (bestShovelEfficiency > shovelEfficiency && bestShovelSlot >= 0) {
+                                        gear.add(bestShovelSlot);
                                     }
                                     int axeSlot = ItemUtil.findInventorySlot("axe", 0, true);
                                     float efficiency = axeSlot != -1 ? ItemUtil.getToolEfficiency(mc.thePlayer.inventory.getStackInSlot(axeSlot)) : 1.0F;
-                                    if (bestAxeEfficiency > efficiency) {
-                                        this.shiftClick(container.windowId, bestAxeSlot);
-                                        return;
+                                    if (bestAxeEfficiency > efficiency && bestAxeSlot >= 0) {
+                                        gear.add(bestAxeSlot);
                                     }
                                     int bowSlot = ItemUtil.findBowInventorySlot(0, true);
                                     double bowDamage = bowSlot != -1 ? ItemUtil.getBowAttackBonus(mc.thePlayer.inventory.getStackInSlot(bowSlot)) : 0.0;
-                                    if (bestBowDamage > bowDamage) {
-                                        this.shiftClick(container.windowId, bestBow);
-                                        return;
+                                    if (bestBowDamage > bowDamage && bestBow >= 0) {
+                                        gear.add(bestBow);
                                     }
                                 }
+
+                                if (this.take(container.windowId, gear)) {
+                                    return;
+                                }
+                                List<Integer> rest = new ArrayList<Integer>();
                                 for (int i = 0; i < inventory.getSizeInventory(); i++) {
                                     if (container.getSlot(i).getHasStack()) {
                                         ItemStack stack = container.getSlot(i).getStack();
                                         if (!this.skipTrash.getValue() || !ItemUtil.isNotSpecialItem(stack) || isMoreArmor(stack) || isMoreSword(stack) || isInvManagerRequire(stack)) {
-                                            this.shiftClick(container.windowId, i);
-                                            return;
+                                            rest.add(i);
                                         }
                                     }
                                 }
-                                if (this.autoClose.getValue()) {
-                                    mc.thePlayer.closeScreen();
+                                if (this.take(container.windowId, rest)) {
+                                    return;
+                                }
+                                if (this.autoClose.getValue() && this.openTicks >= MIN_OPEN_TICKS) {
+                                    this.closeAfterDelay();
                                 }
                             }
                         }
@@ -254,9 +276,114 @@ public class ChestStealer extends Module {
         }
     }
 
-    @EventTarget(whenDisabled = true)
-    public void onWindowClick(WindowClickEvent event) {
-        this.clickDelay = RandomUtils.nextInt(this.minDelay.getValue() + 1, this.maxDelay.getValue() + 2);
+    private void startSession() {
+        this.openTicks = 0;
+        this.closeTicks = -1;
+        this.cursor = -1;
+        this.lastStepX = 0;
+        this.lastStepY = 0;
+        this.plannedSlot = -1;
+        this.detourChance = 0.05 + this.random.nextDouble() * 0.05;
+        this.clickDelay = 0.0;
+    }
+
+    private boolean take(int windowId, List<Integer> slots) {
+        if (slots.isEmpty()) {
+            return false;
+        }
+        this.closeTicks = -1;
+        int slot = this.nextSlot(slots);
+        if (slot != this.plannedSlot) {
+            this.plannedSlot = slot;
+            this.clickDelay += this.travelTicks(slot);
+            if (this.clickDelay > 0.0) {
+                return true;
+            }
+        }
+        this.shiftClick(windowId, slot);
+        if (this.cursor >= 0) {
+            this.lastStepX = Integer.signum(slot % 9 - this.cursor % 9);
+            this.lastStepY = Integer.signum(slot / 9 - this.cursor / 9);
+        }
+        this.cursor = slot;
+        this.plannedSlot = -1;
+        this.clickDelay += this.nextGap();
+        return true;
+    }
+
+    private int nextSlot(List<Integer> slots) {
+        if (slots.contains(this.plannedSlot)) {
+            return this.plannedSlot;
+        }
+        if (this.cursor < 0) {
+            return slots.get(this.random.nextInt(slots.size()));
+        }
+        int best = -1;
+        int second = -1;
+        double bestCost = Double.MAX_VALUE;
+        double secondCost = Double.MAX_VALUE;
+        for (int slot : slots) {
+            double cost = this.pathCost(slot);
+            if (cost < bestCost) {
+                second = best;
+                secondCost = bestCost;
+                best = slot;
+                bestCost = cost;
+            } else if (cost < secondCost) {
+                second = slot;
+                secondCost = cost;
+            }
+        }
+        if (second >= 0 && secondCost <= bestCost * 1.5 && this.random.nextDouble() < this.detourChance) {
+            return second;
+        }
+        return best;
+    }
+
+    private double pathCost(int slot) {
+        int dx = slot % 9 - this.cursor % 9;
+        int dy = slot / 9 - this.cursor / 9;
+        double cost = Math.hypot(dx, dy) * 1.2;
+        if ((this.lastStepX != 0 || this.lastStepY != 0)
+                && (Integer.signum(dx) != this.lastStepX || Integer.signum(dy) != this.lastStepY)) {
+            cost += 0.5;
+        }
+        return cost;
+    }
+
+    private double travelTicks(int slot) {
+        if (this.cursor < 0) {
+            return 0.0;
+        }
+        return Math.min(1.0, Math.hypot(slot % 9 - this.cursor % 9, slot / 9 - this.cursor / 9) * 0.1);
+    }
+
+    private double nextGap() {
+        int base = RandomUtils.nextInt(this.minDelay.getValue() + 1, this.maxDelay.getValue() + 2);
+        double step = Math.max(0.7, Math.min(1.3, 1.0 + this.random.nextGaussian() * 0.15));
+        double pause = this.random.nextDouble() < 0.03 ? 1.4 + this.random.nextDouble() * 0.4 : 1.0;
+        return base * this.drift * step * pause;
+    }
+
+    private void updateDrift() {
+        long now = System.currentTimeMillis();
+        if (now >= this.driftRetargetAt) {
+            this.driftTarget = 0.8 + this.random.nextDouble() * 0.4;
+            this.driftRetargetAt = now + 20000L + (long) (this.random.nextDouble() * 20000.0);
+        }
+        this.drift += (this.driftTarget - this.drift) * 0.005;
+    }
+
+    private void closeAfterDelay() {
+        if (this.closeTicks < 0) {
+            int low = Math.min(this.closeDelayMin.getValue(), this.closeDelayMax.getValue());
+            int high = Math.max(this.closeDelayMin.getValue(), this.closeDelayMax.getValue());
+            this.closeTicks = low + this.random.nextInt(high - low + 1);
+        }
+        if (this.closeTicks-- <= 0) {
+            this.closeTicks = -1;
+            mc.thePlayer.closeScreen();
+        }
     }
 
     @Override
@@ -270,6 +397,16 @@ public class ChestStealer extends Module {
             case "max-delay":
                 if (this.minDelay.getValue() > this.maxDelay.getValue()) {
                     this.minDelay.setValue(this.maxDelay.getValue());
+                }
+                break;
+            case "close-delay-min":
+                if (this.closeDelayMin.getValue() > this.closeDelayMax.getValue()) {
+                    this.closeDelayMax.setValue(this.closeDelayMin.getValue());
+                }
+                break;
+            case "close-delay-max":
+                if (this.closeDelayMin.getValue() > this.closeDelayMax.getValue()) {
+                    this.closeDelayMin.setValue(this.closeDelayMax.getValue());
                 }
         }
     }

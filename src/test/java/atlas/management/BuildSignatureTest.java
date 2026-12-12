@@ -11,9 +11,13 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.HttpURLConnection;
 import java.net.InetSocketAddress;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.attribute.PosixFileAttributeView;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -102,6 +106,7 @@ public class BuildSignatureTest {
         String saved = new String(Files.readAllBytes(BuildSignature.installFile.toPath()), StandardCharsets.UTF_8);
         assertTrue(saved.contains(first.id));
         assertFalse("the release key is not saved", saved.contains(new String(RELEASE, StandardCharsets.UTF_8)));
+        assertOwnerOnly(BuildSignature.installFile);
 
         BuildSignature.forget();
         BuildSignature.Install again = BuildSignature.install(RELEASE, base());
@@ -120,6 +125,8 @@ public class BuildSignatureTest {
         BuildSignature.Install second = BuildSignature.install(next, base());
         assertNotNull(second);
         assertFalse(first.id.equals(second.id));
+        assertOwnerOnly(BuildSignature.installFile);
+        assertFalse(new File(BuildSignature.installFile.getPath() + ".tmp").exists());
     }
 
     @Test
@@ -136,9 +143,27 @@ public class BuildSignatureTest {
     public void signaturesUseTheInstallKeyNotTheReleaseKey() throws Exception {
         BuildSignature.Install mine = BuildSignature.install(RELEASE, base());
         byte[] body = "{\"event\":\"beat\"}".getBytes(StandardCharsets.UTF_8);
-        String sig = BuildSignature.signature(mine.key.getBytes(StandardCharsets.UTF_8), "/usage", 1000L, body);
-        assertEquals(hmac(mine.key.getBytes(StandardCharsets.UTF_8), "/usage\n1000\n" + sha256(body)), sig);
-        assertFalse(sig.equals(BuildSignature.signature(RELEASE, "/usage", 1000L, body)));
+        HttpURLConnection c = new HttpURLConnection(new URL("http://127.0.0.1/usage")) {
+            @Override
+            public void connect() {
+            }
+
+            @Override
+            public void disconnect() {
+            }
+
+            @Override
+            public boolean usingProxy() {
+                return false;
+            }
+        };
+        BuildSignature.signWith(c, mine, "/usage", body);
+        assertEquals(mine.id, c.getRequestProperty("X-Atlas-Install"));
+        String time = c.getRequestProperty("X-Atlas-Time");
+        String sig = c.getRequestProperty("X-Atlas-Sig");
+        assertNotNull(time);
+        assertEquals(hmac(mine.key.getBytes(StandardCharsets.UTF_8), "/usage\n" + time + "\n" + sha256(body)), sig);
+        assertFalse(sig.equals(hmac(RELEASE, "/usage\n" + time + "\n" + sha256(body))));
     }
 
     @Test
@@ -152,6 +177,14 @@ public class BuildSignatureTest {
         Files.write(BuildSignature.installFile.toPath(), "garbage".getBytes(StandardCharsets.UTF_8));
         assertNotNull(BuildSignature.install(RELEASE, base()));
         assertEquals(1, this.registrations.get());
+    }
+
+    private static void assertOwnerOnly(File file) throws Exception {
+        if (Files.getFileAttributeView(file.toPath(), PosixFileAttributeView.class) != null) {
+            assertEquals("rw-------", PosixFilePermissions.toString(Files.getPosixFilePermissions(file.toPath())));
+        } else {
+            assertTrue(file.canRead());
+        }
     }
 
     private static String repeat(char c, int n) {

@@ -15,8 +15,13 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.nio.file.attribute.PosixFilePermission;
+import java.nio.file.attribute.PosixFilePermissions;
 import java.security.MessageDigest;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 public final class BuildSignature {
@@ -196,15 +201,43 @@ public final class BuildSignature {
             o.addProperty("id", value.id);
             o.addProperty("key", value.key);
             o.addProperty("keyId", value.keyId);
-            File temp = new File(file.getPath() + ".tmp");
-            Files.write(temp.toPath(), o.toString().getBytes(StandardCharsets.UTF_8));
+            Path temp = new File(file.getPath() + ".tmp").toPath();
+            Files.deleteIfExists(temp);
+            createOwnerOnly(temp);
+            Files.write(temp, o.toString().getBytes(StandardCharsets.UTF_8), StandardOpenOption.WRITE, StandardOpenOption.TRUNCATE_EXISTING);
             try {
-                Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                Files.move(temp, file.toPath(), StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
             } catch (AtomicMoveNotSupportedException e) {
-                Files.move(temp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                Files.move(temp, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
+            ownerOnly(file.toPath());
         } catch (Exception ignored) {
         }
+    }
+
+    private static final Set<PosixFilePermission> OWNER_ONLY = PosixFilePermissions.fromString("rw-------");
+
+    private static void createOwnerOnly(Path p) throws java.io.IOException {
+        try {
+            Files.createFile(p, PosixFilePermissions.asFileAttribute(OWNER_ONLY));
+        } catch (UnsupportedOperationException e) {
+            Files.createFile(p);
+            ownerOnly(p);
+        }
+    }
+
+    private static void ownerOnly(Path p) {
+        try {
+            Files.setPosixFilePermissions(p, OWNER_ONLY);
+            return;
+        } catch (Exception ignored) {
+        }
+        File f = p.toFile();
+        f.setReadable(false, false);
+        f.setReadable(true, true);
+        f.setWritable(false, false);
+        f.setWritable(true, true);
+        f.setExecutable(false, false);
     }
 
     static void forget() {

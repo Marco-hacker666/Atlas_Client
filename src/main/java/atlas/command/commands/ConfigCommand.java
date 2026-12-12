@@ -67,6 +67,7 @@ public class ConfigCommand extends Command {
                         }
                         if (configs.length == 0) {
                             ChatUtil.sendFormatted(String.format("%sNo configs found (&o%s&r)&r", Atlas.clientName, "./config/Atlas/"));
+                            return;
                         }
                         Arrays.sort(configs, LastModifiedFileComparator.LASTMODIFIED_REVERSE);
                         ChatUtil.sendFormatted(String.format("%sConfigs:&r", Atlas.clientName));

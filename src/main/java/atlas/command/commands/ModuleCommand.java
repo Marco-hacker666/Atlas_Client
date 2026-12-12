@@ -16,6 +16,11 @@ public class ModuleCommand extends Command {
         super(new ArrayList<>(Atlas.moduleManager.modules.values().stream().<String>map(Module::getName).collect(Collectors.<String>toList())));
     }
 
+    public static boolean hasProperty(String moduleName, String propertyName) {
+        Module module = Atlas.moduleManager.getModule(moduleName);
+        return module != null && propertyName != null && Atlas.propertyManager.getProperty(module, propertyName) != null;
+    }
+
     @Override
     public void runCommand(ArrayList<String> args) {
         Module module = Atlas.moduleManager.getModule(args.get(0));

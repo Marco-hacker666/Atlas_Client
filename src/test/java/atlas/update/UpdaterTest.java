@@ -309,6 +309,44 @@ public class UpdaterTest {
     }
 
     @Test
+    public void cancelDuringTheDownloadIsKept() throws Exception {
+        publish("2.2.0", "new".getBytes(StandardCharsets.UTF_8), keys.getPrivate());
+        jarDelayMs = 400L;
+        File mods = new File(dir, "mods");
+        mods.mkdirs();
+        File current = write(new File(mods, "Atlas+.jar"), "old");
+        Updater u = updater("2.1.1");
+        u.setCurrentJarForTests(current);
+        u.checkAsync(false);
+        waitFor(u, Updater.State.DOWNLOADING);
+        u.cancelInstall();
+        waitFor(u, Updater.State.READY);
+        assertTrue(u.isInstallCancelled());
+        u.launchInstallerIfReady();
+        assertFalse(new File(u.workDir(), "installer").exists());
+        assertEquals("old", read(current));
+    }
+
+    @Test
+    public void modeOffStopsADownloadedUpdate() throws Exception {
+        publish("2.2.0", "new".getBytes(StandardCharsets.UTF_8), keys.getPrivate());
+        File mods = new File(dir, "mods");
+        mods.mkdirs();
+        File current = write(new File(mods, "Atlas+.jar"), "old");
+        Updater u = updater("2.1.1");
+        u.setCurrentJarForTests(current);
+        u.check(false);
+        assertEquals(Updater.State.READY, u.getState());
+        u.setMode(Updater.Mode.OFF);
+        assertTrue(u.isInstallCancelled());
+        u.launchInstallerIfReady();
+        assertFalse(new File(u.workDir(), "installer").exists());
+        assertEquals("old", read(current));
+        u.uncancelInstall();
+        assertFalse(u.isInstallCancelled());
+    }
+
+    @Test
     public void jarUrlHandlesPlusInName() throws Exception {
         File plus = write(new File(dir, "Atlas+.jar"), "x");
         assertEquals(plus.getCanonicalFile(), Updater.toJarFile(plus.toURI().toURL()).getCanonicalFile());

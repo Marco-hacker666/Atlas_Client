@@ -131,19 +131,24 @@ public final class Updater {
         }
     }
 
-    private void saveSettings() {
+    private synchronized void saveSettings() {
         Properties p = new Properties();
         p.setProperty("mode", mode.name().toLowerCase(Locale.ROOT));
         UpdateVersion skip = skipped;
         if (skip != null) {
             p.setProperty("skip", skip.toString());
         }
+        File tmp = new File(settingsFile.getPath() + ".tmp");
         OutputStream out = null;
         try {
             settingsFile.getParentFile().mkdirs();
-            out = new FileOutputStream(settingsFile);
+            out = new FileOutputStream(tmp);
             p.store(out, "Atlas online updates: mode = auto | notify | off; skip = a version not to install");
+            out.close();
+            out = null;
+            Files.move(tmp.toPath(), settingsFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException ignored) {
+            tmp.delete();
         } finally {
             closeQuietly(out);
         }
@@ -168,6 +173,9 @@ public final class Updater {
 
     public void setMode(Mode m) {
         mode = m;
+        if (m == Mode.OFF && state == State.READY) {
+            installCancelled = true;
+        }
         saveSettings();
         UpdateManifest l = latest;
         UpdateVersion skip = skipped;
@@ -331,7 +339,8 @@ public final class Updater {
             return;
         }
         pendingJar = done;
-        installCancelled = false;
+        UpdateVersion skip = skipped;
+        installCancelled = skip != null && !m.version.isNewerThan(skip);
         state = State.READY;
         say("§av" + m.version + " 已下載並驗證完成，關閉遊戲後會自動更新。§r輸入 .update cancel 可跳過這個版本。",
                 "§av" + m.version + " is downloaded and verified; it installs when you close the game.§r Type .update cancel to skip this version.");

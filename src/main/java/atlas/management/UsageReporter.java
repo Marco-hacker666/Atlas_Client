@@ -401,13 +401,18 @@ public final class UsageReporter {
             if (code == 200) {
                 java.io.InputStream in = c.getInputStream();
                 java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
-                byte[] b = new byte[1024];
+                byte[] b = new byte[4096];
                 int n;
-                while ((n = in.read(b)) > 0 && buf.size() < 8192) {
+                boolean tooBig = false;
+                while ((n = in.read(b)) > 0) {
+                    if (buf.size() + n > 1 << 20) {
+                        tooBig = true;
+                        break;
+                    }
                     buf.write(b, 0, n);
                 }
                 in.close();
-                text = new String(buf.toByteArray(), StandardCharsets.UTF_8);
+                text = tooBig ? null : new String(buf.toByteArray(), StandardCharsets.UTF_8);
             }
             c.disconnect();
             return text;

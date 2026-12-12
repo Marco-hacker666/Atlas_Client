@@ -26,6 +26,20 @@ public class ModeProperty extends Property<Integer> {
         this.modes = modes;
     }
 
+    private boolean inRange(Object object) {
+        return object instanceof Integer && (Integer) object >= 0 && (Integer) object < this.modes.length;
+    }
+
+    @Override
+    public boolean setBase(Source source, Object object) {
+        return inRange(object) && super.setBase(source, object);
+    }
+
+    @Override
+    public boolean override(Source source, String owner, Object object) {
+        return inRange(object) && super.override(source, owner, object);
+    }
+
     public ModeProperty hide(String... names) {
         for (String name : names) {
             for (int i = 0; i < this.modes.length; i++) {

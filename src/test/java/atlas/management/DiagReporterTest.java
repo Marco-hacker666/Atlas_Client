@@ -42,6 +42,17 @@ public class DiagReporterTest {
     }
 
     @Test
+    public void macAndLinuxHomeFoldersAreBlankedToo() {
+        String s = DiagReporter.scrub("at /Users/marco/Library/Application Support/minecraft and /home/someone/.minecraft"
+                + " see https://example.com/home/page");
+        assertFalse(s, s.contains("marco"));
+        assertFalse(s, s.contains("someone"));
+        assertTrue(s, s.contains("/Users/~/Library"));
+        assertTrue(s, s.contains("/home/~/.minecraft"));
+        assertTrue(s, s.contains("https://example.com/home/page"));
+    }
+
+    @Test
     public void aLongPartKeepsItsEnd() {
         StringBuilder sb = new StringBuilder();
         for (int i = 0; i < 1000; i++) {

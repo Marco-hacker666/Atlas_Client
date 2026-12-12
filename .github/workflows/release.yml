@@ -77,8 +77,9 @@ jobs:
         with:
           gradle-version: '8.8'
 
-      # The official build's signing key (atlas.management.BuildSignature, build.gradle.kts makeSignKey). Only this
+      # The official build's registration key (atlas.management.BuildSignature, build.gradle.kts makeSignKey). Only this
       # repository's release workflow has it; a build from a fork has none and shows as unofficial on the Atlas site.
+      # The jar uses it once to register with the relay, which must list it in its REGISTER_KEYS secret.
       - name: Add the build signing key
         env:
           ATLAS_BUILD_KEY: ${{ secrets.ATLAS_BUILD_KEY }}

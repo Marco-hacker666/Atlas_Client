@@ -123,6 +123,9 @@ tasks.withType(org.gradle.jvm.tasks.Jar::class) {
  * 2026-11-17: the official build's signing key (atlas.management.BuildSignature). It lives only on the owner's computer
  * (~/.atlas/build-key.txt), never in the repository: a build without it signs nothing and the relay marks it
  * unofficial. Masked in the jar so it is not plain text there.
+ * 2026-12-12: it is now a registration key. The jar uses it once to register the install with the relay, which
+ * answers with the install's own key; the relay must list the registration key in its REGISTER_KEYS secret. Use a
+ * new key for each release so a leaked one can be retired without breaking older installs.
  */
 val buildKeyFile = file(System.getProperty("user.home") + "/.atlas/build-key.txt")
 val signKeyDir = layout.buildDirectory.dir("generated/atlas-sign")

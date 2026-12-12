@@ -28,7 +28,6 @@ public class Config {
             this.file = null;
             return;
         }
-        lastConfig = name == null ? "default" : name;
         this.file = new File("./config/Atlas/", String.format("%s.json", this.name));
         try {
             file.getParentFile().mkdirs();
@@ -41,9 +40,12 @@ public class Config {
     }
 
     public static boolean validName(String name) {
-        return name != null && !name.isEmpty() && name.length() <= 64 && !name.contains("..")
-                && !name.matches(".*[\\\\/:*?\"<>|\\p{Cntrl}].*") && !name.startsWith(".") && !name.endsWith(".")
-                && !name.endsWith(" ") && !name.matches("(?i)(con|prn|aux|nul|com[0-9]|lpt[0-9])(\\..*)?");
+        return ConfigFiles.validName(name);
+    }
+
+    private void remember() {
+        lastConfig = this.name;
+        ConfigFiles.writeLast(file.getParentFile(), this.name);
     }
 
     private boolean refuse() {
@@ -98,7 +100,9 @@ public class Config {
             if (jsonObject == null) {
                 JsonObject backup = readObject(backupOf(file));
                 if (backup == null) {
-                    ChatUtil.sendFormatted(String.format("%sInvalid config format (&c&o%s&r)&r", Atlas.clientName, file.getName()));
+                    File kept = ConfigFiles.keepCorrupt(file);
+                    ChatUtil.sendFormatted(String.format("%sInvalid config format (&c&o%s&r)%s&r", Atlas.clientName, file.getName(),
+                            kept == null ? "" : String.format(", kept a copy as &o%s&r", kept.getName())));
                     return;
                 }
                 ChatUtil.sendFormatted(String.format("%s&e%s was damaged; loaded the backup (&o%s&e).&r",
@@ -140,16 +144,22 @@ public class Config {
                     }
 
                     if (object.has("key")) {
-                        JsonElement key = object.get("key");
-                        if (key != null && key.isJsonPrimitive()) {
-                            module.setKey(key.getAsInt());
+                        Integer key = ConfigFiles.keyOf(object.get("key"));
+                        if (key != null) {
+                            module.setKey(key);
+                        } else {
+                            ((IAccessorMinecraft) mc).getLogger().warn(String.format("Ignored invalid key for module %s", module.getName()));
                         }
                     }
 
                     if (object.has("hidden")) {
                         JsonElement hidden = object.get("hidden");
                         if (hidden != null && hidden.isJsonPrimitive()) {
-                            module.setHidden(hidden.getAsBoolean());
+                            try {
+                                module.setHidden(hidden.getAsBoolean());
+                            } catch (Exception e) {
+                                ((IAccessorMinecraft) mc).getLogger().warn(String.format("Ignored invalid hidden flag for module %s", module.getName()));
+                            }
                         }
                     }
                 }
@@ -158,6 +168,7 @@ public class Config {
                         moduleObj != null && moduleObj.isJsonObject() ? moduleObj.getAsJsonObject() : null);
             }
             atlas.module.modules.Logs.applyDiagnosticDefaults();
+            remember();
             ChatUtil.sendFormatted(String.format("%sConfig has been loaded (&a&o%s&r)&r", Atlas.clientName, file.getName()));
         } catch (JsonSyntaxException e) {
             ChatUtil.sendFormatted(String.format("%sConfig has invalid JSON syntax (&c&o%s&r)&r", Atlas.clientName, file.getName()));
@@ -194,6 +205,7 @@ public class Config {
             } catch (java.nio.file.AtomicMoveNotSupportedException e) {
                 java.nio.file.Files.move(temp.toPath(), file.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
             }
+            remember();
             ChatUtil.sendFormatted(String.format("%sConfig has been saved (&a&o%s&r)&r", Atlas.clientName, file.getName()));
         } catch (IOException e) {
             ((IAccessorMinecraft) mc).getLogger().error("Error saving config: " + e.getMessage());

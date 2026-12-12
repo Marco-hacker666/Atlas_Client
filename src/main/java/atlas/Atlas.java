@@ -378,7 +378,7 @@ public class Atlas {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(atlas.script.ScriptDispatcher.INSTANCE);
         net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(atlas.script.ScriptDispatcher.INSTANCE);
         EventManager.register(atlas.management.RotationHelper.get());
-        Config config = new Config("default", true);
+        Config config = new Config(atlas.config.ConfigFiles.startupProfile(new java.io.File("./config/Atlas/")), true);
         if (config.file.exists()) {
             config.load();
         }

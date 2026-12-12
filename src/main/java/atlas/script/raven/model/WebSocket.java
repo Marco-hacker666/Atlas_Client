@@ -31,6 +31,8 @@ public class WebSocket {
     private final Object openLock = new Object();
     private volatile boolean finished;
     private volatile int attempt;
+    private static final int ANY = -1;
+    static volatile Runnable beforeFailedAttemptCleanup;
 
     public WebSocket(String serverURI) {
         this(serverURI, Collections.<String, String>emptyMap());
@@ -96,10 +98,13 @@ public class WebSocket {
                 this.socket = raw;
             }
             raw.connect(new InetSocketAddress(this.uri.getHost(), port), 10000);
-            if (this.closed || mine != this.attempt) {
-                return;
+            OutputStream stream = raw.getOutputStream();
+            synchronized (this.openLock) {
+                if (this.closed || mine != this.attempt) {
+                    return;
+                }
+                this.out = stream;
             }
-            this.out = raw.getOutputStream();
             DataInputStream in = new DataInputStream(raw.getInputStream());
             byte[] nonce = new byte[16];
             RANDOM.nextBytes(nonce);
@@ -117,8 +122,8 @@ public class WebSocket {
                 request.append(header.getKey()).append(": ").append(header.getValue()).append("\r\n");
             }
             request.append("\r\n");
-            this.out.write(request.toString().getBytes(StandardCharsets.UTF_8));
-            this.out.flush();
+            stream.write(request.toString().getBytes(StandardCharsets.UTF_8));
+            stream.flush();
             String status = readLine(in);
             if (status == null || !status.contains(" 101")) {
                 throw new IOException("the server did not switch to WebSocket: " + status);
@@ -136,20 +141,28 @@ public class WebSocket {
             if (!expected.equals(accept)) {
                 throw new IOException("the server's handshake answer is wrong");
             }
-            if (this.closed || mine != this.attempt) {
-                return;
+            synchronized (this.openLock) {
+                if (this.closed || mine != this.attempt) {
+                    return;
+                }
+                this.open = true;
             }
-            this.open = true;
             this.signal();
             this.onOpen((short) 101, "Switching Protocols");
-            this.readFrames(in);
+            this.readFrames(in, mine);
         } catch (Exception e) {
-            if (mine == this.attempt) {
-                if (!this.closed) {
-                    this.onError(e);
-                }
-                this.shut(1006, e.getMessage() == null ? "" : e.getMessage(), true);
+            Runnable hook = beforeFailedAttemptCleanup;
+            if (hook != null) {
+                hook.run();
             }
+            boolean report;
+            synchronized (this.openLock) {
+                report = mine == this.attempt && !this.closed;
+            }
+            if (report) {
+                this.onError(e);
+            }
+            this.shut(mine, 1006, e.getMessage() == null ? "" : e.getMessage(), true);
         } finally {
             if (raw != null) {
                 try {
@@ -157,9 +170,11 @@ public class WebSocket {
                 } catch (IOException ignored) {
                 }
             }
-            if (mine == this.attempt) {
-                this.finished = true;
-                this.signal();
+            synchronized (this.openLock) {
+                if (mine == this.attempt) {
+                    this.finished = true;
+                    this.openLock.notifyAll();
+                }
             }
         }
     }
@@ -170,7 +185,7 @@ public class WebSocket {
         }
     }
 
-    private void readFrames(DataInputStream in) throws IOException {
+    private void readFrames(DataInputStream in, int mine) throws IOException {
         ByteArrayOutputStream message = new ByteArrayOutputStream();
         int messageType = -1;
         while (this.open) {
@@ -203,7 +218,7 @@ public class WebSocket {
                 int code = payload.length >= 2 ? ((payload[0] & 0xFF) << 8) | (payload[1] & 0xFF) : 1005;
                 String reason = payload.length > 2 ? new String(payload, 2, payload.length - 2, StandardCharsets.UTF_8) : "";
                 this.writeFrame(0x8, payload);
-                this.shut(code, reason, true);
+                this.shut(mine, code, reason, true);
                 return;
             }
             if (opcode == 0x9) {
@@ -281,7 +296,7 @@ public class WebSocket {
             this.writeFrame(0x1, message.getBytes(StandardCharsets.UTF_8));
         } catch (IOException e) {
             this.onError(e);
-            this.shut(1006, e.getMessage() == null ? "" : e.getMessage(), false);
+            this.shut(ANY, 1006, e.getMessage() == null ? "" : e.getMessage(), false);
         }
     }
 
@@ -292,7 +307,7 @@ public class WebSocket {
             } catch (IOException ignored) {
             }
         }
-        this.shut(1000, "", false);
+        this.shut(ANY, 1000, "", false);
         if (block) {
             synchronized (this.openLock) {
                 long until = System.currentTimeMillis() + 5000L;
@@ -308,15 +323,22 @@ public class WebSocket {
         }
     }
 
-    private void shut(int code, String reason, boolean remote) {
-        boolean wasOpen = this.open;
-        this.open = false;
-        if (this.closed) {
-            return;
+    private void shut(int mine, int code, String reason, boolean remote) {
+        boolean wasOpen;
+        Socket current;
+        synchronized (this.openLock) {
+            if (mine != ANY && mine != this.attempt) {
+                return;
+            }
+            wasOpen = this.open;
+            this.open = false;
+            if (this.closed) {
+                return;
+            }
+            this.closed = true;
+            current = this.socket;
         }
-        this.closed = true;
         try {
-            Socket current = this.socket;
             if (current != null) {
                 current.close();
             }

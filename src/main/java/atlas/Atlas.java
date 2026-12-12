@@ -382,6 +382,7 @@ public class Atlas {
         if (config.file.exists()) {
             config.load();
         }
+        final boolean startupLoadFailed = config.file.exists() && Config.lastConfig == null;
 
         Logs.cleanOld(((Logs) moduleManager.modules.get(Logs.class)).keepDays.getValue());
         if (friendManager.file.exists()) {
@@ -398,6 +399,9 @@ public class Atlas {
         ClickGuiScreen.getInstance();
 
         atlas.management.Shutdown.register(atlas.management.Shutdown.Stage.SAVE_CONFIG, "config", () -> {
+            if (startupLoadFailed && Config.lastConfig == null) {
+                return;
+            }
             String name = Config.lastConfig == null || Config.lastConfig.isEmpty() ? "default" : Config.lastConfig;
             new Config(name, false).save();
         });

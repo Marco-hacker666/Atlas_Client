@@ -62,7 +62,7 @@ public final class ConfigFiles {
             return null;
         }
         try {
-            String name = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).trim();
+            String name = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8).replaceAll("[\\r\\n]+$", "");
             return validName(name) ? name : null;
         } catch (IOException e) {
             return null;

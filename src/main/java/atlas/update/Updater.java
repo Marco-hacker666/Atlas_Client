@@ -57,6 +57,7 @@ public final class Updater {
     private final java.util.concurrent.atomic.AtomicBoolean working = new java.util.concurrent.atomic.AtomicBoolean();
 
     private volatile UpdateVersion skipped;
+    private final Object cancelLock = new Object();
 
     Updater(File gameDir, String currentVersion, PublicKey key) {
         this.gameDir = gameDir;
@@ -172,9 +173,11 @@ public final class Updater {
     }
 
     public void setMode(Mode m) {
-        mode = m;
-        if (m == Mode.OFF && state == State.READY) {
-            installCancelled = true;
+        synchronized (cancelLock) {
+            mode = m;
+            if (m == Mode.OFF && state == State.READY) {
+                installCancelled = true;
+            }
         }
         saveSettings();
         UpdateManifest l = latest;
@@ -338,27 +341,48 @@ public final class Updater {
                     "§cUpdate download failed: " + e.getMessage() + " (it will retry next start)");
             return;
         }
-        pendingJar = done;
-        UpdateVersion skip = skipped;
-        installCancelled = skip != null && !m.version.isNewerThan(skip);
-        state = State.READY;
-        say("§av" + m.version + " 已下載並驗證完成，關閉遊戲後會自動更新。§r輸入 .update cancel 可跳過這個版本。",
-                "§av" + m.version + " is downloaded and verified; it installs when you close the game.§r Type .update cancel to skip this version.");
+        boolean cancelled;
+        synchronized (cancelLock) {
+            pendingJar = done;
+            UpdateVersion skip = skipped;
+            installCancelled = skip != null && !m.version.isNewerThan(skip);
+            cancelled = installCancelled;
+            state = State.READY;
+        }
+        if (cancelled) {
+            say("§ev" + m.version + " 已下載並驗證完成，但你已取消，關閉遊戲時不會安裝。§r輸入 .update download 可重新啟用安裝。",
+                    "§ev" + m.version + " is downloaded and verified, but you cancelled it, so it won't install when you close the game.§r Type .update download to install it again.");
+        } else {
+            say("§av" + m.version + " 已下載並驗證完成，關閉遊戲後會自動更新。§r輸入 .update cancel 可跳過這個版本。",
+                    "§av" + m.version + " is downloaded and verified; it installs when you close the game.§r Type .update cancel to skip this version.");
+        }
     }
 
     public void cancelInstall() {
-        installCancelled = true;
-        UpdateManifest m = latest;
-        if (m != null && m.version.isNewerThan(current)) {
-            skipped = m.version;
+        boolean save = false;
+        synchronized (cancelLock) {
+            installCancelled = true;
+            UpdateManifest m = latest;
+            if (m != null && m.version.isNewerThan(current)) {
+                skipped = m.version;
+                save = true;
+            }
+        }
+        if (save) {
             saveSettings();
         }
     }
 
     public void uncancelInstall() {
-        installCancelled = false;
-        if (skipped != null) {
-            skipped = null;
+        boolean save = false;
+        synchronized (cancelLock) {
+            installCancelled = false;
+            if (skipped != null) {
+                skipped = null;
+                save = true;
+            }
+        }
+        if (save) {
             saveSettings();
         }
     }

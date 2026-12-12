@@ -74,6 +74,14 @@ public class ConfigFilesTest {
     }
 
     @Test
+    public void aLeadingSpaceInTheLastProfileIsKept() throws Exception {
+        ConfigFiles.writeLast(dir, " pvp");
+        assertEquals(" pvp", ConfigFiles.readLast(dir));
+        Files.write(new File(dir, ConfigFiles.LAST_PROFILE).toPath(), "pvp\r\n".getBytes(StandardCharsets.UTF_8));
+        assertEquals("pvp", ConfigFiles.readLast(dir));
+    }
+
+    @Test
     public void anInvalidLastProfileIsIgnored() throws Exception {
         Files.write(new File(dir, ConfigFiles.LAST_PROFILE).toPath(), "../evil".getBytes(StandardCharsets.UTF_8));
         assertNull(ConfigFiles.readLast(dir));

@@ -23,6 +23,11 @@ public class ModuleManager {
 
         Module module = null;
         for (Module candidate : this.modules.values()) {
+            if (candidate.getName().equals(string)) {
+                return candidate;
+            }
+        }
+        for (Module candidate : this.modules.values()) {
             if (sameName(candidate.getName(), string)) {
                 module = candidate;
                 break;

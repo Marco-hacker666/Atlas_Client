@@ -299,17 +299,17 @@ public class CFontRenderer extends CFont {
                     bold = true;
 
                     if (italic) {
-                        currentData = this.boldItalicChars;
+                        currentData = this.charData;
                     } else {
-                        currentData = this.boldChars;
+                        currentData = this.charData;
                     }
                 } else if (colorIndex == 20) {
                     italic = true;
 
                     if (bold) {
-                        currentData = this.boldItalicChars;
+                        currentData = this.charData;
                     } else {
-                        currentData = this.italicChars;
+                        currentData = this.charData;
                     }
                 } else if (colorIndex == 21) {
                     bold = false;
@@ -351,17 +351,17 @@ public class CFontRenderer extends CFont {
                     bold = true;
 
                     if (italic) {
-                        currentData = this.boldItalicChars;
+                        currentData = this.charData;
                     } else {
-                        currentData = this.boldChars;
+                        currentData = this.charData;
                     }
                 } else if (colorIndex == 20) {
                     italic = true;
 
                     if (bold) {
-                        currentData = this.boldItalicChars;
+                        currentData = this.charData;
                     } else {
-                        currentData = this.italicChars;
+                        currentData = this.charData;
                     }
                 } else if (colorIndex == 21) {
                     bold = false;

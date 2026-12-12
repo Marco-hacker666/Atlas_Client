@@ -38,8 +38,9 @@ public class CommandManager {
                     }
                     continue;
                 }
-                chosen = command;
-                break;
+                if (chosen == null) {
+                    chosen = command;
+                }
             }
             if (chosen != null && moduleCommand != null && arrayList.size() >= 2
                     && atlas.command.commands.ModuleCommand.hasProperty(first, arrayList.get(1))) {

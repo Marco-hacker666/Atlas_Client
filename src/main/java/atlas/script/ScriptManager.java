@@ -149,7 +149,7 @@ public final class ScriptManager {
     }
 
     public void reload(ScriptEntry entry) {
-        if (entry != null && entry.file.isFile()) {
+        if (entry != null && entry.file.isFile() && !entry.compiling) {
             this.compile(entry);
         }
     }

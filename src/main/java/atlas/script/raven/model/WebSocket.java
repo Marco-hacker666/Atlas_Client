@@ -79,12 +79,16 @@ public class WebSocket {
     }
 
     private void run() {
+        Socket raw = null;
         try {
             boolean secure = "wss".equalsIgnoreCase(this.uri.getScheme());
             int port = this.uri.getPort() > 0 ? this.uri.getPort() : secure ? 443 : 80;
-            Socket raw = secure ? SSLSocketFactory.getDefault().createSocket() : new Socket();
-            raw.connect(new InetSocketAddress(this.uri.getHost(), port), 10000);
+            raw = secure ? SSLSocketFactory.getDefault().createSocket() : new Socket();
             this.socket = raw;
+            raw.connect(new InetSocketAddress(this.uri.getHost(), port), 10000);
+            if (this.closed) {
+                return;
+            }
             this.out = raw.getOutputStream();
             DataInputStream in = new DataInputStream(raw.getInputStream());
             byte[] nonce = new byte[16];
@@ -132,6 +136,12 @@ public class WebSocket {
             }
             this.shut(1006, e.getMessage() == null ? "" : e.getMessage(), true);
         } finally {
+            if (raw != null) {
+                try {
+                    raw.close();
+                } catch (IOException ignored) {
+                }
+            }
             this.finished = true;
             this.signal();
         }

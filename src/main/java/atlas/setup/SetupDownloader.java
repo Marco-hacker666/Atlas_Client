@@ -206,13 +206,16 @@ public final class SetupDownloader {
             temp.delete();
             throw new Exception("file too small, try again");
         }
-        if (dest.exists() && !dest.delete()) {
+        try {
+            try {
+                java.nio.file.Files.move(temp.toPath(), dest.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+                        java.nio.file.StandardCopyOption.ATOMIC_MOVE);
+            } catch (java.nio.file.AtomicMoveNotSupportedException e) {
+                java.nio.file.Files.move(temp.toPath(), dest.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            }
+        } catch (java.io.IOException e) {
             temp.delete();
-            throw new Exception("could not replace " + dest.getName());
-        }
-        if (!temp.renameTo(dest)) {
-            temp.delete();
-            throw new Exception("could not save the file");
+            throw new Exception("could not save " + dest.getName());
         }
         if (entry.source == SetupEntry.Source.OPTIFINE) {
             OptiFineDefaults.applyFirstInstall(dir.getAbsoluteFile().getParentFile());

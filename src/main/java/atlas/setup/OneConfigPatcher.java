@@ -187,9 +187,16 @@ public final class OneConfigPatcher {
             binds.add(new com.google.gson.JsonPrimitive(KEY_O));
             bind.add("keyBinds", binds);
             root.add("oneConfigKeyBind", bind);
+            File tmp = new File(prefs.getPath() + ".atlas-tmp");
             try (BufferedWriter writer = new BufferedWriter(
-                    new OutputStreamWriter(new FileOutputStream(prefs), "UTF-8"))) {
+                    new OutputStreamWriter(new FileOutputStream(tmp), "UTF-8"))) {
                 writer.write(root.toString());
+            }
+            try {
+                java.nio.file.Files.move(tmp.toPath(), prefs.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            } catch (Exception e) {
+                tmp.delete();
+                return false;
             }
             return true;
         } catch (Exception e) {

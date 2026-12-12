@@ -382,9 +382,10 @@ public final class UsageReporter {
     }
 
     private static String request(String url, String path, JsonObject body) {
+        HttpURLConnection c = null;
         try {
             byte[] bytes = body.toString().getBytes(StandardCharsets.UTF_8);
-            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            c = (HttpURLConnection) new URL(url).openConnection();
             c.setRequestMethod("POST");
             c.setConnectTimeout(5000);
             c.setReadTimeout(8000);
@@ -393,26 +394,30 @@ public final class UsageReporter {
             c.setRequestProperty("User-Agent", "Atlas");
             c.setRequestProperty("Content-Type", "application/json");
             BuildSignature.sign(c, path, bytes);
-            OutputStream out = c.getOutputStream();
-            out.write(bytes);
-            out.close();
-            int code = c.getResponseCode();
-            String text = null;
-            if (code == 200) {
-                java.io.InputStream in = c.getInputStream();
-                java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
-                byte[] b = new byte[1024];
+            try (OutputStream out = c.getOutputStream()) {
+                out.write(bytes);
+            }
+            if (c.getResponseCode() != 200) {
+                return null;
+            }
+            java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+            try (java.io.InputStream in = c.getInputStream()) {
+                byte[] b = new byte[4096];
                 int n;
-                while ((n = in.read(b)) > 0 && buf.size() < 8192) {
+                while ((n = in.read(b)) > 0) {
+                    if (buf.size() + n > 1 << 20) {
+                        return null;
+                    }
                     buf.write(b, 0, n);
                 }
-                in.close();
-                text = new String(buf.toByteArray(), StandardCharsets.UTF_8);
             }
-            c.disconnect();
-            return text;
+            return new String(buf.toByteArray(), StandardCharsets.UTF_8);
         } catch (Exception ignored) {
             return null;
+        } finally {
+            if (c != null) {
+                c.disconnect();
+            }
         }
     }
 

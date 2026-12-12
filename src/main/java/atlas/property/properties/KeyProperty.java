@@ -13,12 +13,12 @@ public class KeyProperty extends Property<Integer> {
     }
 
     public KeyProperty(String name, Integer value, BooleanSupplier check) {
-        super(name, value, v -> v != null && v >= 0, check);
+        super(name, value, v -> v != null && v >= 0 && v < 256, check);
     }
 
     public boolean isDown() {
         int key = this.getValue();
-        return key != Keyboard.KEY_NONE && Keyboard.isKeyDown(key);
+        return key > Keyboard.KEY_NONE && key < 256 && Keyboard.isKeyDown(key);
     }
 
     public String getKeyName() {

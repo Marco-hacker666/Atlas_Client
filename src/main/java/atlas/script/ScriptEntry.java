@@ -29,6 +29,7 @@ public final class ScriptEntry {
 
     volatile List<String> problems = Collections.emptyList();
     volatile boolean compiling;
+    volatile boolean reloadQueued;
 
     volatile String runtimeError;
     volatile int runtimeErrors;

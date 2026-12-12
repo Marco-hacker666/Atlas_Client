@@ -378,10 +378,11 @@ public class Atlas {
         net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(atlas.script.ScriptDispatcher.INSTANCE);
         net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(atlas.script.ScriptDispatcher.INSTANCE);
         EventManager.register(atlas.management.RotationHelper.get());
-        Config config = new Config("default", true);
+        Config config = new Config(atlas.config.ConfigFiles.startupProfile(new java.io.File("./config/Atlas/")), true);
         if (config.file.exists()) {
             config.load();
         }
+        final boolean startupLoadFailed = config.file.exists() && Config.lastConfig == null;
 
         Logs.cleanOld(((Logs) moduleManager.modules.get(Logs.class)).keepDays.getValue());
         if (friendManager.file.exists()) {
@@ -398,6 +399,9 @@ public class Atlas {
         ClickGuiScreen.getInstance();
 
         atlas.management.Shutdown.register(atlas.management.Shutdown.Stage.SAVE_CONFIG, "config", () -> {
+            if (startupLoadFailed && Config.lastConfig == null) {
+                return;
+            }
             String name = Config.lastConfig == null || Config.lastConfig.isEmpty() ? "default" : Config.lastConfig;
             new Config(name, false).save();
         });

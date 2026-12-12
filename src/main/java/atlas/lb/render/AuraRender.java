@@ -27,6 +27,7 @@ public final class AuraRender {
     public static void end() {
         GlStateManager.shadeModel(GL11.GL_FLAT);
         GL11.glDisable(GL11.GL_LINE_SMOOTH);
+        GL11.glLineWidth(1.0F);
         GlStateManager.depthMask(true);
         GlStateManager.enableDepth();
         GlStateManager.enableCull();

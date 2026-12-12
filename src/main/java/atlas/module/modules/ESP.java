@@ -137,35 +137,46 @@ public class ESP extends Module {
                     if (this.framebuffer == null) {
                         this.framebuffer = new Framebuffer(mc.displayWidth, mc.displayHeight, false);
                     }
-                    this.framebuffer.bindFramebuffer(false);
-                    ((IAccessorEntityRenderer) mc.entityRenderer).callSetupCameraTransform(event.getPartialTicks(), 0);
                     boolean shadow = mc.gameSettings.entityShadows;
-                    mc.gameSettings.entityShadows = false;
-                    this.outline = false;
-                    this.glow = false;
-                    this.glowShader.use();
-                    for (EntityPlayer player : renderedEntities) {
-                        Color entityColor = this.getEntityColor(player);
-                        this.glowShader.W(entityColor);
-                        boolean invisible = player.isInvisible();
-                        player.setInvisible(false);
-                        mc.getRenderManager().renderEntityStatic(player, event.getPartialTicks(), true);
-                        player.setInvisible(invisible);
+                    try {
+                        this.framebuffer.bindFramebuffer(false);
+                        ((IAccessorEntityRenderer) mc.entityRenderer).callSetupCameraTransform(event.getPartialTicks(), 0);
+                        mc.gameSettings.entityShadows = false;
+                        this.outline = false;
+                        this.glow = false;
+                        this.glowShader.use();
+                        for (EntityPlayer player : renderedEntities) {
+                            Color entityColor = this.getEntityColor(player);
+                            this.glowShader.W(entityColor);
+                            boolean invisible = player.isInvisible();
+                            player.setInvisible(false);
+                            try {
+                                mc.getRenderManager().renderEntityStatic(player, event.getPartialTicks(), true);
+                            } finally {
+                                player.setInvisible(invisible);
+                            }
+                        }
+                        this.glowShader.stop();
+                        this.glow = true;
+                        this.outline = true;
+                        mc.gameSettings.entityShadows = shadow;
+                        mc.entityRenderer.disableLightmap();
+                        mc.entityRenderer.setupOverlayRendering();
+                        mc.getFramebuffer().bindFramebuffer(false);
+                        this.outlineRenderer.use();
+                        RenderUtil.drawFramebuffer(this.framebuffer);
+                        this.outlineRenderer.stop();
+                        this.framebuffer.framebufferClear();
+                    } finally {
+                        this.glowShader.stop();
+                        this.glow = true;
+                        this.outline = true;
+                        mc.gameSettings.entityShadows = shadow;
+                        mc.getFramebuffer().bindFramebuffer(false);
+                        GlStateManager.popAttrib();
+                        atlas.util.render.GlSync.afterPopAttrib();
+                        GlStateManager.popMatrix();
                     }
-                    this.glowShader.stop();
-                    this.glow = true;
-                    this.outline = true;
-                    mc.gameSettings.entityShadows = shadow;
-                    mc.entityRenderer.disableLightmap();
-                    mc.entityRenderer.setupOverlayRendering();
-                    mc.getFramebuffer().bindFramebuffer(false);
-                    this.outlineRenderer.use();
-                    RenderUtil.drawFramebuffer(this.framebuffer);
-                    this.outlineRenderer.stop();
-                    this.framebuffer.framebufferClear();
-                    mc.getFramebuffer().bindFramebuffer(false);
-                    GlStateManager.popAttrib();
-                    GlStateManager.popMatrix();
                 }
                 if (this.drawMode() == 1 || this.healthBar.getValue() == 1) {
                     RenderUtil.enableRenderState();

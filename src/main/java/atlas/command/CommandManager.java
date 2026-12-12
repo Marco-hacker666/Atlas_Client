@@ -25,16 +25,52 @@ public class CommandManager {
         if (params.get(0).isEmpty()) {
             ChatUtil.sendFormatted(String.format("%sUnknown command&r", Atlas.clientName).replace("&", "§"));
         } else {
+            String first = params.get(0);
+            Command chosen = null;
+            Command moduleCommand = null;
             for (Command command : Atlas.commandManager.commands) {
-                for (String name : command.names) {
-                    if (params.get(0).equalsIgnoreCase(name)) {
-                        command.runCommand(arrayList);
-                        return;
+                if (!named(command, first)) {
+                    continue;
+                }
+                if (command instanceof atlas.command.commands.ModuleCommand) {
+                    if (moduleCommand == null) {
+                        moduleCommand = command;
                     }
+                    continue;
+                }
+                if (chosen == null) {
+                    chosen = command;
                 }
             }
-            ChatUtil.sendFormatted(String.format("%sUnknown command (&o%s&r)&r", Atlas.clientName, params.get(0)).replace("&", "§"));
+            if (chosen != null && moduleCommand != null && arrayList.size() >= 2
+                    && atlas.command.commands.ModuleCommand.hasProperty(first, arrayList.get(1))) {
+                chosen = moduleCommand;
+            }
+            if (chosen == null) {
+                chosen = moduleCommand;
+            }
+            if (chosen == null) {
+                ChatUtil.sendFormatted(String.format("%sUnknown command (&o%s&r)&r", Atlas.clientName, first).replace("&", "§"));
+                return;
+            }
+            try {
+                chosen.runCommand(arrayList);
+            } catch (Exception e) {
+                System.err.println("[Atlas] command ." + first + " threw:");
+                e.printStackTrace();
+                ChatUtil.sendFormatted(String.format("%s&cCommand failed (&o%s&c): %s&r", Atlas.clientName, first,
+                        e.getClass().getSimpleName() + (e.getMessage() == null ? "" : " " + e.getMessage())).replace("&", "§"));
+            }
         }
+    }
+
+    private static boolean named(Command command, String wanted) {
+        for (String name : command.names) {
+            if (wanted.equalsIgnoreCase(name)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static final java.util.ArrayDeque<net.minecraft.event.ClickEvent> OWN_CLICKS =

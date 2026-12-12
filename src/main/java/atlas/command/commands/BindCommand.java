@@ -44,7 +44,7 @@ public class BindCommand extends Command {
                 );
             }
         } else {
-            String keyInput = args.get(2).toUpperCase();
+            String keyInput = args.get(2).toUpperCase(Locale.ROOT);
             int keyIndex = 0;
 
             if (keyInput.equalsIgnoreCase("NONE") || keyInput.equalsIgnoreCase("NULL") || keyInput.equalsIgnoreCase("0")) {
@@ -57,6 +57,10 @@ public class BindCommand extends Command {
                     if (buttonIndex != -1) {
                         keyIndex = buttonIndex - 100;
                     }
+                }
+                if (keyIndex == 0) {
+                    ChatUtil.sendFormatted(String.format("%sUnknown key (&o%s&r), nothing changed&r", Atlas.clientName, args.get(2)));
+                    return;
                 }
             }
 

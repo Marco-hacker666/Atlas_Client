@@ -242,6 +242,11 @@ public class RoundedUtils {
         GlStateManager.disableBlend();
         GL20.glUseProgram(0);
         GlStateManager.popAttrib();
+        if (GL11.glIsEnabled(GL11.GL_BLEND)) {
+            GlStateManager.enableBlend();
+        } else {
+            GlStateManager.disableBlend();
+        }
         GL11.glPopMatrix();
     }
 

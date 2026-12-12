@@ -33,7 +33,7 @@ final class DiagReporter {
                     + ".*(fail|flag|vl|violat|detect|kick|ban)");
     private static final Pattern KEEP = Pattern.compile(
             "WARN|ERROR|Exception|Caused by|^\\s+at |\\[Atlas|Mixin|mixin");
-    private static final Pattern USER_DIR = Pattern.compile("(?i)([A-Z]:[\\\\/]+Users[\\\\/]+)[^\\\\/\\s\"']+");
+    private static final Pattern USER_DIR = Pattern.compile("(?i)((?:[A-Z]:[\\\\/]+Users|(?<![A-Za-z0-9.])/Users|(?<![A-Za-z0-9.])/home)[\\\\/]+)[^\\\\/\\s\"']+");
     private static final Pattern TOKEN = Pattern.compile(
             "(?i)(access_?token|session_?id|--accessToken|token)([\"']?\\s*[:=,]?\\s*[\"']?)[A-Za-z0-9._\\-]{20,}"
                     + "|eyJ[A-Za-z0-9_\\-]{10,}\\.[A-Za-z0-9_\\-]{10,}\\.[A-Za-z0-9_\\-]{10,}");

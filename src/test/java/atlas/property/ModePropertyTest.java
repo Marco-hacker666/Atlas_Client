@@ -55,4 +55,16 @@ public class ModePropertyTest {
         m.write(out);
         assertEquals("C", out.get("m").getAsString());
     }
+
+    @Test
+    public void anIndexOutsideTheModesIsRefused() {
+        ModeProperty m = sample();
+        assertTrue(m.setValue(2));
+        assertFalse(m.setValue(4));
+        assertFalse(m.setValue(-1));
+        assertEquals("C", m.getModeString());
+        JsonObject out = new JsonObject();
+        m.write(out);
+        assertEquals("C", out.get("m").getAsString());
+    }
 }

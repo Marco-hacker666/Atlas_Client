@@ -45,7 +45,16 @@ public final class SupportLink {
         Thread t = new Thread(r, "Atlas support");
         t.setDaemon(true);
         return t;
-    }, new ThreadPoolExecutor.DiscardPolicy());
+    }, new ThreadPoolExecutor.AbortPolicy());
+
+    private static boolean run(Runnable task) {
+        try {
+            POLLER.execute(task);
+            return true;
+        } catch (java.util.concurrent.RejectedExecutionException e) {
+            return false;
+        }
+    }
 
     private static volatile long lastPoll;
     private static volatile long activeUntil;
@@ -97,7 +106,7 @@ public final class SupportLink {
         polling = true;
         pollSince = now;
         final long started = now;
-        POLLER.execute(() -> {
+        boolean queued = run(() -> {
             try {
                 poll(sid, player);
             } finally {
@@ -106,6 +115,9 @@ public final class SupportLink {
                 }
             }
         });
+        if (!queued && pollSince == started) {
+            polling = false;
+        }
     }
 
     private static void poll(String sid, String player) {
@@ -202,11 +214,14 @@ public final class SupportLink {
         body.addProperty("player", player.isEmpty() ? "-" : player);
         body.addProperty("text", text.length() > 500 ? text.substring(0, 500) : text);
         activeUntil = System.currentTimeMillis() + FAST_FOR_MS;
-        POLLER.execute(() -> {
+        boolean queued = run(() -> {
             String ok = UsageReporter.call("/usage/support/reply", body);
             mc.addScheduledTask(() -> ChatUtil.sendFormatted(ok != null ? "&6[You → Atlas owner] &f" + text
                     : "&c[Atlas] Your message could not be sent."));
         });
+        if (!queued) {
+            ChatUtil.sendFormatted("&c[Atlas] Your message could not be sent (too many waiting), try again.");
+        }
         return true;
     }
 
@@ -301,7 +316,7 @@ public final class SupportLink {
         body.addProperty("sid", sid);
         body.addProperty("player", player.isEmpty() ? "-" : player);
         body.add("settings", snapshot());
-        POLLER.execute(() -> UsageReporter.call("/usage/support/settings", body));
+        run(() -> UsageReporter.call("/usage/support/settings", body));
     }
 
     static void applyChange(String sid, String player, JsonObject change) {
@@ -385,7 +400,7 @@ public final class SupportLink {
         }
         body.add("failed", f);
         body.add("settings", snapshot());
-        POLLER.execute(() -> UsageReporter.call("/usage/support/result", body));
+        run(() -> UsageReporter.call("/usage/support/result", body));
     }
 
     static long changeId(JsonObject change) {

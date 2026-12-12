@@ -512,6 +512,10 @@ public class AtlasClickGui extends GuiScreen {
     }
 
     private void saveState() {
+        Object guiSettings = Atlas.moduleManager == null ? null : Atlas.moduleManager.modules.get(atlas.module.modules.ClickGUIModule.class);
+        if (guiSettings instanceof atlas.module.modules.ClickGUIModule && !((atlas.module.modules.ClickGUIModule) guiSettings).saveGuiState.getValue()) {
+            return;
+        }
         PrintWriter writer = null;
         try {
             File dir = STATE.getParentFile();

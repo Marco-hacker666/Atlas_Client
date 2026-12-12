@@ -181,10 +181,8 @@ public class CFontRenderer extends CFont {
                     }
                     int colorIndex = 21;
 
-                    try {
-                        colorIndex = "0123456789abcdefklmnor".indexOf(text.charAt(i + 1));
-                    } catch (Exception e) {
-                        e.printStackTrace();
+                    if (i + 1 < size) {
+                        colorIndex = "0123456789abcdefklmnor".indexOf(Character.toLowerCase(text.charAt(i + 1)));
                     }
 
                     if (colorIndex < 16) {
@@ -291,26 +289,27 @@ public class CFontRenderer extends CFont {
             char character = text.charAt(i);
 
             if (character == SECTION && (i < size)) {
-                int colorIndex = "0123456789abcdefklmnor".indexOf(character);
+                int colorIndex = i + 1 < size ? "0123456789abcdefklmnor".indexOf(Character.toLowerCase(text.charAt(i + 1))) : 21;
 
                 if (colorIndex < 16) {
                     bold = false;
                     italic = false;
+                    currentData = this.charData;
                 } else if (colorIndex == 17) {
                     bold = true;
 
                     if (italic) {
-                        currentData = this.boldItalicChars;
+                        currentData = this.charData;
                     } else {
-                        currentData = this.boldChars;
+                        currentData = this.charData;
                     }
                 } else if (colorIndex == 20) {
                     italic = true;
 
                     if (bold) {
-                        currentData = this.boldItalicChars;
+                        currentData = this.charData;
                     } else {
-                        currentData = this.italicChars;
+                        currentData = this.charData;
                     }
                 } else if (colorIndex == 21) {
                     bold = false;
@@ -342,26 +341,27 @@ public class CFontRenderer extends CFont {
             char character = text.charAt(i);
 
             if ((String.valueOf(character).equals("�")) && (i < size)) {
-                int colorIndex = "0123456789abcdefklmnor".indexOf(character);
+                int colorIndex = i + 1 < size ? "0123456789abcdefklmnor".indexOf(Character.toLowerCase(text.charAt(i + 1))) : 21;
 
                 if (colorIndex < 16) {
                     bold = false;
                     italic = false;
+                    currentData = this.charData;
                 } else if (colorIndex == 17) {
                     bold = true;
 
                     if (italic) {
-                        currentData = this.boldItalicChars;
+                        currentData = this.charData;
                     } else {
-                        currentData = this.boldChars;
+                        currentData = this.charData;
                     }
                 } else if (colorIndex == 20) {
                     italic = true;
 
                     if (bold) {
-                        currentData = this.boldItalicChars;
+                        currentData = this.charData;
                     } else {
-                        currentData = this.italicChars;
+                        currentData = this.charData;
                     }
                 } else if (colorIndex == 21) {
                     bold = false;

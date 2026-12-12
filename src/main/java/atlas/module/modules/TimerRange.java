@@ -145,9 +145,22 @@ public class TimerRange extends Module {
    @EventTarget(whenDisabled = true)
    public void onLoadWorld(LoadWorldEvent event) {
       slinky.reset();
-      if (blink.getValue()) {
-         packetsReceived.clear();
+      packetsReceived.clear();
+      blinked = false;
+      if (boosting || atlas.util.TimerControl.owner() == this) {
+         setTimerSpeed(1f);
       }
+      resetFromPacket = false;
+      smartTick = 0;
+      cooldownTick = 0;
+      playerTicks = 0;
+      shouldReset = false;
+      confirmTick = false;
+      confirmStop = false;
+      confirmAttack = false;
+      lagbackStop = false;
+      holdOff = 0;
+      boostTicks = 0;
    }
 
    @EventTarget
@@ -401,12 +414,23 @@ public class TimerRange extends Module {
          float width = nearbyEntity.width / 2.0F;
          float height = nearbyEntity.height;
 
-         if (markMode.getValue() == 1) {
-            AxisAlignedBB aabb = new AxisAlignedBB(x - width, y, z - width, x + width, y + height, z + width);
-            RenderUtil.drawBoundingBox(aabb, color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha(), 1.8F);
-         } else if (markMode.getValue() == 2) {
-            AxisAlignedBB aabb = new AxisAlignedBB(x - width, y, z - width, x + width, y + 0.1D, z + width);
-            RenderUtil.drawBoundingBox(aabb, color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha(), 1.8F);
+         net.minecraft.client.renderer.GlStateManager.enableBlend();
+         net.minecraft.client.renderer.GlStateManager.blendFunc(770, 771);
+         net.minecraft.client.renderer.GlStateManager.disableTexture2D();
+         try {
+            if (markMode.getValue() == 1) {
+               AxisAlignedBB aabb = new AxisAlignedBB(x - width, y, z - width, x + width, y + height, z + width);
+               RenderUtil.drawFilledBox(aabb, color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha());
+               if (outline.getValue()) {
+                  RenderUtil.drawBoundingBox(aabb, color.getRed(), color.getGreen(), color.getBlue(), 255, 1.8F);
+               }
+            } else if (markMode.getValue() == 2) {
+               AxisAlignedBB aabb = new AxisAlignedBB(x - width, y, z - width, x + width, y + 0.1D, z + width);
+               RenderUtil.drawBoundingBox(aabb, color.getRed(), color.getGreen(), color.getBlue(), color.getAlpha(), 1.8F);
+            }
+         } finally {
+            net.minecraft.client.renderer.GlStateManager.enableTexture2D();
+            net.minecraft.client.renderer.GlStateManager.disableBlend();
          }
       }
    }

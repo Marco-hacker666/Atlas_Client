@@ -22,14 +22,21 @@ public class VclipCommand extends Command {
     @Override
     public void runCommand(ArrayList<String> args) {
         if (args.size() >= 2) {
-            double distance = 0.0;
+            double distance;
             try {
                 distance = Double.parseDouble(args.get(1));
             } catch (NumberFormatException e) {
-            } finally {
-                mc.thePlayer.setPositionAndUpdate(mc.thePlayer.posX, mc.thePlayer.posY + distance, mc.thePlayer.posZ);
-                ChatUtil.sendFormatted(String.format("%sClipped (%s blocks)", Atlas.clientName, df.format(distance)));
+                distance = Double.NaN;
             }
+            if (Double.isNaN(distance) || Double.isInfinite(distance)) {
+                ChatUtil.sendFormatted(String.format("%sInvalid distance (&o%s&r)&r", Atlas.clientName, args.get(1)));
+                return;
+            }
+            if (mc.thePlayer == null) {
+                return;
+            }
+            mc.thePlayer.setPositionAndUpdate(mc.thePlayer.posX, mc.thePlayer.posY + distance, mc.thePlayer.posZ);
+            ChatUtil.sendFormatted(String.format("%sClipped (%s blocks)", Atlas.clientName, df.format(distance)));
             return;
         }
         ChatUtil.sendFormatted(

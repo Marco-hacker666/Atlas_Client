@@ -35,6 +35,9 @@ public class ToggleCommand extends Command {
                             || args.get(2).equalsIgnoreCase("off")
                             || args.get(2).equalsIgnoreCase("0")) {
                         changed = module.isEnabled();
+                    } else {
+                        ChatUtil.sendFormatted(String.format("%sInvalid state (&o%s&r), use on or off&r", Atlas.clientName, args.get(2)));
+                        return;
                     }
                 }
                 if (changed && module.toggle()) {

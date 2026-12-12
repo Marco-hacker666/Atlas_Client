@@ -149,9 +149,15 @@ public final class ScriptManager {
     }
 
     public void reload(ScriptEntry entry) {
-        if (entry != null && entry.file.isFile() && !entry.compiling) {
-            this.compile(entry);
+        if (entry == null || !entry.file.isFile()) {
+            return;
         }
+        if (entry.compiling) {
+            entry.reloadQueued = true;
+            ChatUtil.sendFormatted("&7[&bScripts&7] " + entry.name + " is still compiling; it reloads again when that finishes&r");
+            return;
+        }
+        this.compile(entry);
     }
 
     private void scan(boolean force) {
@@ -282,7 +288,15 @@ public final class ScriptManager {
                 compiled = Compiled.failed("could not read " + entry.shownPath() + ": " + e);
             }
             final Compiled result = compiled;
-            onClient(() -> this.install(entry, result));
+            onClient(() -> {
+                this.install(entry, result);
+                if (entry.reloadQueued) {
+                    entry.reloadQueued = false;
+                    if (this.all.contains(entry) && entry.file.isFile()) {
+                        this.compile(entry);
+                    }
+                }
+            });
         });
     }
 

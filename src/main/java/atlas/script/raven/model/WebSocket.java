@@ -30,6 +30,7 @@ public class WebSocket {
     private final Object writeLock = new Object();
     private final Object openLock = new Object();
     private volatile boolean finished;
+    private volatile int attempt;
 
     public WebSocket(String serverURI) {
         this(serverURI, Collections.<String, String>emptyMap());
@@ -56,9 +57,13 @@ public class WebSocket {
         if (this.open) {
             return true;
         }
-        this.finished = false;
-        this.closed = false;
-        Thread thread = new Thread(this::run, "Atlas-ScriptWebSocket");
+        final int mine;
+        synchronized (this.openLock) {
+            mine = ++this.attempt;
+            this.finished = false;
+            this.closed = false;
+        }
+        Thread thread = new Thread(() -> this.run(mine), "Atlas-ScriptWebSocket");
         thread.setDaemon(true);
         thread.start();
         if (!block) {
@@ -78,15 +83,20 @@ public class WebSocket {
         return this.open;
     }
 
-    private void run() {
+    private void run(int mine) {
         Socket raw = null;
         try {
             boolean secure = "wss".equalsIgnoreCase(this.uri.getScheme());
             int port = this.uri.getPort() > 0 ? this.uri.getPort() : secure ? 443 : 80;
             raw = secure ? SSLSocketFactory.getDefault().createSocket() : new Socket();
-            this.socket = raw;
+            synchronized (this.openLock) {
+                if (mine != this.attempt) {
+                    return;
+                }
+                this.socket = raw;
+            }
             raw.connect(new InetSocketAddress(this.uri.getHost(), port), 10000);
-            if (this.closed) {
+            if (this.closed || mine != this.attempt) {
                 return;
             }
             this.out = raw.getOutputStream();
@@ -126,15 +136,20 @@ public class WebSocket {
             if (!expected.equals(accept)) {
                 throw new IOException("the server's handshake answer is wrong");
             }
+            if (this.closed || mine != this.attempt) {
+                return;
+            }
             this.open = true;
             this.signal();
             this.onOpen((short) 101, "Switching Protocols");
             this.readFrames(in);
         } catch (Exception e) {
-            if (!this.closed) {
-                this.onError(e);
+            if (mine == this.attempt) {
+                if (!this.closed) {
+                    this.onError(e);
+                }
+                this.shut(1006, e.getMessage() == null ? "" : e.getMessage(), true);
             }
-            this.shut(1006, e.getMessage() == null ? "" : e.getMessage(), true);
         } finally {
             if (raw != null) {
                 try {
@@ -142,8 +157,10 @@ public class WebSocket {
                 } catch (IOException ignored) {
                 }
             }
-            this.finished = true;
-            this.signal();
+            if (mine == this.attempt) {
+                this.finished = true;
+                this.signal();
+            }
         }
     }
 

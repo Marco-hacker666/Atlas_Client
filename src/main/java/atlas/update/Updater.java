@@ -263,8 +263,16 @@ public final class Updater {
             return;
         }
         if (skip != null) {
-            skipped = null;
-            saveSettings();
+            boolean cleared = false;
+            synchronized (cancelLock) {
+                if (skipped == skip) {
+                    skipped = null;
+                    cleared = true;
+                }
+            }
+            if (cleared) {
+                saveSettings();
+            }
         }
         if (mode == Mode.AUTO) {
             say("發現新版 v" + m.version + "（目前 v" + current + "），正在背景下載…",

@@ -145,9 +145,22 @@ public class TimerRange extends Module {
    @EventTarget(whenDisabled = true)
    public void onLoadWorld(LoadWorldEvent event) {
       slinky.reset();
-      if (blink.getValue()) {
-         packetsReceived.clear();
+      packetsReceived.clear();
+      blinked = false;
+      if (boosting || atlas.util.TimerControl.owner() == this) {
+         setTimerSpeed(1f);
       }
+      resetFromPacket = false;
+      smartTick = 0;
+      cooldownTick = 0;
+      playerTicks = 0;
+      shouldReset = false;
+      confirmTick = false;
+      confirmStop = false;
+      confirmAttack = false;
+      lagbackStop = false;
+      holdOff = 0;
+      boostTicks = 0;
    }
 
    @EventTarget

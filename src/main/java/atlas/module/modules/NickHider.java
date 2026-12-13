@@ -15,6 +15,9 @@ import java.util.regex.Pattern;
 public class NickHider extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final Pattern NAME = Pattern.compile("[A-Za-z0-9_]{1,16}");
+    private static final Pattern SCOREBOARD_DATE = Pattern.compile("§7\\d{2}/\\d{2}/\\d{2}(?:\\d{2})?  ?§8.*");
+    private static final Pattern SECTION_8 = Pattern.compile("§8");
+    private static final Pattern NOT_ASCII = Pattern.compile("[^\\x00-\\x7F§]");
     public final TextProperty protectName = new TextProperty("name", "You");
     public final BooleanProperty scoreboard = new BooleanProperty("scoreboard", true);
     public final BooleanProperty level = new BooleanProperty("level", true);
@@ -39,8 +42,9 @@ public class NickHider extends Module {
         if (input == null || input.isEmpty()) {
             return input;
         }
-        if (this.scoreboard.getValue() && input.matches("§7\\d{2}/\\d{2}/\\d{2}(?:\\d{2})?  ?§8.*")) {
-            input = input.replaceAll("§8", "§8§k").replaceAll("[^\\x00-\\x7F§]", "?");
+        if (this.scoreboard.getValue() && SCOREBOARD_DATE.matcher(input).matches()) {
+            input = SECTION_8.matcher(input).replaceAll("§8§k");
+            input = NOT_ASCII.matcher(input).replaceAll("?");
         }
         Pattern p = this.pattern();
         if (p == null) {

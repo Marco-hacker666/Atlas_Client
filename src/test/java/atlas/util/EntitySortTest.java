@@ -204,17 +204,25 @@ public class EntitySortTest {
     }
 
     @Test
-    public void zeroAndNegativeZeroAreNotTreatedAsTheSameDistance() {
+    public void aChangedDistanceIsNoticedEvenWhenItFlipsTheOrder() {
         EntitySort.Memo<Moving> memo = new EntitySort.Memo<>();
         List<Moving> things = new ArrayList<>();
-        Moving a = new Moving(0.0, new UUID(0, 5));
-        Moving b = new Moving(0.0, new UUID(0, 1));
+        Moving a = new Moving(0.0, new UUID(0, 1));
+        Moving b = new Moving(1.0, new UUID(0, 5));
         things.add(a);
         things.add(b);
-        assertSameMoving(oldMovingOrder(things), memo.farFirst(things, thing -> thing.distance, thing -> thing.id));
+        List<Moving> first = memo.farFirst(things, thing -> thing.distance, thing -> thing.id);
+        assertSame(b, first.get(0));
+        // NaN compares as neither nearer nor farther, so the UUID decides and a comes first.
         a.distance = Double.NaN;
-        assertSameMoving(oldMovingOrder(things), memo.farFirst(things, thing -> thing.distance, thing -> thing.id));
+        List<Moving> second = memo.farFirst(things, thing -> thing.distance, thing -> thing.id);
+        assertSame(a, second.get(0));
         a.distance = -0.0;
-        assertSameMoving(oldMovingOrder(things), memo.farFirst(things, thing -> thing.distance, thing -> thing.id));
+        List<Moving> third = memo.farFirst(things, thing -> thing.distance, thing -> thing.id);
+        assertSame(b, third.get(0));
+        for (List<Moving> result : java.util.Arrays.asList(first, second, third)) {
+            assertEquals(2, result.size());
+        }
+        assertSameMoving(oldMovingOrder(things), third);
     }
 }

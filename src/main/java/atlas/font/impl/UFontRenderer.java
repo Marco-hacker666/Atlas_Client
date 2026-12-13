@@ -30,8 +30,7 @@ public class UFontRenderer extends FontRenderer {
         boolean antiAlias = true;
         Font font;
         try {
-            InputStream is = getClass().getResourceAsStream("/assets/atlas/font/" + name + ".ttf");
-            font = Font.createFont(0, is);
+            font = baseFont(name);
             font = font.deriveFont(Font.PLAIN, size);
         } catch (Exception ex) {
             font = new Font("Arial", Font.PLAIN, size);
@@ -220,6 +219,22 @@ public class UFontRenderer extends FontRenderer {
             return this;
         }
         return getCachedRenderer(name, scaledSize);
+    }
+
+    // FontManagers alone makes nine renderers from the same font file. Font.createFont reads and copies the
+    // whole file each time; a Font never changes, so each file is read once and every size is derived from it.
+    private static final Map<String, Font> BASE_FONTS = new HashMap<>();
+
+    private static Font baseFont(String name) throws Exception {
+        synchronized (BASE_FONTS) {
+            Font base = BASE_FONTS.get(name);
+            if (base == null) {
+                InputStream is = UFontRenderer.class.getResourceAsStream("/assets/atlas/font/" + name + ".ttf");
+                base = Font.createFont(0, is);
+                BASE_FONTS.put(name, base);
+            }
+            return base;
+        }
     }
 
     private static UFontRenderer getCachedRenderer(String name, int size) {

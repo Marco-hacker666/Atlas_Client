@@ -184,10 +184,18 @@ public class ESP extends Module {
                     double scale = scaleFactor / Math.pow(scaleFactor, 2.0);
                     GlStateManager.pushMatrix();
                     GlStateManager.scale(scale, scale, scale);
-                    for (EntityPlayer player : renderedEntities) {
-                        ((IAccessorEntityRenderer) mc.entityRenderer).callSetupCameraTransform(event.getPartialTicks(), 0);
-                        Vector4d screenPosition = RenderUtil.projectToScreen(player, scaleFactor);
-                        mc.entityRenderer.setupOverlayRendering();
+                    // The camera is the same for every player in this frame, so it is set up once and every box is
+                    // projected with it; then the 2D overlay is set up once and the boxes are drawn. Before, both
+                    // were set up again for each player, and the drawing always happened in the 2D overlay anyway.
+                    ((IAccessorEntityRenderer) mc.entityRenderer).callSetupCameraTransform(event.getPartialTicks(), 0);
+                    Vector4d[] screenPositions = new Vector4d[renderedEntities.size()];
+                    for (int i = 0; i < screenPositions.length; i++) {
+                        screenPositions[i] = RenderUtil.projectToScreen(renderedEntities.get(i), scaleFactor);
+                    }
+                    mc.entityRenderer.setupOverlayRendering();
+                    for (int i = 0; i < screenPositions.length; i++) {
+                        EntityPlayer player = renderedEntities.get(i);
+                        Vector4d screenPosition = screenPositions[i];
                         if (screenPosition != null) {
                             float x = (float) screenPosition.x;
                             float y = (float) screenPosition.y;

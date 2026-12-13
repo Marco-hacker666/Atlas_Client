@@ -176,18 +176,22 @@ public class BlurUtils {
         return BlurRegion.fillsViewport(m[0], m[1], viewport, sr.getScaledWidth_double(), sr.getScaledHeight_double());
     }
 
+    // Read and used straight away on the render thread, and BlurRegion keeps neither array, so the same
+    // arrays are filled each time instead of three new ones per blurred panel.
+    private static final float[] MODELVIEW_COPY = new float[16];
+    private static final float[] PROJECTION_COPY = new float[16];
+    private static final float[][] MATRICES = {MODELVIEW_COPY, PROJECTION_COPY};
+
     private static float[][] matrices() {
         MODELVIEW.clear();
         PROJECTION.clear();
         GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, MODELVIEW);
         GL11.glGetFloat(GL11.GL_PROJECTION_MATRIX, PROJECTION);
-        float[] modelview = new float[16];
-        float[] projection = new float[16];
         for (int i = 0; i < 16; i++) {
-            modelview[i] = MODELVIEW.get(i);
-            projection[i] = PROJECTION.get(i);
+            MODELVIEW_COPY[i] = MODELVIEW.get(i);
+            PROJECTION_COPY[i] = PROJECTION.get(i);
         }
-        return new float[][]{modelview, projection};
+        return MATRICES;
     }
 
     private static void end(String name) {

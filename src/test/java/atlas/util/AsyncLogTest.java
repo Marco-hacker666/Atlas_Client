@@ -64,4 +64,20 @@ public class AsyncLogTest {
         AsyncLog.append(new File(this.folder.getRoot(), "x.txt"), new ArrayList<String>());
         assertEquals(0, AsyncLog.queued());
     }
+
+    @Test
+    public void interleavedFilesKeepTheirOwnOrder() throws Exception {
+        File a = new File(this.folder.getRoot(), "a.txt");
+        File b = new File(this.folder.getRoot(), "b.txt");
+        List<String> expectedA = new ArrayList<String>();
+        List<String> expectedB = new ArrayList<String>();
+        for (int i = 0; i < 2000; i++) {
+            File target = i % 3 == 0 ? b : a;
+            (target == a ? expectedA : expectedB).add("line " + i);
+            AsyncLog.append(target, "line " + i);
+        }
+        AsyncLog.drain();
+        assertEquals(expectedA, read(a));
+        assertEquals(expectedB, read(b));
+    }
 }

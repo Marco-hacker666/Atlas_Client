@@ -21,7 +21,9 @@ public final class AsyncLog {
 
     static final int CAPACITY = 20000;
     private static final LinkedBlockingQueue<Entry> QUEUE = new LinkedBlockingQueue<Entry>(CAPACITY);
-    private static Thread worker;
+    private static final int BATCH = 256;
+    private static final Object WRITE_LOCK = new Object();
+    private static volatile Thread worker;
     private static boolean exitRegistered;
     private static final java.util.concurrent.atomic.AtomicLong DROPPED = new java.util.concurrent.atomic.AtomicLong();
     private static final java.util.concurrent.atomic.AtomicLong FAILED = new java.util.concurrent.atomic.AtomicLong();
@@ -59,13 +61,22 @@ public final class AsyncLog {
         }
     }
 
-    private static synchronized void start() {
+    private static void start() {
+        Thread running = worker;
+        if (running != null && running.isAlive()) {
+            return;
+        }
+        startSlow();
+    }
+
+    private static synchronized void startSlow() {
         if (worker != null && worker.isAlive()) {
             return;
         }
         worker = new Thread(new Runnable() {
             @Override
             public void run() {
+                List<Entry> batch = new ArrayList<Entry>();
                 while (true) {
                     Entry entry;
                     try {
@@ -73,10 +84,13 @@ public final class AsyncLog {
                     } catch (InterruptedException e) {
                         return;
                     }
-                    try {
-                        write(entry);
-                    } catch (Throwable t) {
-                        FAILED.incrementAndGet();
+                    // Take the rest of the batch while holding WRITE_LOCK, so drain() waits for
+                    // these entries instead of seeing an empty queue while they are unwritten.
+                    synchronized (WRITE_LOCK) {
+                        batch.clear();
+                        batch.add(entry);
+                        QUEUE.drainTo(batch, BATCH - 1);
+                        writeRuns(batch);
                     }
                 }
             }
@@ -105,30 +119,49 @@ public final class AsyncLog {
                 Thread.currentThread().interrupt();
             }
         }
-        Entry entry;
-        while ((entry = QUEUE.poll()) != null) {
-            try {
-                write(entry);
-            } catch (Throwable t) {
-                FAILED.incrementAndGet();
+        List<Entry> batch = new ArrayList<Entry>();
+        synchronized (WRITE_LOCK) {
+            while (QUEUE.drainTo(batch, BATCH) > 0) {
+                writeRuns(batch);
+                batch.clear();
             }
         }
     }
 
-    private static synchronized void write(Entry entry) {
+    private static void writeRuns(List<Entry> batch) {
+        int i = 0;
+        while (i < batch.size()) {
+            File file = batch.get(i).file;
+            int end = i + 1;
+            while (end < batch.size() && batch.get(end).file.equals(file)) {
+                end++;
+            }
+            List<Entry> run = batch.subList(i, end);
+            try {
+                write(file, run);
+            } catch (Throwable t) {
+                FAILED.addAndGet(run.size());
+            }
+            i = end;
+        }
+    }
+
+    private static void write(File file, List<Entry> run) {
         PrintWriter writer = null;
         try {
-            File dir = entry.file.getParentFile();
+            File dir = file.getParentFile();
             if (dir != null && !dir.exists() && !dir.mkdirs()) {
                 return;
             }
-            writer = new PrintWriter(new FileWriter(entry.file, true));
-            for (String line : entry.lines) {
-                writer.println(line);
+            writer = new PrintWriter(new FileWriter(file, true));
+            for (Entry entry : run) {
+                for (String line : entry.lines) {
+                    writer.println(line);
+                }
             }
             writer.flush();
         } catch (Exception ignored) {
-            FAILED.incrementAndGet();
+            FAILED.addAndGet(run.size());
         } finally {
             if (writer != null) {
                 writer.close();

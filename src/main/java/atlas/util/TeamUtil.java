@@ -16,6 +16,8 @@ import java.util.stream.Collectors;
 
 public class TeamUtil {
     private static final Minecraft mc = Minecraft.getMinecraft();
+    private static final java.util.regex.Pattern TRAILING_CODE = java.util.regex.Pattern.compile("§\\S$");
+    private static final java.util.regex.Pattern RESET_CODE = java.util.regex.Pattern.compile("(?i)§r");
 
     public static boolean isEntityLoaded(Entity entity) {
         if (entity == null) return false;
@@ -23,17 +25,7 @@ public class TeamUtil {
     }
 
     public static List<Entity> getLoadedEntitiesSorted() {
-        return TeamUtil.mc.theWorld.loadedEntityList.stream().sorted((entity1, entity2) -> {
-            double dist1 = mc.getRenderManager().getDistanceToCamera(entity1.posX, entity1.posY, entity1.posZ);
-            double dist2 = mc.getRenderManager().getDistanceToCamera(entity2.posX, entity2.posY, entity2.posZ);
-            if (dist1 < dist2) {
-                return 1;
-            }
-            if (dist1 > dist2) {
-                return -1;
-            }
-            return entity1.getUniqueID().toString().compareTo(entity2.getUniqueID().toString());
-        }).collect(Collectors.toList());
+        return atlas.util.EntitySort.farFirst(TeamUtil.mc.theWorld.loadedEntityList, TeamUtil.mc.getRenderManager());
     }
 
     public static float getHealthScore(EntityLivingBase entityLivingBase) {
@@ -41,7 +33,9 @@ public class TeamUtil {
     }
 
     public static String stripName(Entity entity) {
-        return entity.getDisplayName().getFormattedText().replaceAll("§\\S$", "").replaceAll("(?i)§r", "§f").trim();
+        String text = entity.getDisplayName().getFormattedText();
+        text = TRAILING_CODE.matcher(text).replaceAll("");
+        return RESET_CODE.matcher(text).replaceAll("§f").trim();
     }
 
     public static Color getTeamColor(EntityPlayer player, float alpha) {

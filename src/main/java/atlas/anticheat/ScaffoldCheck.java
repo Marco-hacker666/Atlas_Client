@@ -2,6 +2,7 @@ package atlas.anticheat;
 
 import atlas.event.EventTarget;
 import atlas.event.types.EventType;
+import atlas.events.LoadWorldEvent;
 import atlas.events.TickEvent;
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockAir;
@@ -23,6 +24,16 @@ public class ScaffoldCheck {
     private final Map<UUID, Float> lastYaw = new HashMap<>();
     private final Map<UUID, Float> lastPitch = new HashMap<>();
     private final Map<UUID, Long> lastFlag = new HashMap<>();
+
+    @EventTarget
+    public void onWorld(LoadWorldEvent event) {
+        // Entries from the last world only take up memory once it is gone.
+        suspiciousPlacements.clear();
+        violationBuffer.clear();
+        lastYaw.clear();
+        lastPitch.clear();
+        lastFlag.clear();
+    }
 
     @EventTarget
     public void onClientTick(TickEvent event) {

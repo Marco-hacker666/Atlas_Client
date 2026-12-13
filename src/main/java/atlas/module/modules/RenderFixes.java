@@ -150,6 +150,10 @@ public class RenderFixes extends Module {
     }
 
     public static void renderChatHistoryBackground(GuiNewChat chatGui) {
+        renderChatHistoryBackground(chatGui, 1.0F);
+    }
+
+    private static void renderChatHistoryBackground(GuiNewChat chatGui, float fade) {
         if (!isChatActive()) {
             return;
         }
@@ -162,8 +166,28 @@ public class RenderFixes extends Module {
         ScaledResolution sr = new ScaledResolution(mc);
         GlStateManager.pushMatrix();
         GlStateManager.translate(0.0F, -(sr.getScaledHeight() - 48.0F), 0.0F);
-        drawGlassPanel("Chat", bounds.x, bounds.y, bounds.width, bounds.height, 7.0F, 92);
+        drawGlassPanel("Chat", bounds.x, bounds.y, bounds.width, bounds.height, 7.0F, 92, fade);
         GlStateManager.popMatrix();
+    }
+
+    /**
+     * How strongly a chat line shows, 0 to 255, worked out as vanilla GuiNewChat.drawChat does: with the chat
+     * open every line shows fully; closed, a line shows for 200 ticks and fades out over its last 20.
+     * Vanilla also scales this by the chat opacity setting, which this chat has never used, so it doesn't here.
+     */
+    static int chatLineAlpha(int age, boolean open) {
+        if (open) {
+            return 255;
+        }
+        if (age >= 200) {
+            return 0;
+        }
+        double d0 = (double) age / 200.0D;
+        d0 = 1.0D - d0;
+        d0 = d0 * 10.0D;
+        d0 = MathHelper.clamp_double(d0, 0.0D, 1.0D);
+        d0 = d0 * d0;
+        return (int) (255.0D * d0);
     }
 
     public static boolean renderChat(GuiNewChat chatGui, int updateCounter, List<ChatLine> drawnChatLines, int scrollPos, boolean isScrolled) {
@@ -182,7 +206,20 @@ public class RenderFixes extends Module {
 
         float scale = Math.max(0.1F, chatGui.getChatScale());
         int chatWidth = MathHelper.ceiling_float_int((float) chatGui.getChatWidth() / scale);
-        renderChatHistoryBackground(chatGui);
+
+        // With the chat closed, old lines fade out like vanilla's, and the panel goes once nothing shows.
+        boolean open = isChatScreenOpen();
+        int strongest = 0;
+        for (int i = 0; i + scrollPos < totalLines && i < lineCount; ++i) {
+            ChatLine chatLine = drawnChatLines.get(i + scrollPos);
+            if (chatLine != null) {
+                strongest = Math.max(strongest, chatLineAlpha(updateCounter - chatLine.getUpdatedCounter(), open));
+            }
+        }
+        if (strongest <= 3) {
+            return true;
+        }
+        renderChatHistoryBackground(chatGui, strongest / 255.0F);
 
         GlStateManager.pushMatrix();
         GlStateManager.translate((float) getChatRenderOffsetX(), (float) getChatRenderOffsetY(), 0.0F);
@@ -194,16 +231,21 @@ public class RenderFixes extends Module {
             ChatLine chatLine = drawnChatLines.get(i + scrollPos);
             if (chatLine != null) {
                 ++renderedLines;
+                int alpha = chatLineAlpha(updateCounter - chatLine.getUpdatedCounter(), open);
+                // The font renderer treats an alpha under 4 as fully opaque, so vanilla skips those lines too.
+                if (alpha <= 3) {
+                    continue;
+                }
                 int y = -i * 9;
                 String text = chatLine.getChatComponent().getFormattedText();
                 GlStateManager.enableBlend();
-                mc.fontRendererObj.drawStringWithShadow(text, 0.0F, (float) (y - 8), 16777215 + (255 << 24));
+                mc.fontRendererObj.drawStringWithShadow(text, 0.0F, (float) (y - 8), 16777215 + (alpha << 24));
                 GlStateManager.disableAlpha();
                 GlStateManager.disableBlend();
             }
         }
 
-        if (isChatScreenOpen()) {
+        if (open) {
             int fontHeight = mc.fontRendererObj.FONT_HEIGHT;
             int totalHeight = totalLines * fontHeight + totalLines;
             int visibleHeight = renderedLines * fontHeight + renderedLines;
@@ -233,6 +275,9 @@ public class RenderFixes extends Module {
         float boxWidth = width - 4.0F;
         drawGlassPanel("Chat input", x, y, boxWidth, 12.0F, 5.0F, 96);
     }
+
+    private static final int SCOREBOARD_TEXT = new Color(238, 241, 245, 238).getRGB();
+    private static final int SCOREBOARD_SCORE = new Color(255, 106, 106, 238).getRGB();
 
     public static boolean renderScoreboard(ScoreObjective objective, ScaledResolution scaledRes) {
         if (!isScoreboardActive() || objective == null || mc.fontRendererObj == null) {
@@ -283,8 +328,8 @@ public class RenderFixes extends Module {
 
         drawGlassPanel("Scoreboard", x, y, width, height, 7.0F, 98);
 
-        int textColor = new Color(238, 241, 245, 238).getRGB();
-        int scoreColor = new Color(255, 106, 106, 238).getRGB();
+        int textColor = SCOREBOARD_TEXT;
+        int scoreColor = SCOREBOARD_SCORE;
         String title = objective.getDisplayName();
         float titleX = x + width / 2.0F - mc.fontRendererObj.getStringWidth(title) / 2.0F;
         mc.fontRendererObj.drawStringWithShadow(title, titleX, y + 4.0F, textColor);
@@ -370,6 +415,11 @@ public class RenderFixes extends Module {
     }
 
     private static void drawGlassPanel(String name, float x, float y, float width, float height, float radius, int alpha) {
+        drawGlassPanel(name, x, y, width, height, radius, alpha, 1.0F);
+    }
+
+    private static void drawGlassPanel(String name, float x, float y, float width, float height, float radius, int alpha,
+                                       float fade) {
         if (width <= 0.0F || height <= 0.0F) {
             return;
         }
@@ -378,12 +428,15 @@ public class RenderFixes extends Module {
         if (shouldUseShaders()) {
             BlurUtils.prepareBlur();
             BlurUtils.region(name, x, y, x + width, y + height);
-            RenderUtil.drawRoundedRect(x, y, width, height, radius, 0xFFFFFFFF, true, true, true, true);
+            // The mask's alpha sets how strong the blur is, so it fades with the panel.
+            RenderUtil.drawRoundedRect(x, y, width, height, radius, faded(255, fade) << 24 | 0xFFFFFF,
+                    true, true, true, true);
             BlurUtils.blurEnd(2, 4.0F);
         }
 
-        int background = new Color(15, 15, 15, alpha).getRGB();
-        int outline = new Color(255, 255, 255, shouldUseShaders() ? 40 : 18).getRGB();
+        // The same values new Color(r, g, b, a).getRGB() gave, without making two Colors every frame.
+        int background = faded(alpha, fade) << 24 | 0x0F0F0F;
+        int outline = faded(shouldUseShaders() ? 40 : 18, fade) << 24 | 0xFFFFFF;
 
         RenderUtil.drawRoundedRect(x, y, width, height, radius, background, true, true, true, true);
         RenderUtil.drawRoundedRectOutline(x, y, width, height, radius, 1.5F,
@@ -393,6 +446,10 @@ public class RenderFixes extends Module {
         GlStateManager.enableAlpha();
         GlStateManager.enableBlend();
         GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+    }
+
+    private static int faded(int alpha, float fade) {
+        return fade >= 1.0F ? alpha : Math.max(0, Math.min(alpha, Math.round(alpha * fade)));
     }
 
     private static final class Bounds {

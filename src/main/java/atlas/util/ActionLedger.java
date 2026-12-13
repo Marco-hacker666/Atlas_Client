@@ -60,22 +60,86 @@ public final class ActionLedger {
     }
 
     public static String callerModuleExcept(String self) {
-        StackTraceElement[] stack = new Throwable().getStackTrace();
+        Throwable here = new Throwable();
+        if (FRAME_DEPTH != null) {
+            String found = walkFrames(here, self);
+            if (found != NOT_WALKED) {
+                return found;
+            }
+        }
+        StackTraceElement[] stack = here.getStackTrace();
         for (StackTraceElement frame : stack) {
-            String name = frame.getClassName();
-            if (!name.startsWith("atlas.module.modules.")) {
-                continue;
+            String module = moduleOf(frame.getClassName(), self);
+            if (module != null) {
+                return module;
             }
-            String simple = name.substring("atlas.module.modules.".length());
-
-            int inner = simple.indexOf('$');
-            String module = inner < 0 ? simple : simple.substring(0, inner);
-            if (module.equals(self)) {
-                continue;
-            }
-            return module;
         }
         return null;
+    }
+
+    /** The module a frame's class belongs to, or null when the frame isn't a module's or is {@code self}. */
+    static String moduleOf(String name, String self) {
+        if (!name.startsWith("atlas.module.modules.")) {
+            return null;
+        }
+        String simple = name.substring("atlas.module.modules.".length());
+
+        int inner = simple.indexOf('$');
+        String module = inner < 0 ? simple : simple.substring(0, inner);
+        if (module.equals(self)) {
+            return null;
+        }
+        return module;
+    }
+
+    // On Java 8, Throwable.getStackTrace() builds every frame of the stack (often 50 or more on the network
+    // and game threads) by asking the JVM for each one through these same two calls. Asking for the frames
+    // one at a time lets the search stop at the first module frame, and gives the same frames in the same
+    // order. Elsewhere, or if the calls can't be reached, the old full stack is used.
+    private static final String NOT_WALKED = new String("not walked");
+    private static final java.lang.invoke.MethodHandle FRAME_DEPTH;
+    private static final java.lang.invoke.MethodHandle FRAME_AT;
+
+    static {
+        java.lang.invoke.MethodHandle depth = null;
+        java.lang.invoke.MethodHandle at = null;
+        if ("1.8".equals(System.getProperty("java.specification.version"))) {
+            try {
+                Object access = Class.forName("sun.misc.SharedSecrets").getMethod("getJavaLangAccess").invoke(null);
+                Class<?> type = Class.forName("sun.misc.JavaLangAccess");
+                java.lang.invoke.MethodHandles.Lookup lookup = java.lang.invoke.MethodHandles.publicLookup();
+                depth = lookup.unreflect(type.getMethod("getStackTraceDepth", Throwable.class)).bindTo(access)
+                        .asType(java.lang.invoke.MethodType.methodType(int.class, Throwable.class));
+                at = lookup.unreflect(type.getMethod("getStackTraceElement", Throwable.class, int.class)).bindTo(access)
+                        .asType(java.lang.invoke.MethodType.methodType(StackTraceElement.class, Throwable.class, int.class));
+            } catch (Throwable t) {
+                depth = null;
+                at = null;
+            }
+        }
+        FRAME_DEPTH = at == null ? null : depth;
+        FRAME_AT = at;
+    }
+
+    /** The first module frame, null when there is none, or NOT_WALKED if the frames couldn't be read. */
+    static String walkFrames(Throwable here, String self) {
+        try {
+            int depth = (int) FRAME_DEPTH.invokeExact(here);
+            for (int i = 0; i < depth; i++) {
+                StackTraceElement frame = (StackTraceElement) FRAME_AT.invokeExact(here, i);
+                String module = moduleOf(frame.getClassName(), self);
+                if (module != null) {
+                    return module;
+                }
+            }
+            return null;
+        } catch (Throwable t) {
+            return NOT_WALKED;
+        }
+    }
+
+    static boolean framesWalkable() {
+        return FRAME_DEPTH != null;
     }
 
     public static boolean isAttributable(Packet<?> packet) {
@@ -88,7 +152,18 @@ public final class ActionLedger {
     }
 
     public static boolean cancelMatters(Packet<?> packet) {
-        String name = packet.getClass().getSimpleName();
+        return CANCEL_MATTERS.get(packet.getClass());
+    }
+
+    // A packet class's simple name never changes, so the answer is worked out once per class.
+    private static final ClassValue<Boolean> CANCEL_MATTERS = new ClassValue<Boolean>() {
+        @Override
+        protected Boolean computeValue(Class<?> type) {
+            return cancelMattersFor(type.getSimpleName());
+        }
+    };
+
+    static boolean cancelMattersFor(String name) {
         for (String cosmetic : COSMETIC) {
             if (name.startsWith(cosmetic)) {
                 return false;

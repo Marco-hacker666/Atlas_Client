@@ -10,6 +10,9 @@ import java.awt.image.BufferedImage;
 public class CFont
 {
     private float imgSize = 2048;
+    // Glyphs are drawn and laid out on a 2048 square exactly as before; the texture keeps only the rows
+    // that hold them (a power of two tall, so texture coordinates stay exact) instead of the whole square.
+    private float imgHeight = 2048;
     protected CharData[] charData = new CharData[256];
     protected Font font;
     protected boolean antiAlias;
@@ -60,6 +63,7 @@ public class CFont
         int charHeight = 0;
         int positionX = 0;
         int positionY = 1;
+        int bottom = 0;
 
         for (int i = 0; i < chars.length; i++)
         {
@@ -92,9 +96,35 @@ public class CFont
             chars[i] = charData;
             g.drawString(String.valueOf(ch), positionX + 2, positionY + fontMetrics.getAscent());
             positionX += charData.width;
+            bottom = Math.max(bottom, positionY + charData.height);
         }
+        g.dispose();
 
-        return bufferedImage;
+        int keep = textureHeight(bottom, imgSize);
+        this.imgHeight = keep;
+        if (keep >= imgSize)
+        {
+            return bufferedImage;
+        }
+        BufferedImage trimmed = new BufferedImage(imgSize, keep, BufferedImage.TYPE_INT_ARGB);
+        int[] rows = bufferedImage.getRGB(0, 0, imgSize, keep, null, 0, imgSize);
+        trimmed.setRGB(0, 0, imgSize, keep, rows, 0, imgSize);
+        return trimmed;
+    }
+
+    /**
+     * The smallest power of two that holds every row with room to spare below the last one, so linear
+     * filtering at the bottom of a glyph reads the same pixels it read in the 2048 square. Capped at 2048.
+     */
+    static int textureHeight(int bottom, int max)
+    {
+        int needed = bottom + Math.max(16, bottom / 4);
+        int height = 64;
+        while (height < needed && height < max)
+        {
+            height <<= 1;
+        }
+        return Math.min(height, max);
     }
 
     public void drawChar(CharData[] chars, char c, float x, float y) throws ArrayIndexOutOfBoundsException
@@ -112,9 +142,9 @@ public class CFont
     protected void drawQuad(float x, float y, float width, float height, float srcX, float srcY, float srcWidth, float srcHeight)
     {
         float renderSRCX = srcX / imgSize;
-        float renderSRCY = srcY / imgSize;
+        float renderSRCY = srcY / imgHeight;
         float renderSRCWidth = srcWidth / imgSize;
-        float renderSRCHeight = srcHeight / imgSize;
+        float renderSRCHeight = srcHeight / imgHeight;
         GL11.glTexCoord2f(renderSRCX + renderSRCWidth, renderSRCY);
         GL11.glVertex2d(x + width, y);
         GL11.glTexCoord2f(renderSRCX, renderSRCY);

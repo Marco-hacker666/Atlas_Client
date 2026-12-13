@@ -279,6 +279,43 @@ public class CFontRenderer extends CFont {
         if (useMCustomFont) {
             return Minecraft.getMinecraft().fontRendererObj.getStringWidth(text);
         }
+        if (text == null) {
+            return measureWidth(null);
+        }
+        // HUD lists measure the same strings every frame. The width depends only on the text (after NickHider)
+        // and the glyph table, and the table is only rebuilt in setupTexture, which empties this cache.
+        java.util.concurrent.ConcurrentHashMap<String, Integer> cache = this.widthCache;
+        Integer known = cache.get(text);
+        if (known != null) {
+            return known;
+        }
+        int measured = measureWidth(text);
+        if (cache.size() >= WIDTH_CACHE_LIMIT) {
+            cache.clear();
+        }
+        cache.put(text, measured);
+        return measured;
+    }
+
+    private static final int WIDTH_CACHE_LIMIT = 4096;
+    private final java.util.concurrent.ConcurrentHashMap<String, Integer> widthCache =
+            new java.util.concurrent.ConcurrentHashMap<String, Integer>();
+
+    @Override
+    public net.minecraft.client.renderer.texture.DynamicTexture setupTexture(Font font, boolean antiAlias,
+                                                                           boolean fractionalMetrics, CFont.CharData[] chars) {
+        // Runs from CFont's constructor before this class's fields exist, then again whenever the font changes.
+        if (this.widthCache != null) {
+            this.widthCache.clear();
+        }
+        net.minecraft.client.renderer.texture.DynamicTexture made = super.setupTexture(font, antiAlias, fractionalMetrics, chars);
+        if (this.widthCache != null) {
+            this.widthCache.clear();
+        }
+        return made;
+    }
+
+    private int measureWidth(String text) {
         int width = 0;
         CFont.CharData[] currentData = this.charData;
         boolean bold = false;

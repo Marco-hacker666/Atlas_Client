@@ -1809,8 +1809,12 @@ public class TargetHUD extends Module {
         drawMc(text, x, y, color, false, width > max ? max / width : 1.0F);
     }
 
+    // Called for every rounded-font string the target HUD measures or draws; String.replaceAll compiled the
+    // same pattern on each call.
+    private static final java.util.regex.Pattern FORMAT_CODE = java.util.regex.Pattern.compile("\u00a7.");
+
     private static String strip(String text) {
-        return text == null ? "" : text.replaceAll("\u00a7.", "");
+        return text == null ? "" : FORMAT_CODE.matcher(text).replaceAll("");
     }
 
     @atlas.event.EventTarget(whenDisabled = true)

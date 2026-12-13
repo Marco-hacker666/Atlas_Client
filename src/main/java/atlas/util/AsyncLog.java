@@ -84,10 +84,14 @@ public final class AsyncLog {
                     } catch (InterruptedException e) {
                         return;
                     }
-                    batch.clear();
-                    batch.add(entry);
-                    QUEUE.drainTo(batch, BATCH - 1);
-                    writeAll(batch);
+                    // Take the rest of the batch while holding WRITE_LOCK, so drain() waits for
+                    // these entries instead of seeing an empty queue while they are unwritten.
+                    synchronized (WRITE_LOCK) {
+                        batch.clear();
+                        batch.add(entry);
+                        QUEUE.drainTo(batch, BATCH - 1);
+                        writeRuns(batch);
+                    }
                 }
             }
         }, "Atlas-AsyncLog");
@@ -116,15 +120,11 @@ public final class AsyncLog {
             }
         }
         List<Entry> batch = new ArrayList<Entry>();
-        while (QUEUE.drainTo(batch, BATCH) > 0) {
-            writeAll(batch);
-            batch.clear();
-        }
-    }
-
-    private static void writeAll(List<Entry> batch) {
         synchronized (WRITE_LOCK) {
-            writeRuns(batch);
+            while (QUEUE.drainTo(batch, BATCH) > 0) {
+                writeRuns(batch);
+                batch.clear();
+            }
         }
     }
 

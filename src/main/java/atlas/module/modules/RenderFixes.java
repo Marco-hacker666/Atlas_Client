@@ -428,7 +428,9 @@ public class RenderFixes extends Module {
         if (shouldUseShaders()) {
             BlurUtils.prepareBlur();
             BlurUtils.region(name, x, y, x + width, y + height);
-            RenderUtil.drawRoundedRect(x, y, width, height, radius, 0xFFFFFFFF, true, true, true, true);
+            // The mask's alpha sets how strong the blur is, so it fades with the panel.
+            RenderUtil.drawRoundedRect(x, y, width, height, radius, faded(255, fade) << 24 | 0xFFFFFF,
+                    true, true, true, true);
             BlurUtils.blurEnd(2, 4.0F);
         }
 

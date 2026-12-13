@@ -39,6 +39,9 @@ import java.util.Map;
 public class AtlasClickGui extends GuiScreen {
     private static AtlasClickGui instance;
 
+    // Colour and format codes, stripped from text the menu draws each frame. Compiled once instead of by
+    // String.replaceAll on every call.
+    private static final java.util.regex.Pattern FORMAT_CODES = java.util.regex.Pattern.compile("[&§][0-9a-fklmnor]");
     private static final int HEADER = 42;
 
     private int FOOTER = 20;
@@ -1897,7 +1900,7 @@ public class AtlasClickGui extends GuiScreen {
         if (fingerprint != null && fingerprint.isEnabled() && host != null) {
             String[] suffix = fingerprint.getSuffix();
             String verdict = suffix == null || suffix.length == 0 ? "" : suffix[0];
-            body.draw(body.trim("ServerFingerprint: " + verdict.replaceAll("[&§][0-9a-fklmnor]", ""), width - 32),
+            body.draw(body.trim("ServerFingerprint: " + FORMAT_CODES.matcher(verdict).replaceAll(""), width - 32),
                     x + 16, cursor, DIM);
             cursor += 13;
         }
@@ -2635,7 +2638,7 @@ public class AtlasClickGui extends GuiScreen {
                 if (sb.length() > 0) {
                     sb.append(' ');
                 }
-                sb.append(part.replaceAll("[&§][0-9a-fklmnor]", ""));
+                sb.append(FORMAT_CODES.matcher(part).replaceAll(""));
             }
             return sb.toString();
         } catch (Exception ignored) {
@@ -3152,7 +3155,7 @@ public class AtlasClickGui extends GuiScreen {
         }
 
         LiquidFont valueFont = font(8.5F, true);
-        String value = property.formatValue().replaceAll("[&§][0-9a-fklmnor]", "");
+        String value = FORMAT_CODES.matcher(property.formatValue()).replaceAll("");
         boolean beingEdited = this.editing == property;
         String id = owner + ":" + property.getName();
 
@@ -4673,8 +4676,8 @@ public class AtlasClickGui extends GuiScreen {
             }
             this.editing = property;
             this.editError = false;
-            this.editInput.set(property.formatValue()
-                    .replaceAll("[&§][0-9a-fklmnor]", "").replace("%", ""));
+            this.editInput.set(FORMAT_CODES.matcher(property.formatValue())
+                    .replaceAll("").replace("%", ""));
             return;
         }
         if ("keyProp".equals(target.kind)) {

@@ -69,4 +69,51 @@ public class StackSamplerTest {
                 f("net.minecraft.client.renderer.RenderGlobal", "func_174970_a")}));
         assertEquals("idle", StackSampler.owner(new StackTraceElement[0]));
     }
+
+    @Test
+    public void bothStacksInOneCallMatchAskingOneByOne() throws Exception {
+        final java.util.concurrent.CountDownLatch ready = new java.util.concurrent.CountDownLatch(2);
+        final Object lock = new Object();
+        Runnable park = new Runnable() {
+            @Override
+            public void run() {
+                synchronized (lock) {
+                    ready.countDown();
+                    try {
+                        lock.wait();
+                    } catch (InterruptedException ignored) {
+                    }
+                }
+            }
+        };
+        Thread a = new Thread(park, "sampler-test-a");
+        Thread b = new Thread(park, "sampler-test-b");
+        a.setDaemon(true);
+        b.setDaemon(true);
+        a.start();
+        b.start();
+        ready.await();
+        Thread.sleep(50L);
+        try {
+            StackTraceElement[][] both = StackSampler.together(a, b);
+            if (both == null) {
+                return;
+            }
+            org.junit.Assert.assertArrayEquals(a.getStackTrace(), both[0]);
+            org.junit.Assert.assertArrayEquals(b.getStackTrace(), both[1]);
+            Thread dead = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                }
+            });
+            dead.start();
+            dead.join();
+            StackTraceElement[][] withDead = StackSampler.together(a, dead);
+            org.junit.Assert.assertArrayEquals(a.getStackTrace(), withDead[0]);
+            org.junit.Assert.assertEquals(0, withDead[1].length);
+        } finally {
+            a.interrupt();
+            b.interrupt();
+        }
+    }
 }

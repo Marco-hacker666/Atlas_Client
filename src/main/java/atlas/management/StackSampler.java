@@ -64,19 +64,70 @@ public final class StackSampler {
     }
 
     private void sample() {
-        StackTraceElement[] clientStack = this.client.getStackTrace();
         Thread serverThread;
         synchronized (this) {
             serverThread = this.server;
         }
-        StackTraceElement[] serverStack = serverThread != null && serverThread.isAlive()
-                ? serverThread.getStackTrace() : null;
+        boolean withServer = serverThread != null && serverThread.isAlive();
+        StackTraceElement[][] both = withServer ? together(this.client, serverThread) : null;
+        StackTraceElement[] clientStack = both != null ? both[0] : this.client.getStackTrace();
+        StackTraceElement[] serverStack = both != null ? both[1] : withServer ? serverThread.getStackTrace() : null;
         synchronized (this) {
             this.clientTally.add(clientStack);
             if (serverStack != null) {
                 this.serverTally.add(serverStack);
             }
         }
+    }
+
+    private static final StackTraceElement[] NO_STACK = new StackTraceElement[0];
+    private static final java.lang.reflect.Method DUMP_THREADS = dumpThreads();
+
+    private static java.lang.reflect.Method dumpThreads() {
+        if (!"1.8".equals(System.getProperty("java.specification.version"))) {
+            return null;
+        }
+        try {
+            java.lang.reflect.Method method = Thread.class.getDeclaredMethod("dumpThreads", Thread[].class);
+            method.setAccessible(true);
+            return method;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * Both stacks from one pause of the JVM instead of two. Thread.getStackTrace() on another thread is
+     * dumpThreads(new Thread[]{thread}) on Java 8; this asks for both threads in the same call and returns
+     * what getStackTrace() would have returned for each. Null when that call isn't available. Only on Java 8:
+     * later versions tidy the stack inside getStackTrace(), so there the plain calls are used.
+     */
+    static StackTraceElement[][] together(Thread first, Thread second) {
+        if (DUMP_THREADS == null || first == Thread.currentThread() || second == Thread.currentThread()) {
+            return null;
+        }
+        boolean firstAlive = first.isAlive();
+        boolean secondAlive = second.isAlive();
+        Thread[] asked = firstAlive && secondAlive ? new Thread[]{first, second}
+                : firstAlive ? new Thread[]{first} : secondAlive ? new Thread[]{second} : new Thread[0];
+        StackTraceElement[][] got;
+        try {
+            got = asked.length == 0 ? new StackTraceElement[0][] : (StackTraceElement[][]) DUMP_THREADS.invoke(null, (Object) asked);
+        } catch (Throwable t) {
+            return null;
+        }
+        if (got == null || got.length != asked.length) {
+            return null;
+        }
+        StackTraceElement[][] out = new StackTraceElement[2][];
+        int next = 0;
+        out[0] = firstAlive ? orEmpty(got[next++]) : NO_STACK;
+        out[1] = secondAlive ? orEmpty(got[next]) : NO_STACK;
+        return out;
+    }
+
+    private static StackTraceElement[] orEmpty(StackTraceElement[] stack) {
+        return stack == null ? NO_STACK : stack;
     }
 
     public synchronized List<String> take() {

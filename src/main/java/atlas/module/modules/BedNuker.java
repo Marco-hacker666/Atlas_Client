@@ -154,16 +154,18 @@ public class BedNuker extends Module {
         int sZ = MathHelper.floor_double(mc.thePlayer.posZ);
         BlockPos nearest = null;
         double nearestSq = Double.MAX_VALUE;
+        // One reusable position for the 132,651 lookups; only the bed that is kept gets its own BlockPos.
+        BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
         for (int i = sX - 25; i <= sX + 25; i++) {
             for (int j = sY - 25; j <= sY + 25; j++) {
                 for (int k = sZ - 25; k <= sZ + 25; k++) {
-                    BlockPos blockPos = new BlockPos(i, j, k);
+                    blockPos.set(i, j, k);
                     Block block = mc.theWorld.getBlockState(blockPos).getBlock();
                     if (block instanceof BlockBed) {
                         double sq = mc.thePlayer.getDistanceSq(i + 0.5, j + 0.5, k + 0.5);
                         if (sq < nearestSq) {
                             nearestSq = sq;
-                            nearest = blockPos;
+                            nearest = new BlockPos(i, j, k);
                         }
                     }
                 }
@@ -200,17 +202,18 @@ public class BedNuker extends Module {
 
         BlockPos best = null;
         double bestDistance = Double.MAX_VALUE;
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int x = px - radius; x <= px + radius; x++) {
             for (int y = py - 6; y <= py + 6; y++) {
                 for (int z = pz - radius; z <= pz + radius; z++) {
-                    BlockPos pos = new BlockPos(x, y, z);
+                    pos.set(x, y, z);
                     if (!(mc.theWorld.getBlockState(pos).getBlock() instanceof BlockBed)) {
                         continue;
                     }
                     double distance = mc.thePlayer.getDistanceSq(x + 0.5, y + 0.5, z + 0.5);
                     if (distance < bestDistance) {
                         bestDistance = distance;
-                        best = pos;
+                        best = new BlockPos(x, y, z);
                     }
                 }
             }

@@ -21,10 +21,88 @@ public final class EntitySort {
     private EntitySort() {
     }
 
+    /**
+     * Shared by both TeamUtil classes. ESP, Tracers, NameTags, Radar and the other render modules each ask
+     * for this list every frame, so with several of them on the same list was sorted several times a frame.
+     */
+    private static final Memo<Entity> LAST = new Memo<>();
+
     public static List<Entity> farFirst(List<Entity> entities, RenderManager renderManager) {
-        return farFirst(entities,
+        return LAST.farFirst(entities,
                 entity -> renderManager.getDistanceToCamera(entity.posX, entity.posY, entity.posZ),
-                entity -> entity.getUniqueID().toString());
+                Entity::getUniqueID);
+    }
+
+    /** Drops the remembered list, so a world that was left is not kept in memory by it. */
+    public static void forget() {
+        LAST.forget();
+    }
+
+    /**
+     * Remembers the last sorted list together with everything the sort looked at: which entities were in
+     * the list and in what order, each one's distance (compared bit for bit) and each one's UUID object.
+     * When all of that is the same on the next call, the sort would give the same answer again, so the
+     * remembered order is handed back as a new list instead. When anything differs it sorts as before.
+     */
+    static final class Memo<T> {
+        private Object[] entities;
+        private long[] distanceBits;
+        private Object[] ids;
+        private Object[] sorted;
+
+        synchronized List<T> farFirst(List<T> list, ToDoubleFunction<T> distance, Function<T, Object> idOf) {
+            Object[] snapshot = list.toArray();
+            int size = snapshot.length;
+            long[] bits = new long[size];
+            Object[] idsNow = new Object[size];
+            Object[] lastEntities = this.entities;
+            boolean same = lastEntities != null && lastEntities.length == size;
+            for (int i = 0; i < size; i++) {
+                @SuppressWarnings("unchecked")
+                T entity = (T) snapshot[i];
+                bits[i] = Double.doubleToRawLongBits(distance.applyAsDouble(entity));
+                idsNow[i] = idOf.apply(entity);
+                if (same && (lastEntities[i] != entity || this.distanceBits[i] != bits[i] || this.ids[i] != idsNow[i])) {
+                    same = false;
+                }
+            }
+            if (!same) {
+                @SuppressWarnings("unchecked")
+                Key<T>[] keys = new Key[size];
+                for (int i = 0; i < size; i++) {
+                    @SuppressWarnings("unchecked")
+                    T entity = (T) snapshot[i];
+                    Object id = idsNow[i];
+                    keys[i] = new Key<>(entity, Double.longBitsToDouble(bits[i]), ignored -> id.toString());
+                }
+                if (keys.length > 1) {
+                    Arrays.sort(keys, Key.FAR_FIRST);
+                }
+                Object[] order = new Object[size];
+                for (int i = 0; i < size; i++) {
+                    order[i] = keys[i].entity;
+                }
+                this.entities = snapshot;
+                this.distanceBits = bits;
+                this.ids = idsNow;
+                this.sorted = order;
+            }
+            Object[] order = this.sorted;
+            List<T> result = new ArrayList<>(order.length);
+            for (Object entity : order) {
+                @SuppressWarnings("unchecked")
+                T typed = (T) entity;
+                result.add(typed);
+            }
+            return result;
+        }
+
+        synchronized void forget() {
+            this.entities = null;
+            this.distanceBits = null;
+            this.ids = null;
+            this.sorted = null;
+        }
     }
 
     static <T> List<T> farFirst(List<T> entities, ToDoubleFunction<T> distance, Function<T, String> uuid) {

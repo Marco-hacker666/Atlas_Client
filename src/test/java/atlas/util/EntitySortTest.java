@@ -90,4 +90,131 @@ public class EntitySortTest {
         }, thing -> thing.id.toString());
         assertEquals(50, reads[0]);
     }
+
+    private static final class Moving {
+        double distance;
+        UUID id;
+
+        Moving(double distance, UUID id) {
+            this.distance = distance;
+            this.id = id;
+        }
+    }
+
+    private static List<Moving> oldMovingOrder(List<Moving> things) {
+        return things.stream().sorted((entity1, entity2) -> {
+            if (entity1.distance < entity2.distance) {
+                return 1;
+            }
+            if (entity1.distance > entity2.distance) {
+                return -1;
+            }
+            return entity1.id.toString().compareTo(entity2.id.toString());
+        }).collect(Collectors.toList());
+    }
+
+    private static void assertSameMoving(List<Moving> expected, List<Moving> actual) {
+        assertEquals(expected.size(), actual.size());
+        for (int i = 0; i < expected.size(); i++) {
+            assertSame("index " + i, expected.get(i), actual.get(i));
+        }
+    }
+
+    @Test
+    public void rememberedOrderAlwaysMatchesAFreshSort() {
+        Random random = new Random(11);
+        EntitySort.Memo<Moving> memo = new EntitySort.Memo<>();
+        List<Moving> things = new ArrayList<>();
+        UUID shared = new UUID(1, 2);
+        for (int step = 0; step < 3000; step++) {
+            switch (random.nextInt(8)) {
+                case 0:
+                    things.add(new Moving(random.nextInt(10), random.nextInt(6) == 0 ? shared : UUID.randomUUID()));
+                    break;
+                case 1:
+                    if (!things.isEmpty()) {
+                        things.remove(random.nextInt(things.size()));
+                    }
+                    break;
+                case 2:
+                    if (!things.isEmpty()) {
+                        things.get(random.nextInt(things.size())).distance = random.nextInt(10);
+                    }
+                    break;
+                case 3:
+                    if (!things.isEmpty()) {
+                        things.get(random.nextInt(things.size())).id = random.nextBoolean() ? shared : UUID.randomUUID();
+                    }
+                    break;
+                case 4:
+                    if (things.size() > 1) {
+                        java.util.Collections.swap(things, random.nextInt(things.size()), random.nextInt(things.size()));
+                    }
+                    break;
+                case 5:
+                    if (!things.isEmpty()) {
+                        things.set(random.nextInt(things.size()), new Moving(random.nextInt(10), UUID.randomUUID()));
+                    }
+                    break;
+                case 6:
+                    memo.forget();
+                    break;
+                default:
+                    // Nothing changed, as between two render passes of one frame.
+                    break;
+            }
+            List<Moving> remembered = memo.farFirst(things, thing -> thing.distance, thing -> thing.id);
+            assertSameMoving(oldMovingOrder(things), remembered);
+            // Callers get their own list, so changing it must not change what the next call returns.
+            remembered.clear();
+        }
+    }
+
+    @Test
+    public void secondCallWithNothingChangedSkipsTheSort() {
+        int[] uuidStrings = {0};
+        final class CountingId {
+            final String text;
+
+            CountingId(String text) {
+                this.text = text;
+            }
+
+            @Override
+            public String toString() {
+                uuidStrings[0]++;
+                return this.text;
+            }
+        }
+        EntitySort.Memo<Object[]> memo = new EntitySort.Memo<>();
+        List<Object[]> things = new ArrayList<>();
+        for (int i = 0; i < 40; i++) {
+            // All at one distance, so every comparison falls through to the UUID string.
+            things.add(new Object[]{new CountingId(String.format("%02d", 39 - i))});
+        }
+        List<Object[]> first = memo.farFirst(things, thing -> 1.0, thing -> thing[0]);
+        int afterFirst = uuidStrings[0];
+        assertEquals(40, afterFirst);
+        List<Object[]> second = memo.farFirst(things, thing -> 1.0, thing -> thing[0]);
+        assertEquals("no comparisons on the second call", afterFirst, uuidStrings[0]);
+        for (int i = 0; i < 40; i++) {
+            assertSame(things.get(39 - i), first.get(i));
+            assertSame(first.get(i), second.get(i));
+        }
+    }
+
+    @Test
+    public void zeroAndNegativeZeroAreNotTreatedAsTheSameDistance() {
+        EntitySort.Memo<Moving> memo = new EntitySort.Memo<>();
+        List<Moving> things = new ArrayList<>();
+        Moving a = new Moving(0.0, new UUID(0, 5));
+        Moving b = new Moving(0.0, new UUID(0, 1));
+        things.add(a);
+        things.add(b);
+        assertSameMoving(oldMovingOrder(things), memo.farFirst(things, thing -> thing.distance, thing -> thing.id));
+        a.distance = Double.NaN;
+        assertSameMoving(oldMovingOrder(things), memo.farFirst(things, thing -> thing.distance, thing -> thing.id));
+        a.distance = -0.0;
+        assertSameMoving(oldMovingOrder(things), memo.farFirst(things, thing -> thing.distance, thing -> thing.id));
+    }
 }

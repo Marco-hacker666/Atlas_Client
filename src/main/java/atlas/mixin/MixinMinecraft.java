@@ -113,6 +113,7 @@ public abstract class MixinMinecraft {
             at = {@At("HEAD")}
     )
     private void loadWorld(WorldClient worldClient, String string, CallbackInfo callbackInfo) {
+        atlas.util.EntitySort.forget();
         EventManager.call(new LoadWorldEvent(worldClient));
     }
 

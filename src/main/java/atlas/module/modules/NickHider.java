@@ -23,7 +23,11 @@ public class NickHider extends Module {
     public final BooleanProperty level = new BooleanProperty("level", true);
     public final TextProperty alsoHide = new TextProperty("also-hide", "");
 
-    private String patternKey;
+    // What the cached pattern was built from. pattern() runs for every string the font renderer draws or
+    // measures, so it compares these two instead of joining them into a new key string each time.
+    private boolean patternBuilt;
+    private String patternOwn;
+    private String patternExtra;
     private Pattern pattern;
 
     public NickHider() {
@@ -60,15 +64,16 @@ public class NickHider extends Module {
     private Pattern pattern() {
         String own = mc.thePlayer != null ? mc.thePlayer.getName()
                 : mc.getSession() != null ? mc.getSession().getUsername() : null;
-        String key = own + "|" + this.alsoHide.getValue();
-        if (key.equals(this.patternKey)) {
+        String extraNow = this.alsoHide.getValue();
+        if (this.patternBuilt && java.util.Objects.equals(own, this.patternOwn)
+                && java.util.Objects.equals(extraNow, this.patternExtra)) {
             return this.pattern;
         }
         List<String> names = new ArrayList<String>();
         if (own != null && NAME.matcher(own).matches()) {
             names.add(own);
         }
-        String extra = this.alsoHide.getValue();
+        String extra = extraNow;
         if (extra != null) {
             for (String n : extra.split("[,;\\s]+")) {
                 if (NAME.matcher(n).matches() && !names.contains(n)) {
@@ -86,7 +91,9 @@ public class NickHider extends Module {
             regex.append(spaced(n));
         }
         this.pattern = regex.length() == 0 ? null : Pattern.compile(regex.toString(), Pattern.CASE_INSENSITIVE);
-        this.patternKey = key;
+        this.patternOwn = own;
+        this.patternExtra = extraNow;
+        this.patternBuilt = true;
         return this.pattern;
     }
 

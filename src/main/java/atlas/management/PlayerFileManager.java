@@ -86,7 +86,15 @@ public abstract class PlayerFileManager {
     }
 
     public boolean isFriend(String string) {
-        return string != null && this.players.stream().anyMatch(string2 -> string2.equalsIgnoreCase(string));
+        if (string == null) {
+            return false;
+        }
+        for (String string2 : this.players) {
+            if (string2.equalsIgnoreCase(string)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public ArrayList<String> getPlayers() {

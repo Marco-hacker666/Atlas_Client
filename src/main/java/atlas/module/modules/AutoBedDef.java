@@ -258,11 +258,14 @@ public class AutoBedDef extends Module {
         }
     }
 
+    boolean showsProgress() {
+        return isEnabled() && mc.currentScreen == null && showProgress.getValue() && lockedBedFoot != null
+                && mc.fontRendererObj != null;
+    }
+
     @EventTarget
     public void onRender2D(Render2DEvent event) {
-        if (!isEnabled() || mc.currentScreen != null) return;
-        if (!showProgress.getValue() || lockedBedFoot == null) return;
-        if (mc.fontRendererObj == null) return;
+        if (!showsProgress()) return;
 
         String text = String.format("%.0f%%", progress * 100.0f);
 

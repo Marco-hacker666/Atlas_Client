@@ -301,7 +301,7 @@ public class BedDefender extends Module {
         if (!this.isEnabled() || mc.currentScreen != null) {
             return;
         }
-        if (!this.showProgress.getValue()) {
+        if (!this.showProgress.getValue() || this.lockedBedFoot == null) {
             return;
         }
         if (mc.fontRendererObj == null) {
@@ -317,11 +317,14 @@ public class BedDefender extends Module {
 
         ScaledResolution sr = new ScaledResolution(mc);
         int width = mc.fontRendererObj.getStringWidth(text);
+        Module host = Atlas.moduleManager.getModule(AutoBedDef.class);
+        float below = host instanceof AutoBedDef && ((AutoBedDef) host).showsProgress()
+                ? mc.fontRendererObj.FONT_HEIGHT + 2.0F : 0.0F;
 
         mc.fontRendererObj.drawString(
                 text,
                 (float) sr.getScaledWidth() / 2.0F - (float) width / 2.0F,
-                (float) sr.getScaledHeight() / 5.0F * 2.0F,
+                (float) sr.getScaledHeight() / 5.0F * 2.0F + below,
                 this.getProgressColor().getRGB() & 16777215 | -1090519040,
                 true
         );

@@ -149,16 +149,12 @@ public class RenderFixes extends Module {
         return mouseY + getChatRenderOffsetY() * sr.getScaleFactor();
     }
 
-    public static void renderChatHistoryBackground(GuiNewChat chatGui) {
-        renderChatHistoryBackground(chatGui, 1.0F);
-    }
-
-    private static void renderChatHistoryBackground(GuiNewChat chatGui, float fade) {
+    private static void renderChatHistoryBackground(GuiNewChat chatGui, int rows, float fade) {
         if (!isChatActive()) {
             return;
         }
 
-        Bounds bounds = getChatHistoryBounds(chatGui);
+        Bounds bounds = getChatHistoryBounds(chatGui, rows);
         if (bounds == null) {
             return;
         }
@@ -190,6 +186,20 @@ public class RenderFixes extends Module {
         return (int) (255.0D * d0);
     }
 
+    static int shownRows(List<ChatLine> lines, int scrollPos, int lineCount, int updateCounter, boolean open) {
+        if (open) {
+            return lineCount;
+        }
+        int rows = 0;
+        for (int i = 0; i + scrollPos < lines.size() && i < lineCount; ++i) {
+            ChatLine line = lines.get(i + scrollPos);
+            if (line != null && chatLineAlpha(updateCounter - line.getUpdatedCounter(), false) > 3) {
+                rows = i + 1;
+            }
+        }
+        return rows;
+    }
+
     public static boolean renderChat(GuiNewChat chatGui, int updateCounter, List<ChatLine> drawnChatLines, int scrollPos, boolean isScrolled) {
         if (!isChatActive() || chatGui == null || mc.gameSettings == null || mc.fontRendererObj == null) {
             return false;
@@ -219,7 +229,8 @@ public class RenderFixes extends Module {
         if (strongest <= 3) {
             return true;
         }
-        renderChatHistoryBackground(chatGui, strongest / 255.0F);
+        int rows = shownRows(drawnChatLines, scrollPos, lineCount, updateCounter, open);
+        renderChatHistoryBackground(chatGui, rows, strongest / 255.0F);
 
         GlStateManager.pushMatrix();
         GlStateManager.translate((float) getChatRenderOffsetX(), (float) getChatRenderOffsetY(), 0.0F);
@@ -385,7 +396,7 @@ public class RenderFixes extends Module {
         wasMouseDown = mouseDown;
     }
 
-    private static Bounds getChatHistoryBounds(GuiNewChat chatGui) {
+    private static Bounds getChatHistoryBounds(GuiNewChat chatGui, int rows) {
         if (chatGui == null || mc.gameSettings == null || mc.gameSettings.chatVisibility == EntityPlayer.EnumChatVisibility.HIDDEN) {
             return null;
         }
@@ -394,9 +405,9 @@ public class RenderFixes extends Module {
         float scale = Math.max(0.1F, chatGui.getChatScale());
         float rawWidth = (float) Math.ceil(chatGui.getChatWidth() / scale) + 4.0F;
         float width = rawWidth * scale;
-        float height = chatGui.getLineCount() * 9.0F * scale + 8.0F;
+        float height = rows * 9.0F * scale + 8.0F;
         float defaultX = 2.0F - 3.0F;
-        float defaultY = sr.getScaledHeight() - 28.0F - chatGui.getLineCount() * 9.0F * scale - 4.0F;
+        float defaultY = sr.getScaledHeight() - 28.0F - rows * 9.0F * scale - 4.0F;
         float x = defaultX + getChatRenderOffsetX();
         float y = defaultY + getChatRenderOffsetY();
         return new Bounds(x, y, width + 6.0F, height, defaultX, defaultY);

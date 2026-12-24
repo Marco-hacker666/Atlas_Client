@@ -49,6 +49,7 @@ final class AimAssistSlinky {
     void reset() {
         this.target = null;
         this.targetActive = false;
+        this.module.targetHold.clear();
         this.carryYaw = 0.0F;
         this.carryPitch = 0.0F;
         this.lastYaw = Float.NaN;
@@ -124,6 +125,17 @@ final class AimAssistSlinky {
             this.target = null;
             this.targetActive = false;
         }
+        TargetHold hold = this.module.targetHold;
+        if (this.target != null && hold.current() == this.target.getEntityId()
+                && hold.holds(this.module.switchDelay.getValue()) && !this.handOnAnother()
+                && this.consider(this.target, eye, viewYaw, false,
+                new Score(this.module.range.getValue(), (float) this.module.fov.getValue()), picked, enabled)) {
+            hold.choose(this.target.getEntityId(), true, TargetHold.NONE, this.module.switchDelay.getValue());
+            this.previousAim = this.currentAim;
+            this.currentAim = picked[0];
+            this.targetActive = enabled[0];
+            return;
+        }
         EntityPlayer chosen = null;
         Vec3 chosenPoint = null;
         boolean chosenEnabled = false;
@@ -140,12 +152,34 @@ final class AimAssistSlinky {
         if (chosen == null) {
             this.target = null;
             this.targetActive = false;
+            hold.clear();
             return;
+        }
+        if (!single) {
+            hold.choose(chosen.getEntityId(), false, TargetHold.NONE, this.module.switchDelay.getValue());
         }
         this.previousAim = this.target == chosen ? this.currentAim : chosenPoint;
         this.currentAim = chosenPoint;
         this.targetActive = chosenEnabled;
         this.target = chosen;
+    }
+
+    private boolean handOnAnother() {
+        if (mc.objectMouseOver == null || !(mc.objectMouseOver.entityHit instanceof EntityPlayer)) {
+            return false;
+        }
+        EntityPlayer other = (EntityPlayer) mc.objectMouseOver.entityHit;
+        return other != this.target && !this.excluded(other);
+    }
+
+    private boolean excluded(EntityPlayer candidate) {
+        return TeamUtil.isFriend(candidate) || !TargetFilter.accepts(candidate)
+                || this.module.team.getValue() && TeamUtil.isSameTeam(candidate)
+                || this.module.botChecks.getValue() && TeamUtil.isBot(candidate);
+    }
+
+    private static boolean clear(Vec3 from, Vec3 to) {
+        return mc.theWorld.rayTraceBlocks(from, to, false, true, true) == null;
     }
 
     private boolean consider(EntityPlayer candidate, Vec3 eye, float viewYaw, boolean locked, Score best,
@@ -156,9 +190,7 @@ final class AimAssistSlinky {
         if (this.module.ignoreInvisible.getValue() && candidate.isInvisibleToPlayer(mc.thePlayer)) {
             return false;
         }
-        if (TeamUtil.isFriend(candidate) || !TargetFilter.accepts(candidate)
-                || this.module.team.getValue() && TeamUtil.isSameTeam(candidate)
-                || this.module.botChecks.getValue() && TeamUtil.isBot(candidate)) {
+        if (this.excluded(candidate)) {
             return false;
         }
         Vec3 position = new Vec3(candidate.posX, candidate.posY, candidate.posZ);
@@ -177,6 +209,13 @@ final class AimAssistSlinky {
         boolean enabled = true;
         Vec3 point = aimPoint(eye, position, nearest, distance, this.module.hitboxH.getValue(),
                 this.module.hitboxV.getValue(), this.module.randomization.getValue());
+        if (this.module.lineOfSight.getValue() && !clear(eye, point)) {
+            point = CloseAim.visiblePoint(eye, candidate.posX, candidate.posY, candidate.posZ, box, viewYaw,
+                    mc.thePlayer.rotationPitch, AimAssistSlinky::clear);
+            if (point == null) {
+                return false;
+            }
+        }
         float angle = Math.abs(MathHelper.wrapAngleTo180_float(angles(eye, point)[0] - viewYaw));
         if (angle > best.angle) {
             if (!locked) {
@@ -189,9 +228,6 @@ final class AimAssistSlinky {
             health = 20.0F;
         }
         if (health > best.health || candidate.hurtTime > best.hurtTime) {
-            return false;
-        }
-        if (this.module.lineOfSight.getValue() && mc.theWorld.rayTraceBlocks(eye, point, false, true, true) != null) {
             return false;
         }
         if (this.module.targetMode.getValue() != 0) {
@@ -267,6 +303,13 @@ final class AimAssistSlinky {
         float[] desired = angles(eye, lerp(this.previousAim, this.currentAim, partial));
         float yaw = MathHelper.wrapAngleTo180_float(desired[0] - currentYaw);
         float pitch = desired[1] - currentPitch;
+        AxisAlignedBB hitbox = this.target.getEntityBoundingBox().expand(0.1, 0.1, 0.1);
+        if (CloseAim.leavesYaw(hitbox, eye)) {
+            yaw = 0.0F;
+        }
+        if (CloseAim.leavesPitch(hitbox, eye, desired[1], currentPitch)) {
+            pitch = 0.0F;
+        }
         float[] step = this.aimStep(yaw, pitch, seconds, manualYaw, manualPitch);
         this.apply(step[0], step[1]);
         this.lastYaw = mc.thePlayer.rotationYaw;

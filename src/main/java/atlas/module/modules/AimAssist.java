@@ -63,6 +63,10 @@ public class AimAssist extends Module {
 
     public final FloatProperty lead = new FloatProperty("lead", 1.0F, 0.0F, 3.0F, smooth);
     public final BooleanProperty strafeIncrease = new BooleanProperty("strafe-increase", true, smooth);
+
+    public final IntProperty switchDelay = new IntProperty("switch-delay", 5, 0, 10,
+            () -> this.style.getValue() == 0 || this.targetMode.getValue() == 1);
+    final TargetHold targetHold = new TargetHold();
     public final BooleanProperty weaponOnly = new BooleanProperty("weapons-only", true);
     public final BooleanProperty allowTools = new BooleanProperty("allow-tools", false, this.weaponOnly::getValue);
     public final BooleanProperty botChecks = new BooleanProperty("bot-check", true);
@@ -104,7 +108,8 @@ public class AimAssist extends Module {
                 return false;
             } else if (cameraFov && RotationUtil.angleToEntity(entityPlayer) > (float) this.fov.getValue()) {
                 return false;
-            } else if (RotationUtil.rayTrace(entityPlayer) != null) {
+            } else if (RotationUtil.rayTrace(entityPlayer) != null
+                    && this.visiblePoint(entityPlayer, mc.thePlayer.rotationYaw, mc.thePlayer.rotationPitch) == null) {
                 return false;
             } else if (TeamUtil.isFriend(entityPlayer)) {
                 return false;
@@ -114,6 +119,37 @@ public class AimAssist extends Module {
         } else {
             return false;
         }
+    }
+
+    private static boolean clear(Vec3 from, Vec3 to) {
+        return mc.theWorld.rayTraceBlocks(from, to) == null;
+    }
+
+    private Vec3 visiblePoint(EntityPlayer player, float yaw, float pitch) {
+        double border = player.getCollisionBorderSize();
+        return CloseAim.visiblePoint(mc.thePlayer.getPositionEyes(1.0F), player.posX, player.posY, player.posZ,
+                player.getEntityBoundingBox().expand(border, border, border), yaw, pitch, AimAssist::clear);
+    }
+
+    private static int underCrosshair(List<EntityPlayer> players) {
+        if (mc.objectMouseOver != null && mc.objectMouseOver.entityHit instanceof EntityPlayer
+                && players.contains(mc.objectMouseOver.entityHit)) {
+            return mc.objectMouseOver.entityHit.getEntityId();
+        }
+        return TargetHold.NONE;
+    }
+
+    private EntityPlayer heldTarget(List<EntityPlayer> sorted) {
+        EntityPlayer best = sorted.get(0);
+        EntityPlayer current = null;
+        for (EntityPlayer player : sorted) {
+            if (player.getEntityId() == this.targetHold.current()) {
+                current = player;
+            }
+        }
+        int chosen = this.targetHold.choose(best.getEntityId(), current != null, underCrosshair(sorted),
+                this.switchDelay.getValue());
+        return current != null && chosen == current.getEntityId() ? current : best;
     }
 
     private boolean isInReach(EntityPlayer entityPlayer) {
@@ -129,12 +165,14 @@ public class AimAssist extends Module {
     @Override
     public void onEnabled() {
         this.framedAim.reset();
+        this.targetHold.clear();
     }
 
     @Override
     public void onDisabled() {
         this.humanizer.reset();
         this.framedAim.reset();
+        this.targetHold.clear();
     }
 
     @EventTarget
@@ -158,6 +196,7 @@ public class AimAssist extends Module {
         }
         boolean clicking = PlayerUtil.isAttacking() || !this.timer.hasTimeElapsed(350L);
         if (!clicking && !this.silentPreAim.getValue()) {
+            this.targetHold.clear();
             return;
         }
         float cameraYaw = mc.thePlayer.rotationYaw;
@@ -168,6 +207,8 @@ public class AimAssist extends Module {
         EntityPlayer target = null;
         double best = Double.MAX_VALUE;
         boolean bestInReach = false;
+        EntityPlayer current = null;
+        boolean currentInReach = false;
         double preAimRange = this.silentPreAimRange.getValue();
         for (EntityPlayer player : mc.theWorld.playerEntities) {
             if (!this.isValidTarget(player, false)) {
@@ -183,6 +224,10 @@ public class AimAssist extends Module {
                 continue;
             }
             boolean inReach = this.isInReach(player);
+            if (player.getEntityId() == this.targetHold.current()) {
+                current = player;
+                currentInReach = inReach;
+            }
             double score = this.silentScore(player, baseYaw, basePitch);
             if (inReach && !bestInReach || inReach == bestInReach && score < best) {
                 target = player;
@@ -190,7 +235,17 @@ public class AimAssist extends Module {
                 bestInReach = inReach;
             }
         }
-        if (target == null || !this.humanizer.reacted(target.getEntityId(), System.currentTimeMillis())) {
+        if (target == null) {
+            this.targetHold.clear();
+            return;
+        }
+
+        int chosen = this.targetHold.choose(target.getEntityId(), current != null && currentInReach == bestInReach,
+                TargetHold.NONE, this.switchDelay.getValue());
+        if (current != null && chosen == current.getEntityId()) {
+            target = current;
+        }
+        if (!this.humanizer.reacted(target.getEntityId(), System.currentTimeMillis())) {
             return;
         }
 
@@ -200,6 +255,14 @@ public class AimAssist extends Module {
         double px = (box.minX + box.maxX) / 2.0;
         double pz = (box.minZ + box.maxZ) / 2.0;
         double py = box.isVecInside(eyes) ? eyes.yCoord : target.posY + target.getEyeHeight();
+        if (!clear(eyes, new Vec3(px, py, pz))) {
+            Vec3 seen = this.visiblePoint(target, baseYaw, basePitch);
+            if (seen != null) {
+                px = seen.xCoord;
+                py = seen.yCoord;
+                pz = seen.zCoord;
+            }
+        }
         double dx = px - eyes.xCoord;
         double dy = py - eyes.yCoord;
         double dz = pz - eyes.zCoord;
@@ -292,7 +355,9 @@ public class AimAssist extends Module {
                     || this.allowTools.getValue() && ItemUtil.isHoldingTool()) {
                 boolean attacking = PlayerUtil.isAttacking();
                 if (!attacking || !this.isLookingAtBlock()) {
-                    if (attacking || !this.timer.hasTimeElapsed(350L)) {
+                    if (!attacking && this.timer.hasTimeElapsed(350L)) {
+                        this.targetHold.clear();
+                    } else {
                         List<EntityPlayer> inRange = mc.theWorld
                                 .loadedEntityList
                                 .stream()
@@ -301,11 +366,13 @@ public class AimAssist extends Module {
                                 .filter(this::isValidTarget)
                                 .sorted(Comparator.comparingDouble(RotationUtil::distanceToEntity))
                                 .collect(Collectors.toList());
-                        if (!inRange.isEmpty()) {
+                        if (inRange.isEmpty()) {
+                            this.targetHold.clear();
+                        } else {
                             if (inRange.stream().anyMatch(this::isInReach)) {
                                 inRange.removeIf(entityPlayer -> !this.isInReach(entityPlayer));
                             }
-                            EntityPlayer player = inRange.get(0);
+                            EntityPlayer player = this.heldTarget(inRange);
 
                             if (!this.humanizer.reacted(player.getEntityId(), System.currentTimeMillis())) {
                                 return;
@@ -322,23 +389,26 @@ public class AimAssist extends Module {
 
                                 float curYaw = mc.thePlayer.rotationYaw;
                                 float curPitch = mc.thePlayer.rotationPitch;
-                                float[] rotation;
-                                if (this.multipoint.getValue()) {
-                                    Vec3 eyes = mc.thePlayer.getPositionEyes(1.0F);
-                                    Vec3 point = RotationEngine.nearestOnBox(RotationEngine.aimBox(hitbox, 0.15, 0.05, 0.85),
-                                            eyes, curYaw, curPitch);
-                                    rotation = RotationUtil.getRotations(point.xCoord - eyes.xCoord,
-                                            point.yCoord - eyes.yCoord, point.zCoord - eyes.zCoord,
-                                            curYaw, curPitch, 180.0F,
-                                            (float) this.smoothing.getValue() / 100.0F);
-                                } else {
-                                    rotation = RotationUtil.getRotationsToBox(
-                                            hitbox,
-                                            curYaw,
-                                            curPitch,
-                                            180.0F,
-                                            (float) this.smoothing.getValue() / 100.0F
-                                    );
+                                Vec3 eyes = mc.thePlayer.getPositionEyes(1.0F);
+                                Vec3 point = this.multipoint.getValue()
+                                        ? RotationEngine.nearestOnBox(CloseAim.aimBox(hitbox, eyes), eyes, curYaw, curPitch)
+                                        : CloseAim.middle(hitbox, eyes);
+                                if (!clear(eyes, point)) {
+                                    Vec3 seen = this.visiblePoint(player, curYaw, curPitch);
+                                    if (seen != null) {
+                                        point = seen;
+                                    }
+                                }
+                                float[] rotation = RotationUtil.getRotations(point.xCoord - eyes.xCoord,
+                                        point.yCoord - eyes.yCoord, point.zCoord - eyes.zCoord,
+                                        curYaw, curPitch, 180.0F,
+                                        (float) this.smoothing.getValue() / 100.0F);
+
+                                if (CloseAim.leavesYaw(hitbox, eyes)) {
+                                    rotation[0] = curYaw;
+                                }
+                                if (CloseAim.leavesPitch(hitbox, eyes, CloseAim.pitchTo(eyes, point), curPitch)) {
+                                    rotation[1] = curPitch;
                                 }
                                 float yaw = Math.min(Math.abs(this.hSpeed.getValue()), 10.0F);
                                 float pitch = Math.min(Math.abs(this.vSpeed.getValue()), 10.0F);
@@ -397,5 +467,6 @@ public class AimAssist extends Module {
     @atlas.event.EventTarget(whenDisabled = true)
     public void onWorldDropEntities(atlas.events.LoadWorldEvent event) {
         this.framedAim.reset();
+        this.targetHold.clear();
     }
 }

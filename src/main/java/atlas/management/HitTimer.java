@@ -13,19 +13,13 @@ import net.minecraft.network.play.server.S19PacketEntityStatus;
 
 public class HitTimer {
     private static final Minecraft mc = Minecraft.getMinecraft();
-    private static final int SAMPLES = 20;
-    private static final long MAX_DELAY = 500L;
     private static final int MIN_MEASURED = 3;
 
     private static final byte HURT = 2;
 
     private static HitTimer instance;
 
-    private final long[] delays = new long[SAMPLES];
-    private int count;
-    private int next;
-    private volatile long lastAttackAt;
-    private volatile int targetId = -1;
+    private final HitClock clock = new HitClock();
 
     public HitTimer() {
         instance = this;
@@ -51,19 +45,14 @@ public class HitTimer {
         }
         if (event.getPacket() instanceof S19PacketEntityStatus) {
             S19PacketEntityStatus status = (S19PacketEntityStatus) event.getPacket();
-            if (status.getOpCode() != HURT || this.targetId < 0) {
+            if (status.getOpCode() != HURT) {
                 return;
             }
             Entity entity = status.getEntity(mc.theWorld);
-            if (entity == null || entity.getEntityId() != this.targetId) {
+            if (entity == null) {
                 return;
             }
-            long delay = System.currentTimeMillis() - this.lastAttackAt;
-            if (delay >= 0L && delay < MAX_DELAY) {
-                record(delay);
-            }
-
-            this.targetId = -1;
+            this.clock.hurt(entity.getEntityId(), System.currentTimeMillis());
         }
     }
 
@@ -73,19 +62,21 @@ public class HitTimer {
             clear();
         }
         if (event.getType() != atlas.events.SessionEvent.Type.WORLD) {
-            this.targetId = -1;
+            this.clock.forgetTarget();
         }
     }
 
-    synchronized void clear() {
-        this.count = 0;
-        this.next = 0;
+    void clear() {
+        this.clock.clear();
+    }
+
+    void record(long delay) {
+        this.clock.add(delay);
     }
 
     private void noteAttack(Entity entity) {
         if (entity != null) {
-            this.targetId = entity.getEntityId();
-            this.lastAttackAt = System.currentTimeMillis();
+            this.clock.attack(entity.getEntityId(), System.currentTimeMillis());
         }
     }
 
@@ -95,36 +86,25 @@ public class HitTimer {
         }
     }
 
-    synchronized void record(long delay) {
-        this.delays[this.next] = delay;
-        this.next = (this.next + 1) % SAMPLES;
-        if (this.count < SAMPLES) {
-            this.count++;
+    public long averageDelay() {
+        long measured = this.measured();
+        if (measured >= 0L) {
+            return measured;
         }
-    }
-
-    public synchronized long averageDelay() {
-        if (this.count == 0) {
-            int tab = Ping.tab();
-            return tab >= 2 ? tab : 0;
-        }
-        long sum = 0L;
-        for (int i = 0; i < this.count; i++) {
-            sum += this.delays[i];
-        }
-        return sum / this.count;
+        int tab = Ping.known();
+        return tab >= 2 ? tab : Math.max(0L, this.clock.estimate());
     }
 
     public int expectedTicks() {
         return (int) (averageDelay() / 50L);
     }
 
-    public synchronized long measured() {
-        return this.count < MIN_MEASURED ? -1L : averageDelay();
+    public long measured() {
+        return this.clock.samples() < MIN_MEASURED ? -1L : this.clock.estimate();
     }
 
-    public synchronized int samples() {
-        return this.count;
+    public int samples() {
+        return this.clock.samples();
     }
 
     public boolean vulnerable(EntityLivingBase target) {

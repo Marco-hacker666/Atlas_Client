@@ -43,6 +43,8 @@ public final class CombatLog {
 
     private static final double POINT_BLANK = 1.2;
     private static final byte HURT = 2;
+
+    private static final long SERVER_MS = 50L;
     private static final int UNKNOWN = -1;
 
     private static final SwordTrace SWORD = new SwordTrace();
@@ -191,7 +193,7 @@ public final class CombatLog {
         while ((arrived = HURTS.poll()) != null) {
             Hit hit = new Hit();
             hit.at = arrived;
-            hit.moment = arrived - Math.max(0, Ping.own());
+            hit.moment = arrived - Math.max(0, Ping.own()) - SERVER_MS;
             hit.since = this.lastHit == 0L ? Long.MAX_VALUE : arrived - this.lastHit;
             hit.before = this.lastHealth;
             hit.lowest = health;

@@ -419,8 +419,13 @@ public final class VelocityPorts implements PropertyGroup {
         if (player.isBurning() && this.ignoreFire.getValue()) {
             return false;
         }
+        return this.aiming();
+    }
+
+    private boolean aiming() {
+        MovingObjectPosition over = mc.objectMouseOver;
         return !this.owner.onlyWhileTargeting.getValue()
-                || mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY;
+                || over != null && over.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY;
     }
 
     private static boolean moving() {
@@ -885,6 +890,9 @@ public final class VelocityPorts implements PropertyGroup {
         readRawKeys();
         this.movingBackward = rawForward < 0.0F;
         if (!this.canApply()) {
+            if (!this.aiming()) {
+                this.intaveBoostPending = false;
+            }
             return;
         }
         if (this.mode() == OLD_MINEMEN) {
@@ -1384,6 +1392,11 @@ public final class VelocityPorts implements PropertyGroup {
     private void intaveHold(PacketEvent event) {
         EntityPlayerSP player = mc.thePlayer;
         Packet<?> packet = event.getPacket();
+        if (atlas.module.extra.PacketQueue.endsWorld(packet)) {
+            this.intaveBoostPending = false;
+            this.flush(this.intaveQueue);
+            return;
+        }
         boolean delayed = false;
         if (this.canApply()) {
             if (packet instanceof S12PacketEntityVelocity && this.boostable(player)
@@ -1686,6 +1699,18 @@ public final class VelocityPorts implements PropertyGroup {
 
     void disable() {
         this.sync();
+    }
+
+    void onLoadWorld(boolean unload) {
+        this.intaveBoostPending = false;
+        if (unload) {
+            synchronized (this.intaveQueue) {
+                this.intaveQueue.clear();
+            }
+            synchronized (this.polarFlagQueue) {
+                this.polarFlagQueue.clear();
+            }
+        }
     }
 
     private void sync() {

@@ -35,8 +35,8 @@ public class Velocity extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
 
     private int chanceCounter = 0;
-    private boolean pendingExplosion = false;
-    private boolean allowNext = true;
+
+    private final VelocitySource source = new VelocitySource();
     private boolean jumpFlag = false;
 
     private int rotatoTickCounter = 0;
@@ -273,32 +273,29 @@ public class Velocity extends Module {
     @EventTarget
     public void onKnockback(KnockbackEvent event) {
         if (!this.isEnabled() || event.isCancelled()) {
-            this.pendingExplosion = false;
-            this.allowNext = true;
+            this.source.reset();
             return;
         }
+
+        VelocitySource.Kind kind = this.source.next(System.currentTimeMillis(), this.fakeCheck.getValue());
         if (this.isVelocityPaused()) return;
 
-        if (!this.allowNext || !this.fakeCheck.getValue()) {
-            this.allowNext = true;
-            if (this.pendingExplosion) {
-                if (this.mode.getValue() <= 1) {
-                    this.pendingExplosion = false;
-                    boolean keyOnly = this.mode.getValue() == 1;
-                    double h = keyOnly ? 1.0 : share(this.explosionHorizontal.getValue());
-                    double v = keyOnly ? 1.0 : share(this.explosionVertical.getValue());
-                    if (h > 0.0) {
-                        event.setX(event.getX() * h);
-                        event.setZ(event.getZ() * h);
-                    } else {
-                        event.setX(mc.thePlayer.motionX);
-                        event.setZ(mc.thePlayer.motionZ);
-                    }
-                    if (v > 0.0) {
-                        event.setY(event.getY() * v);
-                    } else {
-                        event.setY(mc.thePlayer.motionY);
-                    }
+        if (kind != VelocitySource.Kind.FAKE) {
+            if (kind == VelocitySource.Kind.EXPLOSION && this.mode.getValue() <= 1) {
+                boolean keyOnly = this.mode.getValue() == 1;
+                double h = keyOnly ? 1.0 : share(this.explosionHorizontal.getValue());
+                double v = keyOnly ? 1.0 : share(this.explosionVertical.getValue());
+                if (h > 0.0) {
+                    event.setX(event.getX() * h);
+                    event.setZ(event.getZ() * h);
+                } else {
+                    event.setX(mc.thePlayer.motionX);
+                    event.setZ(mc.thePlayer.motionZ);
+                }
+                if (v > 0.0) {
+                    event.setY(event.getY() * v);
+                } else {
+                    event.setY(mc.thePlayer.motionY);
                 }
             } else {
                 if (this.mode.getValue() <= 1) {
@@ -855,6 +852,18 @@ public class Velocity extends Module {
         }
     }
 
+    @EventTarget(atlas.event.types.Priority.HIGHEST)
+    public void onHurtStatus(PacketEvent event) {
+        if (!this.isEnabled() || event.getType() != EventType.RECEIVE || mc.thePlayer == null || mc.theWorld == null
+                || !(event.getPacket() instanceof S19PacketEntityStatus)) {
+            return;
+        }
+        S19PacketEntityStatus packet = (S19PacketEntityStatus) event.getPacket();
+        if (packet.getOpCode() == 2 && mc.thePlayer.equals(packet.getEntity(mc.theWorld))) {
+            this.source.hurt();
+        }
+    }
+
     @EventTarget
     public void onPacket(PacketEvent event) {
         if (!this.isEnabled() || event.isCancelled()) return;
@@ -907,7 +916,7 @@ public class Velocity extends Module {
                 if (event.getPacket() instanceof S27PacketExplosion) {
                     S27PacketExplosion packet = (S27PacketExplosion) event.getPacket();
                     if (packet.func_149149_c() != 0.0F || packet.func_149144_d() != 0.0F || packet.func_149147_e() != 0.0F) {
-                        this.pendingExplosion = true;
+                        this.source.explosion(System.currentTimeMillis());
                         if (this.explosionHorizontal.getValue() == 0 || this.explosionVertical.getValue() == 0) {
                             event.setCancelled(true);
                         }
@@ -1017,14 +1026,6 @@ public class Velocity extends Module {
                 event.setCancelled(true);
                 mc.getNetHandler().addToSendQueue(new C0FPacketConfirmTransaction(this.vulcanTransaction ? 1 : -1, (short) (this.vulcanTransaction ? -1 : 1), this.vulcanTransaction));
                 this.vulcanTransaction = !this.vulcanTransaction;
-            }
-
-            if (event.getPacket() instanceof S19PacketEntityStatus) {
-                S19PacketEntityStatus packet = (S19PacketEntityStatus) event.getPacket();
-                Entity entity = packet.getEntity(mc.theWorld);
-                if (entity != null && entity.equals(mc.thePlayer) && packet.getOpCode() == 2) {
-                    this.allowNext = false;
-                }
             }
         }
     }
@@ -1258,6 +1259,7 @@ public class Velocity extends Module {
     @EventTarget
     public void onLoadWorld(LoadWorldEvent event) {
         this.onDisabled();
+        this.ports.onLoadWorld(event.isUnload());
     }
 
     @Override
@@ -1265,8 +1267,7 @@ public class Velocity extends Module {
         this.ports.enable();
         this.polarClear();
         this.polarPlan.reset();
-        this.pendingExplosion = false;
-        this.allowNext = true;
+        this.source.reset();
         this.rotatoTickCounter = 0;
         this.targetRotation = null;
         this.knockbackX = 0;
@@ -1315,8 +1316,7 @@ public class Velocity extends Module {
         this.polarPlan.reset();
 
         this.lagRelease(this.lag.drain(System.currentTimeMillis(), 0));
-        this.pendingExplosion = false;
-        this.allowNext = true;
+        this.source.reset();
         this.hasReceivedVelocity = false;
         this.rotatoTickCounter = 0;
         this.targetRotation = null;

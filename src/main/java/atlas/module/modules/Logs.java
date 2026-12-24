@@ -57,6 +57,10 @@ public class Logs extends Module {
         full = false;
     }
 
+    public static boolean writing() {
+        return full;
+    }
+
     static void setFull(boolean on) {
         full = on;
     }

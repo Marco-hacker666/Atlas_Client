@@ -443,6 +443,9 @@ public class AimAssist extends Module {
                                         + MathHelper.wrapAngleTo180_float(rotation[0] + humanYaw - curYaw) * yawStep;
                                 float nextPitch = curPitch + (rotation[1] + humanPitch - curPitch) * pitchStep;
 
+                                atlas.management.CombatLog.turned(player, nextYaw - curYaw, nextPitch - curPitch,
+                                        CloseAim.pitchTo(eyes, point), CloseAim.leavesYaw(hitbox, eyes),
+                                        CloseAim.leavesPitch(hitbox, eyes, CloseAim.pitchTo(eyes, point), curPitch));
                                 Atlas.rotationManager.setRotation(nextYaw, nextPitch, 0, false);
                             }
                         }

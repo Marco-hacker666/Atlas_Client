@@ -304,14 +304,17 @@ final class AimAssistSlinky {
         float yaw = MathHelper.wrapAngleTo180_float(desired[0] - currentYaw);
         float pitch = desired[1] - currentPitch;
         AxisAlignedBB hitbox = this.target.getEntityBoundingBox().expand(0.1, 0.1, 0.1);
-        if (CloseAim.leavesYaw(hitbox, eye)) {
+        boolean keepYaw = CloseAim.leavesYaw(hitbox, eye);
+        boolean keepPitch = CloseAim.leavesPitch(hitbox, eye, desired[1], currentPitch);
+        if (keepYaw) {
             yaw = 0.0F;
         }
-        if (CloseAim.leavesPitch(hitbox, eye, desired[1], currentPitch)) {
+        if (keepPitch) {
             pitch = 0.0F;
         }
         float[] step = this.aimStep(yaw, pitch, seconds, manualYaw, manualPitch);
         this.apply(step[0], step[1]);
+        atlas.management.CombatLog.turned(this.target, step[0], step[1], desired[1], keepYaw, keepPitch);
         this.lastYaw = mc.thePlayer.rotationYaw;
         this.lastPitch = mc.thePlayer.rotationPitch;
     }

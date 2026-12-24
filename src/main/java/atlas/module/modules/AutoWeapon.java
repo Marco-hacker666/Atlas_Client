@@ -99,6 +99,7 @@ public class AutoWeapon extends Module {
         if (this.prevSlot == -1) {
             this.prevSlot = mc.thePlayer.inventory.currentItem;
         }
+        atlas.management.CombatLog.weaponChanged(0, 0.0F);
         mc.thePlayer.inventory.currentItem = bestSlot;
         mc.playerController.updateController();
         if (this.spoof.getValue()) {
@@ -144,6 +145,7 @@ public class AutoWeapon extends Module {
         if (!this.wait.tick(enemy.getEntityId(), this.waitTicks.getValue(), (float) Math.random())) {
             return;
         }
+        atlas.management.CombatLog.weaponChanged(this.wait.waited(), this.wait.drawn());
         this.wait.reset();
         if (this.mode.getValue() == 1) {
             if (this.prevSlot == -1) {
@@ -197,6 +199,10 @@ public class AutoWeapon extends Module {
             }
         }
         this.prevSlot = -1;
+    }
+
+    public int bestSlot() {
+        return this.findBestSlot();
     }
 
     private int findBestSlot() {

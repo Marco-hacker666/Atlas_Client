@@ -183,6 +183,8 @@ public class Atlas {
         moduleManager.modules.put(FlagDetector.class, new FlagDetector());
 
         EventManager.register(new atlas.management.MoveCheck());
+
+        EventManager.register(new atlas.management.CombatLog());
         moduleManager.modules.put(AntiCheat.class, new AntiCheat());
         moduleManager.modules.put(HitCheck.class, new HitCheck());
         moduleManager.modules.put(FightLog.class, new FightLog());

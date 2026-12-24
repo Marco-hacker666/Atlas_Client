@@ -12,6 +12,14 @@ final class WeaponWait {
         this.ticks = 0;
     }
 
+    int waited() {
+        return this.ticks;
+    }
+
+    float drawn() {
+        return this.need;
+    }
+
     boolean tick(int targetId, int waitTicks, float roll) {
         if (targetId == NONE) {
             reset();

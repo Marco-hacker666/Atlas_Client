@@ -4,77 +4,141 @@ import atlas.Atlas;
 import atlas.enums.BlinkModules;
 import atlas.event.EventTarget;
 import atlas.event.types.EventType;
+import atlas.event.types.Priority;
+import atlas.events.AttackEvent;
 import atlas.events.LeftClickMouseEvent;
 import atlas.events.LoadWorldEvent;
+import atlas.events.MoveInputEvent;
 import atlas.events.PacketEvent;
+import atlas.events.Render3DEvent;
 import atlas.events.TickEvent;
 import atlas.events.UpdateEvent;
+import atlas.management.HitTimer;
+import atlas.management.RotationHelper;
+import atlas.mixin.IAccessorEntityPlayerSP;
 import atlas.module.Module;
-import atlas.property.properties.*;
+import atlas.property.properties.BooleanProperty;
+import atlas.property.properties.IntProperty;
+import atlas.property.properties.ModeProperty;
+import atlas.sim.SimTargets;
+import atlas.sim.TargetForecast;
+import atlas.util.AsyncLog;
+import atlas.util.Ping;
+import atlas.util.RotationEngine;
+import atlas.util.RotationUtil;
 import net.minecraft.client.Minecraft;
+import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.network.Packet;
+import net.minecraft.network.play.client.C03PacketPlayer;
 import net.minecraft.network.play.client.C07PacketPlayerDigging;
 import net.minecraft.network.play.client.C08PacketPlayerBlockPlacement;
 import net.minecraft.network.play.client.C09PacketHeldItemChange;
 import net.minecraft.network.play.client.C0APacketAnimation;
+import net.minecraft.network.play.client.C0BPacketEntityAction;
+import net.minecraft.util.AxisAlignedBB;
+import net.minecraft.util.BlockPos;
+import net.minecraft.util.MathHelper;
+import net.minecraft.util.Vec3;
+import net.minecraft.world.World;
+
+import java.io.File;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 
 public class Hitflick extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
 
     private static final int LOOK_PRIORITY = 100;
 
-    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"FLICK", "HAZARD", "DISPLACE", "VOID", "PRETURN"});
-
-    static final int MODE_VOID = 3;
-
-    static final int MODE_PRETURN = 4;
-
     static final atlas.humanize.Humanizer HUMAN = new atlas.humanize.Humanizer(atlas.humanize.Humanizer.CONSUMER_HITFLICK);
 
-    public final ModeProperty direction = new ModeProperty("Direction", 0, new String[]{"Left", "Right", "Back", "Custom"});
-    public final FloatProperty customAngle = new FloatProperty("Custom-Angle", 90F, 1F, 180F, () -> this.direction.getValue() == 3);
-    public final IntProperty cooldown = new IntProperty("Cooldown", 1, 1, 40);
-    public final BooleanProperty blink = new BooleanProperty("Blink", false);
+    static final int DROP = 0;
+    static final int LEFT = 1;
+    static final int RIGHT = 2;
+    static final int PULL = 3;
+
+    public final ModeProperty pushTo = new ModeProperty("push-to", DROP, new String[]{"Drop", "Left", "Right", "Pull"});
+
+    public final ModeProperty openGround = new ModeProperty("open-ground", 0, new String[]{"Side", "Nothing"},
+            () -> this.pushTo.getValue() == DROP);
+
+    public final IntProperty pushAngle = new IntProperty("push-angle", 45, 10, 80,
+            () -> this.pushTo.getValue() == LEFT || this.pushTo.getValue() == RIGHT
+                    || this.pushTo.getValue() == DROP && this.openGround.getValue() == 0);
+    public final BooleanProperty sprintTap = new BooleanProperty("sprint-tap", true);
 
     public final BooleanProperty keepHitbox = new BooleanProperty("Keep-hitbox", false);
 
-    public final ModeProperty moveFix = new ModeProperty("move-fix", 0, new String[]{"NONE", "SILENT", "REAL"});
+    public final BooleanProperty hideTurn = new BooleanProperty("hide-turn", false);
+    public final BooleanProperty showDirection = new BooleanProperty("show-direction", true);
 
-    private long sinceLastFlick;
-    private float originalYaw;
-    private float flickYaw;
-    private FlickState state = FlickState.IDLE;
+    private static final int EARLY = 2;
 
-    private Entity heldTarget;
+    private static final int FORGET_TICKS = 60;
+    private static final long ARROW_MS = 600L;
+
+    private enum State { IDLE, TURNING, TURNED, BACK }
+
+    private State state = State.IDLE;
+    private int tick;
+    private EntityLivingBase held;
+    private int sendAt;
     private boolean sendingHit;
+    private FlickPlan.Choice choice;
 
-    private enum FlickState {
-        IDLE, FLICKING_AWAY, HIT_DUE, RESTORING
-    }
+    private boolean turnedNow;
+    private boolean hiding;
+
+    private EntityLivingBase fought;
+    private int lastHurt;
+    private int lastHitTick = -1000;
+    private final HitWindow window = new HitWindow();
+
+    private volatile boolean sprintSpent;
+    private int tappedAt = -1000;
+    private int side = 1;
+    private int sideAt = -1000;
+
+    private EntityLivingBase arrowTarget;
+    private float arrowYaw;
+    private long arrowAt;
+
+    private final FlickLog log = new FlickLog();
 
     public Hitflick() {
-        super("Hitflick", false, true, "Flick away on hit then restore");
+        super("Hitflick", false, true, "Pushes the target sideways or off an edge: looks that way before the hit");
+    }
+
+    @Override
+    public String[] getSuffix() {
+        return new String[]{this.pushTo.getModeString()};
     }
 
     @Override
     public void onEnabled() {
-        sinceLastFlick = 0;
-        state = FlickState.IDLE;
-        heldTarget = null;
+        this.forget();
     }
 
     @Override
     public void onDisabled() {
+        this.showTurn();
         flushClickSwing();
         sendUsesBehindHit();
-        state = FlickState.IDLE;
-        heldTarget = null;
-        sinceLastFlick = 0;
-        if (blink.getValue()) {
-            Atlas.blinkManager.setBlinkState(false, BlinkModules.HITFLICK);
-        }
+        this.forget();
+    }
+
+    private void forget() {
+        this.state = State.IDLE;
+        this.held = null;
+        this.choice = null;
+        this.turnedNow = false;
+        this.fought = null;
+        this.window.clear();
+        this.sprintSpent = false;
+        this.arrowTarget = null;
+        this.log.drop();
     }
 
     static boolean standsAside() {
@@ -89,34 +153,9 @@ public class Hitflick extends Module {
         return scaffold != null && scaffold.isEnabled();
     }
 
-    public boolean holdHit(Entity target) {
-        if (sendingHit || !this.isRunning() || mc.thePlayer == null) return false;
-        if (state == FlickState.FLICKING_AWAY || state == FlickState.HIT_DUE) {
-            return target == heldTarget;
-        }
-        if (standsAside()) return false;
-        if (target == null || target == mc.thePlayer) return false;
-        if (!(target instanceof EntityLivingBase)) return false;
-
-        boolean restoring = state == FlickState.RESTORING;
-        if (!restoring && sinceLastFlick + 1 < cooldown.getValue()) return false;
-
-        heldTarget = target;
-        if (!restoring) {
-            originalYaw = mc.thePlayer.rotationYaw;
-        }
-        flickYaw = originalYaw + getFlickAngle();
-        state = FlickState.FLICKING_AWAY;
-
-        if (blink.getValue()) {
-            Atlas.blinkManager.setBlinkState(false, Atlas.blinkManager.getBlinkingModule());
-            Atlas.blinkManager.setBlinkState(true, BlinkModules.HITFLICK);
-        }
-        return true;
-    }
-
     public static boolean holdsHit(Entity target) {
-        boolean held = decideHold(target);
+        Hitflick flick = Atlas.moduleManager == null ? null : (Hitflick) Atlas.moduleManager.modules.get(Hitflick.class);
+        boolean held = flick != null && flick.isEnabled() && flick.hold(target);
         if (held) {
             hitWaiting = true;
             dropClickSwing();
@@ -126,33 +165,341 @@ public class Hitflick extends Module {
         return held;
     }
 
-    private static boolean decideHold(Entity target) {
-        if (Atlas.moduleManager == null) {
+    private boolean hold(Entity target) {
+        if (this.sendingHit || mc.thePlayer == null || mc.theWorld == null || target == mc.thePlayer
+                || !(target instanceof EntityLivingBase)) {
             return false;
         }
-        Hitflick flick = (Hitflick) Atlas.moduleManager.modules.get(Hitflick.class);
-        if (flick != null && flick.holdHit(target)) {
+        if (this.state == State.TURNING || this.state == State.TURNED) {
+            return target == this.held;
+        }
+        if (this.state != State.IDLE || standsAside()) {
+            return false;
+        }
+        EntityLivingBase living = (EntityLivingBase) target;
+        this.follow(living);
+        int until = this.window.until(this.tick);
+        if (until > EARLY || !this.steers()) {
+            return false;
+        }
+        FlickPlan.Choice wanted = this.plan(living);
+        if (wanted == null || !this.safeStep(wanted.yaw)) {
+            return false;
+        }
+        this.held = living;
+        this.choice = wanted;
+
+        this.sendAt = this.tick + (until < -1 ? 1 : Math.max(1, until + 1));
+        this.state = State.TURNING;
+        return true;
+    }
+
+    private boolean steers() {
+        if (EnchantmentHelper.getKnockbackModifier(mc.thePlayer) > 0) {
             return true;
         }
-        Displace displace = atlas.module.ModuleBundle.of(Displace.class);
-        return displace != null && displace.holdHit(target);
+        return mc.thePlayer.isSprinting() && ((IAccessorEntityPlayerSP) mc.thePlayer).getServerSprintState()
+                && !this.sprintSpent;
+    }
+
+    private void follow(EntityLivingBase living) {
+        if (living == this.fought && this.tick - this.lastHitTick <= FORGET_TICKS) {
+            return;
+        }
+        this.fought = living;
+        this.lastHurt = living.hurtTime;
+        this.window.seed(this.tick, living.hurtTime, delay());
+    }
+
+    private static int delay() {
+        HitTimer timer = HitTimer.get();
+        if (timer != null && timer.measured() > 0L) {
+            return (int) Math.ceil(timer.measured() / 50.0);
+        }
+        int ping = Ping.known();
+        return ping < 0 ? 4 : (int) Math.ceil((ping + 50) / 50.0);
+    }
+
+    @EventTarget(Priority.LOWEST)
+    public void onAttack(AttackEvent event) {
+        if (!this.isEnabled() || event.isCancelled() || !(event.getTarget() instanceof EntityLivingBase)
+                || mc.thePlayer == null) {
+            return;
+        }
+        this.follow((EntityLivingBase) event.getTarget());
+        if (this.window.until(this.tick) <= 0) {
+            this.sprintSpent = true;
+        }
+        this.window.sent(this.tick);
+        this.lastHitTick = this.tick;
+    }
+
+    private FlickPlan.Choice plan(EntityLivingBase target) {
+        double px = mc.thePlayer.posX;
+        double pz = mc.thePlayer.posZ;
+
+        double[] at = where(target);
+        float straight = FlickPlan.straight(px, pz, at[0], at[2]);
+        switch (this.pushTo.getValue()) {
+            case LEFT:
+                return FlickPlan.toward(straight, -this.pushAngle.getValue());
+            case RIGHT:
+                return FlickPlan.toward(straight, this.pushAngle.getValue());
+            case PULL:
+                return FlickPlan.pull(straight);
+            default:
+                break;
+        }
+        FlickPlan.Choice drop = FlickPlan.drop(ground(mc.theWorld), px, pz, at[0], at[1], at[2], at[3], at[4],
+                target.width / 2.0);
+        if (drop != null) {
+            return drop.push == 0.0 ? null : drop;
+        }
+        return this.openGround.getValue() == 0
+                ? FlickPlan.toward(straight, this.side() * this.pushAngle.getValue()) : null;
+    }
+
+    private int side() {
+        boolean left = mc.gameSettings.keyBindLeft.isKeyDown();
+        if (left != mc.gameSettings.keyBindRight.isKeyDown()) {
+            this.side = left ? -1 : 1;
+        } else if (this.tick - this.sideAt > FORGET_TICKS) {
+            this.side = Math.random() < 0.5 ? -1 : 1;
+        }
+        this.sideAt = this.tick;
+        return this.side;
+    }
+
+    private static double[] where(EntityLivingBase target) {
+        int ahead = delay();
+        TargetForecast path = SimTargets.forecast(target, 12);
+        if (path != null) {
+            int i = Math.max(0, Math.min(path.x.length - 1, Math.max(0, SimTargets.age(target)) + ahead));
+            int before = Math.max(0, i - 1);
+            return new double[]{path.x[i], path.y[i], path.z[i], path.x[i] - path.x[before], path.z[i] - path.z[before]};
+        }
+        double mx = target.posX - target.lastTickPosX;
+        double mz = target.posZ - target.lastTickPosZ;
+        int lead = Math.min(4, ahead);
+        return new double[]{target.posX + mx * lead, target.posY, target.posZ + mz * lead, mx, mz};
+    }
+
+    private static FlickPlan.Ground ground(final World world) {
+        return (x, y, z) -> {
+            BlockPos pos = new BlockPos(x, y, z);
+            return !world.isBlockLoaded(pos) || world.getBlockState(pos).getBlock().getMaterial().blocksMovement();
+        };
+    }
+
+    private boolean safeStep(float yaw) {
+        if (!mc.thePlayer.onGround) {
+            return true;
+        }
+        double radians = Math.toRadians(yaw);
+        double x = mc.thePlayer.posX + 2.0 * mc.thePlayer.motionX - Math.sin(radians) * 0.35;
+        double z = mc.thePlayer.posZ + 2.0 * mc.thePlayer.motionZ + Math.cos(radians) * 0.35;
+        return !FlickPlan.deep(ground(mc.theWorld), x, mc.thePlayer.posY, z, 0.25);
+    }
+
+    @EventTarget(Priority.HIGHEST)
+    public void onGameTick(TickEvent event) {
+        if (event.getType() != EventType.PRE) {
+            return;
+        }
+        this.tick++;
+        this.turnedNow = false;
+        this.showTurn();
+        flushClickSwing();
+        if (!this.isEnabled() || mc.thePlayer == null) {
+            return;
+        }
+        this.watch();
+        if (this.state == State.IDLE || this.state == State.BACK || this.tick < this.sendAt) {
+            return;
+        }
+        EntityLivingBase target = this.held;
+        boolean turned = this.state == State.TURNED;
+        this.held = null;
+        this.state = turned ? State.BACK : State.IDLE;
+        if (target == null || target.isDead || mc.thePlayer.getDistanceToEntity(target) > 6.0F) {
+            sendUsesBehindHit();
+            return;
+        }
+        this.sendingHit = true;
+        try {
+            if (turned) {
+                this.log.sent(target, this.tick, this.choice, mc.thePlayer, this.hideTurn.getValue());
+                this.arrowTarget = target;
+                this.arrowYaw = FlickPlan.straight(mc.thePlayer.posX, mc.thePlayer.posZ, target.posX, target.posZ)
+                        + (float) this.choice.push;
+                this.arrowAt = System.currentTimeMillis();
+            }
+
+            mc.thePlayer.swingItem();
+            mc.playerController.attackEntity(mc.thePlayer, target);
+        } finally {
+            this.sendingHit = false;
+            sendUsesBehindHit();
+        }
+    }
+
+    private void showTurn() {
+        if (this.hiding) {
+            this.hiding = false;
+            Atlas.blinkManager.setBlinkState(false, BlinkModules.HITFLICK);
+        }
+    }
+
+    private void watch() {
+        int delay = delay();
+        this.window.tick(this.tick, delay);
+        EntityLivingBase target = this.fought;
+        if (target != null) {
+            if (target.isDead || target.worldObj != mc.theWorld) {
+                this.fought = null;
+            } else {
+                if (target.hurtTime > this.lastHurt) {
+                    this.log.hurt(target, this.tick, this.window.hurt(this.tick, delay));
+                }
+                this.lastHurt = target.hurtTime;
+            }
+        }
+        this.log.tick(this.tick, delay);
+    }
+
+    @EventTarget(Priority.LOWEST)
+    public void onUpdate(UpdateEvent event) {
+        if (!this.isEnabled() || event.getType() != EventType.PRE || mc.thePlayer == null) {
+            return;
+        }
+        if (this.state == State.TURNING && this.tick >= this.sendAt - 1) {
+            if (this.held == null || this.held.isDead || standsAside()) {
+                return;
+            }
+            FlickPlan.Choice now = this.plan(this.held);
+            if (now != null) {
+                this.choice = now;
+            }
+            float[] wanted = humanTurn(this.choice.yaw, RotationHelper.serverPitch());
+            float yaw = this.keepHitbox.getValue() ? clampToHitbox(this.held, wanted[0], wanted[1]) : wanted[0];
+
+            if (RotationHelper.request(this, yaw, wanted[1], LOOK_PRIORITY, RotationHelper.MOVE_LOOK, false,
+                    RotationHelper.NO_LIMIT, RotationHelper.NO_LIMIT) != null) {
+                this.state = State.TURNED;
+                this.turnedNow = true;
+            }
+        } else if (this.state == State.BACK) {
+            this.state = State.IDLE;
+            if (!standsAside()) {
+                float[] back = this.lookBack();
+                RotationHelper.request(this, back[0], back[1], LOOK_PRIORITY, RotationHelper.MOVE_FIX, false,
+                        RotationHelper.NO_LIMIT, RotationHelper.NO_LIMIT);
+            }
+        }
+    }
+
+    private float[] lookBack() {
+        float yaw = mc.thePlayer.rotationYaw;
+        float pitch = mc.thePlayer.rotationPitch;
+        EntityLivingBase target = this.fought;
+        if (target == null) {
+            return new float[]{yaw, pitch};
+        }
+        AxisAlignedBB box = target.getEntityBoundingBox().expand(0.1, 0.1, 0.1);
+        if (RotationUtil.rayTrace(box, yaw, pitch, 6.0) != null) {
+            return new float[]{yaw, pitch};
+        }
+        Vec3 eyes = mc.thePlayer.getPositionEyes(1.0F);
+        return RotationEngine.rotationsTo(eyes, RotationEngine.nearestOnBox(CloseAim.aimBox(box, eyes), eyes, yaw, pitch), yaw);
+    }
+
+    static float[] humanTurn(float toYaw, float toPitch) {
+        HUMAN.reset();
+        return atlas.humanize.HumanTurn.apply(HUMAN, RotationHelper.serverYaw(), RotationHelper.serverPitch(), toYaw, toPitch);
+    }
+
+    static float clampToHitbox(Entity target, float want, float pitch) {
+        float base = FlickPlan.straight(mc.thePlayer.posX, mc.thePlayer.posZ, target.posX, target.posZ);
+        float diff = MathHelper.wrapAngleTo180_float(want - base);
+        float sign = Math.signum(diff);
+        AxisAlignedBB box = target.getEntityBoundingBox().expand(0.1, 0.1, 0.1);
+        if (RotationUtil.rayTrace(box, base, pitch, 6.0) == null) {
+            return base;
+        }
+        if (RotationUtil.rayTrace(box, want, pitch, 6.0) != null) {
+            return want;
+        }
+        float low = 0.0F;
+        float high = Math.abs(diff);
+        for (int i = 0; i < 10; i++) {
+            float mid = (low + high) / 2.0F;
+            if (RotationUtil.rayTrace(box, base + sign * mid, pitch, 6.0) != null) {
+                low = mid;
+            } else {
+                high = mid;
+            }
+        }
+
+        return base + sign * low * 0.75F;
+    }
+
+    @EventTarget(Priority.LOWEST)
+    public void onMoveInput(MoveInputEvent event) {
+        if (!this.isEnabled() || mc.thePlayer == null || mc.thePlayer.movementInput == null) {
+            return;
+        }
+        if (this.turnedNow) {
+            if (mc.thePlayer.onGround) {
+                mc.thePlayer.movementInput.jump = false;
+            }
+            return;
+        }
+        int until = this.window.until(this.tick);
+        if (this.sprintTap.getValue() && this.sprintSpent && this.state == State.IDLE && this.fought != null
+                && this.tick - this.lastHitTick <= HitWindow.IMMUNE && until >= 2 && until <= 5
+                && this.tick - this.tappedAt > 4 && mc.thePlayer.isSprinting()
+                && mc.thePlayer.movementInput.moveForward > 0.0F && !standsAside() && sprintComesBack()
+                && EnchantmentHelper.getKnockbackModifier(mc.thePlayer) <= 0) {
+            this.tappedAt = this.tick;
+            mc.thePlayer.movementInput.moveForward = 0.0F;
+        }
+    }
+
+    private static boolean sprintComesBack() {
+        Module sprint = Atlas.moduleManager.modules.get(Sprint.class);
+        return sprint != null && sprint.isEnabled() || mc.gameSettings.keyBindSprint.isKeyDown();
     }
 
     private static Packet<?> clickSwing;
     private static boolean swingArmed;
     private static boolean resendingSwing;
 
-    static void armClickSwing() {
-        flushClickSwing();
-        swingArmed = true;
+    @EventTarget(Priority.LOWEST)
+    public void onClickStart(LeftClickMouseEvent event) {
+        if (!event.isCancelled() && this.isEnabled()) {
+            flushClickSwing();
+            swingArmed = true;
+        }
     }
 
-    static void onClickSwingSend(PacketEvent event) {
-        if (event.getType() != EventType.SEND || resendingSwing || event.isCancelled()) {
+    @EventTarget(value = Priority.HIGHEST, whenDisabled = true)
+    public void onSend(PacketEvent event) {
+        if (event.getType() != EventType.SEND || event.isCancelled()) {
             return;
         }
-        if (swingArmed && clickSwing == null && event.getPacket() instanceof C0APacketAnimation) {
-            clickSwing = event.getPacket();
+        Packet<?> packet = event.getPacket();
+        if (packet instanceof C0BPacketEntityAction
+                && ((C0BPacketEntityAction) packet).getAction() == C0BPacketEntityAction.Action.START_SPRINTING) {
+            this.sprintSpent = false;
+        }
+        if (packet instanceof C03PacketPlayer && this.turnedNow && !this.hiding && this.isEnabled() && this.hideTurn.getValue()) {
+            this.hiding = Atlas.blinkManager.setBlinkState(true, BlinkModules.HITFLICK);
+        }
+        if (resendingSwing) {
+            return;
+        }
+        if (swingArmed && clickSwing == null && packet instanceof C0APacketAnimation) {
+            clickSwing = packet;
             event.setCancelled(true);
             return;
         }
@@ -162,7 +509,6 @@ public class Hitflick extends Module {
         if (!hitWaiting || sendingUses) {
             return;
         }
-        Packet<?> packet = event.getPacket();
         if (waitsForHit(packet, !usesBehindHit.isEmpty())) {
             usesBehindHit.add(packet);
             event.setCancelled(true);
@@ -223,135 +569,133 @@ public class Hitflick extends Module {
         }
     }
 
-    @EventTarget(atlas.event.types.Priority.LOWEST)
-    public void onClickStart(LeftClickMouseEvent event) {
-        if (!event.isCancelled() && this.mode.getValue() == 0) {
-            armClickSwing();
-        }
-    }
-
-    @EventTarget(atlas.event.types.Priority.HIGHEST)
-    public void onClickSwingPacket(PacketEvent event) {
-        onClickSwingSend(event);
-    }
-
     @EventTarget(whenDisabled = true)
-    public void onWorldDropSwing(LoadWorldEvent event) {
+    public void onWorld(LoadWorldEvent event) {
         dropClickSwing();
         usesBehindHit.clear();
         hitWaiting = false;
+        this.log.total();
+        this.forget();
     }
 
     @EventTarget
-    public void onGameTick(TickEvent event) {
-        if (event.getType() != EventType.PRE) return;
-        flushClickSwing();
-        if (state != FlickState.HIT_DUE) return;
-        Entity target = heldTarget;
-        heldTarget = null;
-        state = FlickState.RESTORING;
-        if (target == null || target.isDead || mc.thePlayer == null || mc.thePlayer.getDistanceToEntity(target) > 6.0F) {
-            sendUsesBehindHit();
+    public void onRender(Render3DEvent event) {
+        long age = System.currentTimeMillis() - this.arrowAt;
+        if (!this.isEnabled() || !this.showDirection.getValue() || this.arrowTarget == null || this.arrowTarget.isDead
+                || age > ARROW_MS) {
+            this.arrowTarget = null;
             return;
         }
-        sendingHit = true;
-        try {
-            mc.thePlayer.swingItem();
-            mc.playerController.attackEntity(mc.thePlayer, target);
-        } finally {
-            sendingHit = false;
-            sendUsesBehindHit();
-        }
+        PushArrow.draw(this.arrowTarget, this.arrowYaw, 1.0F - (float) age / ARROW_MS, event.getPartialTicks());
     }
 
-    @EventTarget(atlas.event.types.Priority.LOWEST)
-    public void onUpdate(UpdateEvent event) {
-        if (!this.isEnabled()) return;
-        if (event.getType() != EventType.PRE) return;
-        if (mc.thePlayer == null) return;
+    private static final class FlickLog {
+        private static final File DIR = new File("./config/Atlas/");
 
-        if (state == FlickState.IDLE) {
-            sinceLastFlick++;
-            return;
+        private static final int WATCH_TICKS = 7;
+        private final SimpleDateFormat stamp = new SimpleDateFormat("HH:mm:ss.SSS");
+        private File file;
+
+        private EntityLivingBase target;
+        private int sentAt;
+        private int hurtAt;
+        private double push;
+        private int toDrop;
+        private float straight;
+        private double distance;
+        private boolean hidden;
+        private double fromX;
+        private double fromZ;
+
+        private int turned;
+        private int landed;
+        private int judged;
+        private double wantedSum;
+        private double movedSum;
+
+        void drop() {
+            this.target = null;
         }
 
-        boolean aside = standsAside();
-        if (state == FlickState.FLICKING_AWAY) {
-            if (!aside) {
-                float[] wanted = humanTurn(flickYaw, atlas.management.RotationHelper.serverPitch());
-                rotate(keepHitbox.getValue() && heldTarget != null
-                        ? Displace.clampToHitbox(heldTarget, wanted[0], wanted[1]) : wanted[0], wanted[1]);
+        void sent(EntityLivingBase to, int tick, FlickPlan.Choice choice, Entity from, boolean hidden) {
+            this.hidden = hidden;
+            this.target = to;
+            this.sentAt = tick;
+            this.hurtAt = -1;
+            this.push = choice.push;
+            this.toDrop = choice.ticks;
+            this.straight = FlickPlan.straight(from.posX, from.posZ, to.posX, to.posZ);
+            this.distance = from.getDistanceToEntity(to);
+            this.turned++;
+        }
+
+        void hurt(EntityLivingBase who, int tick, int sent) {
+            if (who == this.target && this.hurtAt < 0 && sent == this.sentAt) {
+                this.hurtAt = tick;
+                this.fromX = who.serverPosX / 32.0;
+                this.fromZ = who.serverPosZ / 32.0;
+                this.landed++;
             }
-            state = FlickState.HIT_DUE;
-        } else if (state == FlickState.RESTORING) {
-            if (!aside) {
-                rotate(originalYaw, atlas.management.RotationHelper.serverPitch());
+        }
+
+        void tick(int tick, int delay) {
+            if (this.target == null) {
+                return;
             }
-            state = FlickState.IDLE;
-            sinceLastFlick = 0;
-            if (blink.getValue()) {
-                Atlas.blinkManager.setBlinkState(false, BlinkModules.HITFLICK);
-            }
-        }
-    }
-
-    private void rotate(float yaw, float pitch) {
-        int move = moveFix.getValue() == 0 ? atlas.management.RotationHelper.MOVE_CAMERA
-                : moveFix.getValue() == 1 ? atlas.management.RotationHelper.MOVE_FIX
-                : atlas.management.RotationHelper.MOVE_LOOK;
-
-        float[] look = atlas.management.RotationHelper.request(this, yaw, pitch, LOOK_PRIORITY, move,
-                false, atlas.management.RotationHelper.NO_LIMIT, atlas.management.RotationHelper.NO_LIMIT);
-        if (look == null) {
-            return;
-        }
-        if (moveFix.getModeString().equals("REAL")) {
-            Atlas.rotationManager.setRotation(look[0], look[1], LOOK_PRIORITY, false);
-        }
-    }
-
-    static float[] humanTurn(float toYaw, float toPitch) {
-        HUMAN.reset();
-        return atlas.humanize.HumanTurn.apply(HUMAN, atlas.management.RotationHelper.serverYaw(),
-                atlas.management.RotationHelper.serverPitch(), toYaw, toPitch);
-    }
-
-    private float getFlickAngle() {
-        switch (direction.getValue()) {
-            case 0: return -90F;
-            case 1: return 90F;
-            case 2: return 180F;
-            case 3: return customAngle.getValue();
-            default: return 90F;
-        }
-    }
-
-    public final atlas.module.ModuleBundle hazardMerged = atlas.module.ModuleBundle.forMode(this,
-                    new KBDisplacement(), "hazard", "Hazard", () -> this.mode.getValue() == 1)
-            .deselectWith(() -> this.mode.setValue(0)).selectWith(() -> this.mode.setValue(1));
-    public final atlas.module.ModuleBundle displaceMerged = atlas.module.ModuleBundle.forMode(this,
-                    new Displace(), "displace", "Displace", this::displaceSelected)
-            .deselectWith(() -> this.mode.setValue(0)).selectWith(() -> {
-                if (!this.displaceSelected()) {
-                    this.mode.setValue(2);
+            String head = String.format("%s %.1fm | %s", this.target.getName(), this.distance,
+                    (this.toDrop >= 0 ? "to a drop " + this.toDrop + "t away" : "sideways") + (this.hidden ? " | hidden" : ""));
+            if (this.hurtAt < 0) {
+                if (tick - this.sentAt > delay + HitWindow.LATE + 2) {
+                    this.write(head + " | look turned " + Math.round(turnOf(this.push)) + " | no hurt came back");
+                    this.target = null;
                 }
-            });
-    public final atlas.module.ModuleBundle preTurnMerged = atlas.module.ModuleBundle.forMode(this,
-                    new PreTurnDisplacement(), "preturn", "Pre-turn", () -> this.mode.getValue() == MODE_PRETURN)
-            .deselectWith(() -> this.mode.setValue(0));
+                return;
+            }
+            if (tick - this.hurtAt < WATCH_TICKS) {
+                return;
+            }
+            double dx = this.target.serverPosX / 32.0 - this.fromX;
+            double dz = this.target.serverPosZ / 32.0 - this.fromZ;
+            double far = Math.hypot(dx, dz);
+            String went = "stayed where it was";
+            if (far > 0.3) {
+                double off = MathHelper.wrapAngleTo180_float(FlickPlan.straight(0.0, 0.0, dx, dz) - this.straight);
+                went = String.format("went %.0f, %.1f blocks", off, far);
+                this.judged++;
 
-    boolean displaceSelected() {
-        return this.mode.getValue() == 2 || this.mode.getValue() == MODE_VOID;
-    }
+                this.wantedSum += Math.abs(this.push);
+                this.movedSum += off * Math.signum(this.push);
+            }
+            this.write(String.format("%s | look turned %.0f | hurt after %dt | pushed %.0f off straight (right +) | %s", head,
+                    turnOf(this.push), this.hurtAt - this.sentAt, this.push, went));
+            this.target = null;
+        }
 
-    {
-        this.pauseWhen(() -> this.mode.getValue() != 0);
-        java.util.function.BooleanSupplier flick = () -> this.mode.getValue() == 0;
-        this.direction.alsoWhen(flick);
-        this.customAngle.alsoWhen(flick);
-        this.cooldown.alsoWhen(flick);
-        this.blink.alsoWhen(flick);
-        this.keepHitbox.alsoWhen(flick);
-        this.moveFix.alsoWhen(flick);
+        private static double turnOf(double push) {
+            return Math.abs(push) > 170.0 ? 180.0 : FlickPlan.lookFor(push);
+        }
+
+        void total() {
+            if (this.turned > 0) {
+                this.write(String.format("TOTAL %d turned hits, %d landed | %d targets that moved: meant %.0f off straight, went %.0f",
+                        this.turned, this.landed, this.judged, this.judged == 0 ? 0.0 : this.wantedSum / this.judged,
+                        this.judged == 0 ? 0.0 : this.movedSum / this.judged));
+            }
+            this.turned = 0;
+            this.landed = 0;
+            this.judged = 0;
+            this.wantedSum = 0.0;
+            this.movedSum = 0.0;
+        }
+
+        private void write(String line) {
+            if (!Logs.writing()) {
+                return;
+            }
+            if (this.file == null) {
+                this.file = new File(DIR, "flick-" + new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date()) + ".txt");
+            }
+            AsyncLog.append(this.file, this.stamp.format(new Date()) + "  " + line);
+        }
     }
 }

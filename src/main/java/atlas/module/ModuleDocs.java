@@ -331,6 +331,7 @@ public final class ModuleDocs {
         help("AimAssist", "hitbox-v", "上下：把瞄準點從眼睛高度往最近點拉（0-1）。");
         help("AimAssist", "dead-zone", "最後這幾度不轉。");
         help("AimAssist", "target-mode", "Single：鎖一個目標。Switch：每 tick 依 sort-by 選最好的。");
+        help("AimAssist", "max-turn", "Smooth：一個 tick 最多轉幾度。貼身時敵人從旁邊穿過去，畫面不會被猛然甩過去。");
         help("AimAssist", "switch-delay", "Smooth 和 Switch：一個目標至少瞄這麼多 tick 才能換下一個，兩個敵人並排時畫面不會來回拉。準心移到另一個敵人身上就馬上放開。0 = 關。");
         help("AimAssist", "mode", "Smooth 專用。NORMAL：轉你的畫面。SILENT：畫面不動，只有伺服器收到的視角轉向敵人；點擊照這個視角打。");
         help("AimAssist", "max-offset", "SILENT：伺服器視角最多偏離你的畫面幾度；沒有目標時會慢慢轉回畫面。");
@@ -360,7 +361,14 @@ public final class ModuleDocs {
         help("KnockbackDelay", "RealtimeDamage", "自己受傷的封包照常即時到，比擊退早。關掉（預設）才像真的網路慢：受傷和擊退一起到，JumpReset 會在擊退時跳。");
         d("AutoHeal", "血量低時自動使用治療物品（湯、藥水、頭）。");
         d("BackTrack", "對手往後退時，暫時把他留在你最後看到的位置，讓攻擊還能打到伺服器記錄中的位置。");
-        d("Hitflick", "改變你打出去的擊退方向：FLICK 打中瞬間甩開視角再轉回；HAZARD 靜默轉向附近的虛空或岩漿；DISPLACE 攻擊瞬間轉向虛空或指定角度；PRETURN 打之前先轉一個 tick 再打。");
+        d("Hitflick", "改變對手被擊退的方向：打中前一個 tick 先讓伺服器看到你轉頭，再把這一下打出去，然後立刻轉回來。畫面不動。需要衝刺或擊退附魔。");
+        help("Hitflick", "push-to", "Drop：把人推向附近的虛空或高處邊緣，附近沒有就照 open-ground。Left／Right：往左或往右推。Pull：幾乎不推開，方便連打。");
+        help("Hitflick", "open-ground", "Drop 找不到邊緣時：Side 往旁邊推（照你按的 A／D，沒按就隨機選一邊），Nothing 照平常打。");
+        help("Hitflick", "push-angle", "把對手推離正後方幾度。視角要轉得比這個多：推 45 度要轉約 79 度。");
+        help("Hitflick", "sprint-tap", "每打中一下，伺服器就會取消你的衝刺，沒有衝刺就推不了方向。開著時會在兩下之間放開前進鍵 1 tick，重新衝刺。");
+        help("Hitflick", "hide-turn", "把轉頭的封包扣住 1 tick，讓轉頭、攻擊、轉回一起到伺服器，其他玩家看不到你甩頭。反作弊還是看得到。如果拉回變多就關掉。");
+        help("Hitflick", "Keep-hitbox", "只轉到視角還打得到對手的角度，3 格外只剩 5～10 度，幾乎推不動。伺服器會取消轉頭的攻擊時才開。");
+        help("Hitflick", "show-direction", "在對手身上畫箭頭，顯示這一下往哪裡推。");
         help("InvulnBlink", "max-ticks", "最多扣住幾 tick。實際會依延遲自動縮短，保證在你的無敵結束前放出。");
         help("InvulnBlink", "min-ticks", "算出來能扣的 tick 少於這個就不啟動（延遲太高時不值得）。");
         help("InvulnBlink", "margin", "保留幾 tick 的安全餘量，越大越早放出。");
@@ -381,11 +389,6 @@ public final class ModuleDocs {
         help("EdgeGuard", "block-rescue", "走不回來時（例如一格寬的橋被往側邊打）原地站著，讓 Clutch 先在擊退落點放方塊。需要開著 Clutch、快捷欄有方塊。");
         help("EdgeGuard", "air-steer", "放出擊退後，在空中繼續往安全的方向按鍵。");
         help("EdgeGuard", "log", "FILE：每次判斷寫進 config/Atlas/edgeguard-*.txt。");
-        help("Hitflick", "Keep-hitbox", "FLICK：只甩到視角還打得到對手碰撞箱的角度（Grim、Polar 會檢查），開著時只有 5～10 度。關掉可以照 Direction 甩滿，但會檢查視角的伺服器不算那一下。");
-        help("Hitflick", "mode", "FLICK：甩開再轉回。HAZARD：原本的 KBDisplacement。DISPLACE：原本的 Displace。VOID：只在目標靠近虛空邊緣時轉向，把人打下去。PRETURN：打之前一個 tick 先轉，下一個 tick 轉回並打出去。各自的設定在下面。");
-        help("Hitflick", "displace-Turn-range", "只在目標距離這麼多格內才轉；更遠的打擊直接用原本視角送出。打擊仍要命中時，1 格約可轉 22 度，2 格約 11 度，3 格約 8 度。0 為關閉。");
-        help("Hitflick", "displace-Void-edge", "VOID：目標距離虛空邊緣幾格內才轉向。");
-        help("Hitflick", "displace-Void-max-turn", "VOID：虛空方向最多偏離目標方向幾度。開 Keep-hitbox 時上限 25 度。");
         d("ServerLag", "把伺服器送來的封包延後處理，模擬伺服器延遲；受傷、血量、音效、聊天照常即時。可當成 FakeLag 的「收到延遲」一起用。");
         d("FakeLag", "延後送出自己的移動，讓伺服器上的你落後於實際位置，方便先手。");
         help("FakeLag", "ramp", "PING：重置之後延遲怎麼回來。INSTANT：下一次重抽時直接跳回去；SMOOTH：照 ramp-speed 慢慢爬回去。延遲本身是 delay 到 delay + delay-random 之間隨機，每 400-600 毫秒重抽一次。");
@@ -473,29 +476,12 @@ public final class ModuleDocs {
         help("AntiBounce", "log", "每次卡住寫一行到 config/Atlas/stuck-*.txt：卡在哪個方塊、是不是自己剛放的、離上次被拉回多久、延遲、怎麼出來的。");
         help("BlockHit", "ManualChance", "每次打中後舉劍一下的機率（每秒格擋次數 = CPS × 機率）。Silent Aura 自己有格擋時不作用。");
         d("ThrowAura", "自動把雪球、蛋等投擲物丟向敵人。");
-        d("Displace", "攻擊瞬間轉向，把對手的擊退方向導向虛空或指定方向。");
-        help("Displace", "Dynamic-angle", "Static：照 Yaw-offset 和 Direction 轉。Dynamic：先找旁邊的虛空，找不到就照 Yaw-offset 和 Direction 轉。");
-        help("Displace", "Keep-hitbox", "打人的那一下伺服器那邊的視角只轉到還能打到對手碰撞箱的角度（Grim、Polar 會檢查視角打不打得到）；轉太多那一下就不算。開著時只能偏 5～10 度，而且只影響疾跑和擊退附魔那部分的擊退，在 Pika、Grim 這類伺服器上效果很小。關掉＝照設定的角度轉，只適合不檢查攻擊視角的伺服器。");
         d("KeepSprint", "攻擊後不讓衝刺被打斷，保持移動速度。");
         d("InvulnTiming", "算準目標無敵時間結束的時機再出手，並把多餘的攻擊轉給打得動的人。");
         d("FightBrain", "判斷每一場戰鬥現在在哪個階段（接近、我在連段、互換、被連段），讓戰鬥模組照階段做事：連段和互換時，對手還在無敵的點擊不送，保住你的速度和疾跑，等無敵結束那一下才打；被連段時每一下都送（疾跑攻擊減少被擊退的距離），並讓 KnockbackDelay 每一下都延遲，留在範圍內反打。不送任何自己的封包。");
         d("EdgeGuard", "在邊緣被打、這一下擊退會把你推進虛空時，先把擊退扣住幾 tick，讓你往內走再吃擊退；一格寬的橋被往側邊打時則原地站著，讓 Clutch 先在落點放方塊。會先模擬擊退落點，落得回方塊上就不扣。只在地面、附近有敵人、旁邊有落差時準備；扣住時連後面的封包一起扣，伺服器看起來只是網路慢。");
         d("InvulnBlink", "被打中後你有約半秒無敵，這段時間把自己的封包扣住：你照常移動、出手，對手看到的你是定住的；無敵結束前一次放出，你瞬間出現在新位置，攻擊同時送到。延遲太高、附近沒敵人、腳下是虛空、在水裡或梯子上時不會啟動；伺服器拉回時立刻停止。");
         d("KeepRange", "連擊中自動放開前進（S-tap），避免貼太近浪費對手的擊退。");
-        d("PreTurnDisplacement", "打中之前先轉一個 tick 的伺服器視角，下一個 tick 轉回並打出去，讓疾跑擊退往那個方向推。");
-        help("PreTurnDisplacement", "kind", "Constant：照 Yaw-offset 轉。Dynamic：模擬每個方向的擊退飛行，挑能把人打下邊緣、底下最深的方向；找不到就用 Fallback。");
-        help("PreTurnDisplacement", "Yaw-offset-min", "Constant：轉向的角度範圍（相對你的視角），每次隨機取一個整數。");
-        help("PreTurnDisplacement", "Min-fall", "Dynamic：模擬的目標掉超過這麼多格就停止追蹤。");
-        help("PreTurnDisplacement", "Candidates", "Dynamic：一圈要試幾個方向。");
-        help("PreTurnDisplacement", "Fallback", "Dynamic 找不到邊緣時：Constant 照 Fallback-yaw 轉，None 不轉。");
-        help("PreTurnDisplacement", "Pitch-offset-min", "轉向時俯仰角隨機偏移的範圍。");
-        help("PreTurnDisplacement", "Force-attack", "轉回那個 tick 你沒點的話，準心對著生物就自動補一下（被打歪的就是這一下）。");
-        help("PreTurnDisplacement", "Only-aura-target", "只對 Aura 的目標轉。關掉時：停手 250 毫秒後準心 4 格內的生物（Aura 有目標時用它的）。");
-        help("PreTurnDisplacement", "Max-hurt-time", "目標的受傷時間超過這個就不轉（0＝只在打得進去的時候）。");
-        help("PreTurnDisplacement", "Keys", "方向熱鍵的數量。按一下鎖定下一次轉向的角度（相對你的視角），再按一次取消。");
-        help("PreTurnDisplacement", "Compass", "在畫面上畫出方向熱鍵的羅盤，鎖定的那個會變色。");
-        help("PreTurnDisplacement", "Debug", "在聊天欄顯示擊退方向被轉了幾度。");
-        d("KBDisplacement", "手動打人時，靜默把擊退方向轉向附近的危險（虛空、岩漿）。");
         // Ported from OpenSkid
         d("KeyStrokes", "在畫面上顯示 WASD、空白鍵和滑鼠按鍵（含 CPS）。CPS 會算進每一次送進遊戲的點擊，包括 AutoClicker 的。可在 HUD 編輯器拖曳。");
         d("PotionHUD", "在畫面上列出目前的藥水效果和剩餘時間。可在 HUD 編輯器拖曳。");
@@ -781,6 +767,7 @@ public final class ModuleDocs {
         d("ChestAura", "自動打開附近的箱子。");
         d("ChestStealer", "打開箱子時自動把有用的東西拿走。");
         d("FastPlace", "加快放方塊的速度。");
+        help("FastPlace", "landing-wait", "連續放兩塊、馬上踩上第二塊時，晚 1～2 tick 才告訴伺服器你踩上去了，讓它先把方塊放好，減少被拉回。Clutch 的方塊也算；開 Scaffold 時不作用。");
         d("SpeedMine", "加快挖方塊。BreakSpeed：工具原本的挖掘速度乘上 multiplier（1.4 約快 40%）。FinishEarly：挖到一定進度就提早完成，speed 100% 是原版伺服器能接受的最快（原版時間的 70%）。");
 
         d("ESP", "在其他玩家身上畫外框或光暈，隔牆也看得到。");
@@ -1153,16 +1140,6 @@ public final class ModuleDocs {
                 h("PING 模式", "ramp", "ramp-speed", "dash", "dash-time", "reset-distance", "server-reach",
                         "start-delay", "flush-time"),
                 h("顯示與除錯", "log"));
-        g("PreTurnDisplacement",
-                h("方向", "kind", "Yaw-offset-*", "Min-fall", "Candidates", "Fallback*", "Pitch-offset-*"),
-                h("觸發", "Force-attack", "Only-aura-target", "Max-hurt-time"),
-                h("熱鍵", "Keys", "Key-*"),
-                h("顯示與除錯", "Compass*", "Debug"));
-        g("Displace",
-                h("觸發", "Hit-mode", "Max-hurt-time", "Hit-cooldown", "Has-knockback", "Item-whitelist",
-                        "Whitelisted-items", "Ignore-teammates", "Only-facing-away"),
-                h("虛空", "Find-void", "Void-*"),
-                h("其他", "Blink", "Keep-hitbox", "Show-direction"));
         g("BackTrack",
                 h("延遲", "adaptive", "normal-delay", "adaptive-delay", "randomize", "hold", "release-on-hit",
                         "interrupt-lagrange"),

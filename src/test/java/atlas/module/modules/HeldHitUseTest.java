@@ -42,6 +42,17 @@ public class HeldHitUseTest {
     }
 
     @Test
+    public void noTurnDuringACatch() {
+        atlas.management.Arbiter.setCatching("Clutch", true);
+        try {
+            assertTrue(Hitflick.standsAside());
+        } finally {
+            atlas.management.Arbiter.setCatching("Clutch", false);
+        }
+        assertFalse(atlas.management.Arbiter.catching());
+    }
+
+    @Test
     public void strafeSpeedStopsGrowing() {
         double speed = 0.28;
         for (int tick = 0; tick < 2000; tick++) {

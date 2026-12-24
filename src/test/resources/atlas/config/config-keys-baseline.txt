@@ -799,19 +799,6 @@ Disabler vulcan-packet-tick
 Disabler vulcan-scaffold
 Disabler watchdog-inventory
 Disabler watchdog-motion
-Displace #name Displace
-Displace Blink
-Displace Delay
-Displace Direction
-Displace Dynamic-angle
-Displace Find-void
-Displace Has-knockback
-Displace Ignore-teammates
-Displace Item-whitelist
-Displace Keep-hitbox
-Displace Show-direction
-Displace Whitelisted-items
-Displace Yaw-offset
 DynamicIsland AccentColor
 DynamicIsland Glow
 DynamicIsland offset-x
@@ -1042,13 +1029,13 @@ HitSelect preference
 HitSelect reduce
 HitSelect timing
 Hitflick #name Hitflick
-Hitflick Blink
-Hitflick Cooldown
-Hitflick Custom-Angle
-Hitflick Direction
 Hitflick Keep-hitbox
-Hitflick mode
-Hitflick move-fix
+Hitflick hide-turn
+Hitflick open-ground
+Hitflick push-angle
+Hitflick push-to
+Hitflick show-direction
+Hitflick sprint-tap
 Hotbar #name Hotbar
 Hotbar offset-x
 Hotbar offset-y
@@ -1151,10 +1138,6 @@ JumpReset only-if-helps
 JumpReset pause-when
 JumpReset range
 JumpReset require-sprint
-KBDisplacement #name KBDisplacement
-KBDisplacement debug
-KBDisplacement rotation-speed
-KBDisplacement tracking-range
 KeepRange #name KeepRange
 KeepRange combo-to-start
 KeepRange disable-near-edge

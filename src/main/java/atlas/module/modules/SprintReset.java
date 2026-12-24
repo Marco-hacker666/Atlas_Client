@@ -13,7 +13,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.network.play.client.C03PacketPlayer;
-import net.minecraft.network.play.client.C0BPacketEntityAction;
 
 public class SprintReset extends Module {
     public final ModeProperty mode = new ModeProperty("Mode", 1, new String[]{"PACKET", "LEGIT", "SILENT", "SOFT", "CRAB", "ZEST"});
@@ -235,12 +234,7 @@ public class SprintReset extends Module {
         }
         if (mode.getValue() == 2 && needsReset && ticksSinceAttack >= 1) {
             if (mc.thePlayer.isSprinting()) {
-                mc.thePlayer.sendQueue.addToSendQueue(
-                        new C0BPacketEntityAction(mc.thePlayer, C0BPacketEntityAction.Action.STOP_SPRINTING)
-                );
-                mc.thePlayer.sendQueue.addToSendQueue(
-                        new C0BPacketEntityAction(mc.thePlayer, C0BPacketEntityAction.Action.START_SPRINTING)
-                );
+                atlas.util.SprintPackets.restart(1);
             }
             needsReset = false;
             attacked = false;
@@ -254,12 +248,7 @@ public class SprintReset extends Module {
     }
 
     private void handlePacketReset() {
-        mc.thePlayer.sendQueue.addToSendQueue(
-                new C0BPacketEntityAction(mc.thePlayer, C0BPacketEntityAction.Action.STOP_SPRINTING)
-        );
-        mc.thePlayer.sendQueue.addToSendQueue(
-                new C0BPacketEntityAction(mc.thePlayer, C0BPacketEntityAction.Action.START_SPRINTING)
-        );
+        atlas.util.SprintPackets.restart(1);
         if (resetOnCrit.getValue() && canCrit()) {
             performCritReset();
         }

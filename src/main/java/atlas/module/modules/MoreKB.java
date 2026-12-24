@@ -78,22 +78,17 @@ public class MoreKB extends Module {
                     }
                     break;
                 case 2:
-                    if (mc.thePlayer.isSprinting()) {
-                        mc.thePlayer.setSprinting(false);
-                    }
+
+                    ((atlas.mixin.IAccessorEntityPlayerSP) mc.thePlayer).setServerSprintState(true);
                     mc.getNetHandler().addToSendQueue(new C0BPacketEntityAction(mc.thePlayer, C0BPacketEntityAction.Action.START_SPRINTING));
                     mc.thePlayer.setSprinting(true);
                     break;
                 case 3:
-                    mc.thePlayer.sendQueue.addToSendQueue(new C0BPacketEntityAction(mc.thePlayer, C0BPacketEntityAction.Action.STOP_SPRINTING));
-                    mc.thePlayer.sendQueue.addToSendQueue(new C0BPacketEntityAction(mc.thePlayer, C0BPacketEntityAction.Action.START_SPRINTING));
+                    atlas.util.SprintPackets.restart(1);
                     mc.thePlayer.setSprinting(true);
                     break;
                 case 4:
-                    mc.thePlayer.sendQueue.addToSendQueue(new C0BPacketEntityAction(mc.thePlayer, C0BPacketEntityAction.Action.STOP_SPRINTING));
-                    mc.thePlayer.sendQueue.addToSendQueue(new C0BPacketEntityAction(mc.thePlayer, C0BPacketEntityAction.Action.START_SPRINTING));
-                    mc.thePlayer.sendQueue.addToSendQueue(new C0BPacketEntityAction(mc.thePlayer, C0BPacketEntityAction.Action.STOP_SPRINTING));
-                    mc.thePlayer.sendQueue.addToSendQueue(new C0BPacketEntityAction(mc.thePlayer, C0BPacketEntityAction.Action.START_SPRINTING));
+                    atlas.util.SprintPackets.restart(2);
                     mc.thePlayer.setSprinting(true);
                     break;
             }

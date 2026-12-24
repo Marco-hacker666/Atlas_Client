@@ -250,7 +250,11 @@ public class BackTrack extends Module {
             incomingQueue.clear();
         }
         releaseIncoming();
+        setLagRangeEnabled(true);
         target = null;
+
+        lastAttacked = null;
+        lastAttackTime = 0L;
         espPrevious = null;
         espCurrent = null;
         espAlpha = 0.0F;
@@ -294,7 +298,7 @@ public class BackTrack extends Module {
     }
 
     private void setLagRangeEnabled(boolean enabled) {
-        if (!interruptLagRange.getValue()) return;
+        if (!enabled && !interruptLagRange.getValue()) return;
         LagRange lr = getLagRange();
         if (lr == null) return;
         if (enabled && lagRangeInterrupted) {
@@ -551,6 +555,7 @@ public class BackTrack extends Module {
     public void onTick(TickEvent event) {
         if (!isEnabled() || mc.thePlayer == null || mc.theWorld == null) return;
         if (event.getType() == EventType.PRE && modes.mode.getValue() != lastMode) {
+            setLagRangeEnabled(true);
             releaseIncoming();
             modes.onModeChanged();
             lastMode = modes.mode.getValue();
@@ -704,7 +709,9 @@ public class BackTrack extends Module {
         if (auraTarget != null) return auraTarget;
         if (lastAttacked != null && !lastAttacked.isDead
                 && System.currentTimeMillis() - lastAttackTime <= COMBAT_LOCK_MS
-                && mc.thePlayer.getDistanceToEntity(lastAttacked) <= range.getValue() * 2.0F) {
+                && mc.thePlayer.getDistanceToEntity(lastAttacked) <= range.getValue() * 2.0F
+
+                && (!(lastAttacked instanceof EntityPlayer) || isValidTarget(lastAttacked))) {
             return lastAttacked;
         }
         ArrayList<EntityLivingBase> candidates = new ArrayList<>();

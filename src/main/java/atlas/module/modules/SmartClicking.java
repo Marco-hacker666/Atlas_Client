@@ -69,7 +69,9 @@ public class SmartClicking extends Module {
         if (this.jitter.getValue() && mc.thePlayer != null && mc.gameSettings.keyBindAttack.isKeyDown()) {
             float j = this.jitterStrength.getValue();
             mc.thePlayer.rotationYaw += RandomUtil.nextFloat(-j, j);
-            mc.thePlayer.rotationPitch += RandomUtil.nextFloat(-j, j);
+
+            mc.thePlayer.rotationPitch = Math.max(-90.0F, Math.min(90.0F,
+                    mc.thePlayer.rotationPitch + RandomUtil.nextFloat(-j, j)));
         }
     }
 

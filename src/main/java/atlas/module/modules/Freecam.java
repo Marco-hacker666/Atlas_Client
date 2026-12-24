@@ -56,6 +56,11 @@ public class Freecam extends Module {
         return camera() != null && freecam != null && !freecam.cameraInteract.getValue();
     }
 
+    private static boolean clicksOwnBody() {
+        return camera() != null && mc.objectMouseOver != null && mc.objectMouseOver.entityHit != null
+                && mc.objectMouseOver.entityHit == mc.thePlayer;
+    }
+
     public static void turn(float yawDelta, float pitchDelta) {
         EntityOtherPlayerMP camera = camera();
         if (camera != null) {
@@ -161,14 +166,14 @@ public class Freecam extends Module {
 
     @EventTarget
     public void onLeftClick(LeftClickMouseEvent event) {
-        if (blocksInteraction()) {
+        if (blocksInteraction() || clicksOwnBody()) {
             event.setCancelled(true);
         }
     }
 
     @EventTarget
     public void onRightClick(RightClickMouseEvent event) {
-        if (blocksInteraction()) {
+        if (blocksInteraction() || clicksOwnBody()) {
             event.setCancelled(true);
         }
     }

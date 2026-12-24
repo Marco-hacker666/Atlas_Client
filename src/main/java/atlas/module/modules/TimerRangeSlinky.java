@@ -16,7 +16,6 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Timer;
 import net.minecraft.util.Vec3;
-import org.lwjgl.input.Mouse;
 
 import java.util.concurrent.ConcurrentLinkedQueue;
 
@@ -322,9 +321,7 @@ final class TimerRangeSlinky {
     }
 
     private void releaseUse() {
-        int code = mc.gameSettings.keyBindUseItem.getKeyCode();
-        boolean physical = code < 0 ? Mouse.isButtonDown(code + 100) : org.lwjgl.input.Keyboard.isKeyDown(code);
-        KeyBinding.setKeyBindState(code, physical);
+        atlas.util.KeyBindUtil.updateKeyState(mc.gameSettings.keyBindUseItem.getKeyCode());
         this.useOwned = false;
     }
 

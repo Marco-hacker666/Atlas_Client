@@ -64,7 +64,8 @@ public class InvWalk extends Module {
     public void pressMovementKeys(boolean skipSneak) {
         this.movementKeys.keySet().stream()
                 .filter(key -> !skipSneak || key != mc.gameSettings.keyBindSneak)
-                .forEach(key -> KeyBindUtil.updateKeyState(key.getKeyCode()));
+
+                .forEach(key -> KeyBindUtil.setKeyBindState(key.getKeyCode(), KeyBindUtil.isKeyDown(key.getKeyCode())));
         if (Atlas.moduleManager.modules.get(Sprint.class).isEnabled()) {
             KeyBindUtil.setKeyBindState(mc.gameSettings.keyBindSprint.getKeyCode(), true);
         }

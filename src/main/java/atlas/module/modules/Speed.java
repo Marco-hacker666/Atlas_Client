@@ -403,10 +403,15 @@ public class Speed extends Module {
             }
         } else {
             mc.thePlayer.movementInput.jump = false;
-            double speed = MoveUtil.getSpeed();
-            MoveUtil.setSpeed(speed * (double) strafeBoost.getValue(), MoveUtil.getMoveYaw());
+            MoveUtil.setSpeed(boosted(MoveUtil.getSpeed(), strafeBoost.getValue()), MoveUtil.getMoveYaw());
         }
     }
+
+    static double boosted(double speed, double boost) {
+        return Math.min(speed * boost, Math.max(speed, MAX_STRAFE_SPEED));
+    }
+
+    private static final double MAX_STRAFE_SPEED = 3.0;
 
     private void runVanilla(StrafeEvent event) {
         if (mc.thePlayer.onGround && MoveUtil.isForwardPressed()) {

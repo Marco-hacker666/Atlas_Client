@@ -91,6 +91,33 @@ public class AuraRotationsTest {
     }
 
     @Test
+    public void turningBackEndsWithASmootherThatDoesNotMove() {
+        AuraRotations rotations = linear(30.0F);
+        rotations.ticksUntilReset = 1;
+        rotations.request(new Rotation(90.0F, 40.0F), 3.0, false);
+        rotations.update(CAMERA, 0.0);
+        AngleSmooth.Linear stuck = new AngleSmooth.Linear();
+        stuck.horizontalMin = stuck.horizontalMax = 0.0F;
+        stuck.verticalMin = stuck.verticalMax = 0.0F;
+        rotations.smooth = stuck;
+        int ticks = 0;
+        while (rotations.update(CAMERA, 0.0) != null) {
+            assertTrue("still turning back after " + ticks, ++ticks <= AuraRotations.MAX_RESET_TICKS);
+        }
+        assertFalse(rotations.active());
+    }
+
+    @Test
+    public void aLongTurnTowardATargetIsNotCutShort() {
+        AuraRotations rotations = linear(1.0F);
+        for (int i = 0; i < 60; i++) {
+            rotations.request(new Rotation(90.0F, 0.0F), 3.0, false);
+            assertNotNull(rotations.update(CAMERA, 0.0));
+        }
+        assertTrue(rotations.active());
+    }
+
+    @Test
     public void shortStopSometimesBarelyMoves() {
         AuraRotations rotations = linear(30.0F);
         rotations.shortStopOn = true;

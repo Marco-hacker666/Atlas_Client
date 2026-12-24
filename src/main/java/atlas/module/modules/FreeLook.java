@@ -25,6 +25,8 @@ public class FreeLook extends Module {
     private boolean active;
     private int restorePerspective;
 
+    private boolean changedPerspective;
+
     public FreeLook() {
         super("FreeLook", false, false,
                 "Look around without turning your body, while the key is held");
@@ -76,7 +78,8 @@ public class FreeLook extends Module {
         this.prevCameraYaw = this.cameraYaw;
         this.prevCameraPitch = this.cameraPitch;
         this.restorePerspective = mc.gameSettings.thirdPersonView;
-        if (this.thirdPerson.getValue() && mc.gameSettings.thirdPersonView == 0) {
+        this.changedPerspective = this.thirdPerson.getValue();
+        if (this.changedPerspective && mc.gameSettings.thirdPersonView == 0) {
             mc.gameSettings.thirdPersonView = 1;
         }
         this.active = true;
@@ -88,7 +91,7 @@ public class FreeLook extends Module {
         }
         this.active = false;
 
-        if (this.thirdPerson.getValue()) {
+        if (this.changedPerspective) {
             mc.gameSettings.thirdPersonView = this.restorePerspective;
         }
     }

@@ -51,7 +51,12 @@ public class KeyBindUtil {
     }
 
     public static void updateKeyState(int keyCode) {
-        KeyBindUtil.setKeyBindState(keyCode, keyCode < 0 ? Mouse.isButtonDown(keyCode + 100) : Keyboard.isKeyDown(keyCode));
+        KeyBindUtil.setKeyBindState(keyCode, playing() && isKeyDown(keyCode));
+    }
+
+    private static boolean playing() {
+        net.minecraft.client.gui.GuiScreen screen = net.minecraft.client.Minecraft.getMinecraft().currentScreen;
+        return screen == null || screen.allowUserInput;
     }
 
     public static void setKeyBindState(int keyCode, boolean pressed) {

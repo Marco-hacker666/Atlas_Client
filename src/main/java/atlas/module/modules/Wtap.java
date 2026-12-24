@@ -102,8 +102,7 @@ public class Wtap extends Module {
 
     private void restoreForwardKey() {
         if (this.released) {
-            KeyBinding forward = mc.gameSettings.keyBindForward;
-            KeyBinding.setKeyBindState(forward.getKeyCode(), physicallyDown(forward));
+            atlas.util.KeyBindUtil.updateKeyState(mc.gameSettings.keyBindForward.getKeyCode());
         }
         this.released = false;
         this.releasePending = false;

@@ -111,7 +111,8 @@ public class HUD extends Module {
 
     public final ModeProperty hudTheme = new ModeProperty("hud-theme", 0, new String[]{"JELLO", "CLASSIC"});
     public final PercentProperty background = new PercentProperty("background", 25);
-    public final IntProperty bgAlpha = new IntProperty("bg-alpha", 120, 0, 255);
+
+    public final IntProperty bgAlpha = new IntProperty("bg-alpha", 120, 0, 255, () -> false);
     public final BooleanProperty blur = new BooleanProperty("blur", true);
     public final FloatProperty blurRadius = new FloatProperty("blur-radius", 10.0F, 1.0F, 30.0F, this.blur::getValue);
     public final BooleanProperty glow = new BooleanProperty("glow", true);

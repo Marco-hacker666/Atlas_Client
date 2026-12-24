@@ -86,7 +86,7 @@ public class TeamHealthDisplay extends Module {
                             float newHealth = (Float) watchableObject.getObject();
                             float healthDifference = newHealth - targetPlayer.getHealth();
 
-                            if (healthDifference != 0.0F) {
+                            if (healthDifference != 0.0F && this.showHealth.getValue()) {
                                 String healthColor = healthDifference > 0 ? "&a" : "&c";
                                 String entityType;
                                 if (isTeammate) {

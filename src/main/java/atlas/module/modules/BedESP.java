@@ -138,7 +138,7 @@ public class BedESP extends Module {
                                 color.getRed(),
                                 color.getGreen(),
                                 color.getBlue(),
-                                style == null ? 63 : style.fillAlpha255()
+                                style == null ? Math.min(255, this.opacity.getValue() * 255 / 100) : style.fillAlpha255()
                         );
                     }
                 } else {

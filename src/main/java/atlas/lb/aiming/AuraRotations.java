@@ -39,6 +39,10 @@ public final class AuraRotations {
     private boolean requestedCrosshair;
     private int requestTicks;
 
+    private int resettingTicks;
+
+    static final int MAX_RESET_TICKS = 15;
+
     private Rotation previousTarget;
     private Rotation current;
     private Rotation previous;
@@ -116,12 +120,14 @@ public final class AuraRotations {
         }
         Rotation from = this.current != null ? this.current : player;
         boolean resetting = !alive;
+        this.resettingTicks = resetting ? this.resettingTicks + 1 : 0;
         Rotation goal = resetting ? player : target;
         SmoothContext context = new SmoothContext(true, this.previous, this.previousTarget,
                 resetting ? 0.0 : this.requestedDistance, !resetting && this.requestedCrosshair);
         Rotation next = process(context, from, goal).normalize(from, gcd);
         float diff = next.deltaLengthTo(player);
-        if (resetting && (this.movementCorrection == CORRECTION_CHANGE_LOOK || diff <= this.resetThreshold)) {
+        if (resetting && (this.movementCorrection == CORRECTION_CHANGE_LOOK || diff <= this.resetThreshold
+                || this.resettingTicks > MAX_RESET_TICKS)) {
             setCurrent(null, player);
             this.previousTarget = null;
         } else {

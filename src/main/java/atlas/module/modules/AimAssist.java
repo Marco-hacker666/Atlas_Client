@@ -64,6 +64,8 @@ public class AimAssist extends Module {
     public final FloatProperty lead = new FloatProperty("lead", 1.0F, 0.0F, 3.0F, smooth);
     public final BooleanProperty strafeIncrease = new BooleanProperty("strafe-increase", true, smooth);
 
+    public final IntProperty maxTurn = new IntProperty("max-turn", 25, 5, 180, smooth);
+
     public final IntProperty switchDelay = new IntProperty("switch-delay", 5, 0, 10,
             () -> this.style.getValue() == 0 || this.targetMode.getValue() == 1);
     final TargetHold targetHold = new TargetHold();
@@ -439,9 +441,11 @@ public class AimAssist extends Module {
                                     humanPitch = adjust.pitch;
                                 }
 
-                                float nextYaw = curYaw
-                                        + MathHelper.wrapAngleTo180_float(rotation[0] + humanYaw - curYaw) * yawStep;
-                                float nextPitch = curPitch + (rotation[1] + humanPitch - curPitch) * pitchStep;
+                                float most = this.maxTurn.getValue();
+                                float nextYaw = curYaw + MathHelper.clamp_float(
+                                        MathHelper.wrapAngleTo180_float(rotation[0] + humanYaw - curYaw) * yawStep, -most, most);
+                                float nextPitch = curPitch + MathHelper.clamp_float(
+                                        (rotation[1] + humanPitch - curPitch) * pitchStep, -most, most);
 
                                 atlas.management.CombatLog.turned(player, nextYaw - curYaw, nextPitch - curPitch,
                                         CloseAim.pitchTo(eyes, point), CloseAim.leavesYaw(hitbox, eyes),

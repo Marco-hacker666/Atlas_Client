@@ -17,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import java.util.concurrent.Future;
+import io.netty.util.concurrent.Future;
 
 @SideOnly(Side.CLIENT)
 @Mixin(value = {NetworkManager.class}, priority = 9999)
@@ -97,11 +97,16 @@ public abstract class MixinNetworkManager {
 
     @Inject(
             method = {"dispatchPacket"},
-            at = {@At("HEAD")}
+            at = {@At("HEAD")},
+            cancellable = true
     )
     private void dispatchPacket(Packet<?> packet, GenericFutureListener<? extends Future<? super Void>>[] listeners,
                                 CallbackInfo callbackInfo) {
         if (!packet.getClass().getName().startsWith("net.minecraft.network.play.server")) {
+            if (atlas.management.LandingHold.takes(packet, listeners)) {
+                callbackInfo.cancel();
+                return;
+            }
             atlas.script.ScriptDispatcher.INSTANCE.onDispatch(packet);
             atlas.management.CombatLog.sent(packet);
         }

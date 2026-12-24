@@ -77,6 +77,7 @@ public final class LagGuard {
             return;
         }
         if (packet instanceof S08PacketPlayerPosLook) {
+            LandingHold.onCorrection();
             S08PacketPlayerPosLook pos = (S08PacketPlayerPosLook) packet;
             double distance = distanceTo(pos);
             if (RULES.teleport(distance)) {

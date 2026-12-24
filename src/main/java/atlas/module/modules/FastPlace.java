@@ -38,6 +38,8 @@ public class FastPlace extends Module {
 
     public final BooleanProperty pauseOnCorrection = new BooleanProperty("pause-on-correction", true);
 
+    public final BooleanProperty landingWait = new BooleanProperty("landing-wait", true);
+
     private static final int CORRECTION_TICKS = 3;
     private volatile boolean corrected;
     private int ticksSinceCorrection = 1000;

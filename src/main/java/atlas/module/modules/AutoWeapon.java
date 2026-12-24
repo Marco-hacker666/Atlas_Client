@@ -17,6 +17,8 @@ import atlas.util.TimerUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.enchantment.Enchantment;
 import net.minecraft.enchantment.EnchantmentHelper;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemAxe;
 import net.minecraft.item.ItemStack;
@@ -29,6 +31,11 @@ public class AutoWeapon extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private final TimerUtil switchTimer = new TimerUtil();
     private int prevSlot = -1;
+
+    private static final int FIGHT_TICKS = 10;
+    private final WeaponWait wait = new WeaponWait();
+    private volatile Entity attacked;
+    private volatile int attackedTick;
     public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"NORMAL", "SWITCH"});
     public final ModeProperty items = new ModeProperty("items", 0, new String[]{"SWORD", "SWORD_AXE", "SWORD_AXE_TOOLS", "ALL"});
     public final BooleanProperty customWeights = new BooleanProperty("custom-weights", false);
@@ -39,6 +46,8 @@ public class AutoWeapon extends Module {
     public final IntProperty switchBackDelay = new IntProperty("switch-back-delay", 500, 1, 2000, () -> this.mode.getValue() == 1);
     public final BooleanProperty onlyAura = new BooleanProperty("only-aura", false);
 
+    public final IntProperty waitTicks = new IntProperty("wait-ticks", 2, 0, 5);
+
     public AutoWeapon() {
         super("AutoWeapon", false, false, "Automatically switches to your strongest weapon when attacking.");
     }
@@ -47,11 +56,13 @@ public class AutoWeapon extends Module {
     public void onEnabled() {
         this.prevSlot = -1;
         this.switchTimer.reset();
+        this.endFight();
     }
 
     @Override
     public void onDisabled() {
         this.restoreSlot();
+        this.endFight();
         this.switchTimer.reset();
     }
 
@@ -71,6 +82,14 @@ public class AutoWeapon extends Module {
             return;
         }
         if (this.onlyAura.getValue() && !this.isKillAuraActive()) {
+            return;
+        }
+        if (this.waitTicks.getValue() > 0) {
+            this.attacked = mc.theWorld == null ? null : packet.getEntityFromWorld(mc.theWorld);
+            this.attackedTick = mc.thePlayer.ticksExisted;
+            if (this.prevSlot != -1) {
+                this.switchTimer.reset();
+            }
             return;
         }
         int bestSlot = this.findBestSlot();
@@ -97,6 +116,9 @@ public class AutoWeapon extends Module {
         if (!this.isEnabled() || event.getType() != EventType.PRE) {
             return;
         }
+        if (this.waitTicks.getValue() > 0) {
+            this.waitedSwitch();
+        }
         if (this.mode.getValue() != 1 || this.prevSlot == -1) {
             return;
         }
@@ -104,6 +126,66 @@ public class AutoWeapon extends Module {
             return;
         }
         this.restoreSlot();
+
+        this.endFight();
+    }
+
+    private void waitedSwitch() {
+        if (mc.thePlayer == null || mc.theWorld == null) {
+            this.endFight();
+            return;
+        }
+        Entity enemy = this.fighting();
+        int bestSlot = enemy == null ? -1 : this.findBestSlot();
+        if (bestSlot == -1 || bestSlot == mc.thePlayer.inventory.currentItem) {
+            this.wait.reset();
+            return;
+        }
+        if (!this.wait.tick(enemy.getEntityId(), this.waitTicks.getValue(), (float) Math.random())) {
+            return;
+        }
+        this.wait.reset();
+        if (this.mode.getValue() == 1) {
+            if (this.prevSlot == -1) {
+                this.prevSlot = mc.thePlayer.inventory.currentItem;
+            }
+            this.switchTimer.reset();
+        } else {
+            this.prevSlot = -1;
+        }
+
+        mc.thePlayer.inventory.currentItem = bestSlot;
+        if (this.spoof.getValue() && mc.playerController != null) {
+            ((IAccessorPlayerControllerMP) mc.playerController).callSyncCurrentPlayItem();
+        }
+    }
+
+    private Entity fighting() {
+        if (mc.currentScreen != null || mc.thePlayer.isUsingItem() || atlas.management.Arbiter.catching()
+                || this.onlyAura.getValue() && !this.isKillAuraActive()) {
+            return null;
+        }
+        Entity hit = this.attacked;
+        int since = mc.thePlayer.ticksExisted - this.attackedTick;
+        if (hit != null && since >= 0 && since <= FIGHT_TICKS && hit.isEntityAlive() && hit.worldObj == mc.theWorld) {
+            return hit;
+        }
+        this.attacked = null;
+        if (mc.objectMouseOver != null && mc.objectMouseOver.entityHit instanceof EntityLivingBase
+                && mc.objectMouseOver.entityHit.isEntityAlive() && atlas.util.PlayerUtil.isAttacking()) {
+            return mc.objectMouseOver.entityHit;
+        }
+        return null;
+    }
+
+    private void endFight() {
+        this.attacked = null;
+        this.wait.reset();
+    }
+
+    @EventTarget(whenDisabled = true)
+    public void onWorld(atlas.events.LoadWorldEvent event) {
+        this.endFight();
     }
 
     private void restoreSlot() {

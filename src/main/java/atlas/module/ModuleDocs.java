@@ -293,6 +293,7 @@ public final class ModuleDocs {
         help("AutoRod", "pullback-delay", "甩出後多久收竿（ms）。");
         help("AutoRod", "on-using-item", "正在使用物品或格擋時也甩。");
         d("AutoWeapon", "攻擊時自動切換最佳武器。");
+        help("AutoWeapon", "wait-ticks", "開始打一個敵人後，隔這麼多 tick（每次隨機差一點）才換武器；之前那幾下用手上的東西打。0 = 第一下的同一瞬間就換，比較不像真人。");
         d("Arrows", "在畫面邊緣指示畫面外的玩家。");
         d("ModSpoofer", "偽造客戶端品牌封包。");
         d("PingSpoof", "偽造延遲以製造封包延遲效果。");
@@ -330,6 +331,7 @@ public final class ModuleDocs {
         help("AimAssist", "hitbox-v", "上下：把瞄準點從眼睛高度往最近點拉（0-1）。");
         help("AimAssist", "dead-zone", "最後這幾度不轉。");
         help("AimAssist", "target-mode", "Single：鎖一個目標。Switch：每 tick 依 sort-by 選最好的。");
+        help("AimAssist", "switch-delay", "Smooth 和 Switch：一個目標至少瞄這麼多 tick 才能換下一個，兩個敵人並排時畫面不會來回拉。準心移到另一個敵人身上就馬上放開。0 = 關。");
         help("AimAssist", "mode", "Smooth 專用。NORMAL：轉你的畫面。SILENT：畫面不動，只有伺服器收到的視角轉向敵人；點擊照這個視角打。");
         help("AimAssist", "max-offset", "SILENT：伺服器視角最多偏離你的畫面幾度；沒有目標時會慢慢轉回畫面。");
         help("AimAssist", "sort-by", "Switch：用什麼挑目標。");
@@ -407,6 +409,7 @@ public final class ModuleDocs {
         help("BlockHit", "require-left-click", "只在按著攻擊鍵時自動舉劍；沒按攻擊、只按右鍵時就是普通的手動格擋。");
         help("BlockHit", "require-right-click", "還要同時按著右鍵才自動舉劍。");
         help("BlockHit", "require-damage", "只在受傷狀態（受傷時間大於 0）才舉劍。");
+        help("BlockHit", "ping-timing", "依你的 ping 決定被打後多久舉劍，讓伺服器在你又能吃到全額傷害時看到你正在格擋（取代 max-hurt-time；測不到 ping 時才用它）。max-hold-ticks 3 以上最準。");
         help("BlockHit", "max-hurt-time", "受傷時間（被打後從 10 tick 往下數）高於這個就不舉劍；被打中會重置 10 tick 的冷卻，所以下一次格擋剛好在你又能被打之前。");
         help("BlockHit", "fake-animation", "畫面上顯示舉劍動畫（只是本機畫面，不影響伺服器）。");
         help("BlockHit", "fake-animation-in-range", "假動畫只在敵人在範圍內時顯示。");

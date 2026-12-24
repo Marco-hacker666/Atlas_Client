@@ -42,6 +42,7 @@ final class ModuleDocsEn {
         help("AimAssist", "hitbox-v", "Up and down: pull the aim from eye height toward the nearest point (0-1).");
         help("AimAssist", "dead-zone", "No turning for the last this many degrees.");
         help("AimAssist", "target-mode", "Single: keep one target. Switch: pick the best each tick by sort-by.");
+        help("AimAssist", "switch-delay", "Smooth and Switch: keep a target this many ticks before another may take its place, so two enemies side by side do not pull the view to and fro. Your crosshair on another enemy ends it at once. 0 = off.");
         help("AimAssist", "mode", "Smooth only. NORMAL turns your view. SILENT leaves the view alone and turns only the look the server gets; clicks hit along that look.");
         help("AimAssist", "max-offset", "SILENT: the most degrees the server's look may be from your view; with no target it eases back.");
         help("AimAssist", "sort-by", "Switch: which target is best.");
@@ -104,6 +105,7 @@ final class ModuleDocsEn {
         help("BlockHit", "require-left-click", "Block automatically only while the attack key is held; with only right click held it is a plain manual block.");
         help("BlockHit", "require-right-click", "Also require right click to be held.");
         help("BlockHit", "require-damage", "Only while hurt (hurt time above 0).");
+        help("BlockHit", "ping-timing", "Your ping decides how long after a hit the sword goes up, so the server sees the block as you can take full damage again (instead of max-hurt-time, which is used only while the ping is unknown). Most exact with max-hold-ticks 3 or more.");
         help("BlockHit", "max-hurt-time", "No block while your hurt time (counting down from 10 ticks after a hit) is above this; a hit on you ends the 10-tick cooldown, so the next block comes just before you can be hit again.");
         help("BlockHit", "fake-animation", "Show the blocking animation on screen (your view only; the server is not told).");
         help("BlockHit", "fake-animation-in-range", "Show the fake animation only while an enemy is in range.");
@@ -339,6 +341,7 @@ final class ModuleDocsEn {
         help("Wtap", "select-hits", "Only after hits that can deal damage (the target is past most of its hurt time).");
         d("AutoGapple", "Eats a golden apple when health falls below a percentage.");
         d("AutoTool", "Switches to the best tool for the block being mined.");
+        help("AutoWeapon", "wait-ticks", "Ticks (a little more or less each time) after a fight with an enemy starts before the slot changes; the hits before that go with what is in hand. 0 = in the same instant as the first hit, which no hand does.");
 
         d("Blink", "Holds your outgoing movement and releases it at a pace the server accepts (a teleport-like effect).");
         d("Clutch", "When knocked off a bridge or walking off an edge over the void, turns and places a block to catch you.");

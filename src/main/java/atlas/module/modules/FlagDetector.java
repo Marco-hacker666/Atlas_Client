@@ -142,6 +142,11 @@ public class FlagDetector extends Module {
     private long burstLastAt = 0L;
     private String burstContext = "";
 
+    private final atlas.util.PullDown pullDown = new atlas.util.PullDown();
+    private int burstPullSteps = 0;
+    private double burstPullDepth = 0.0;
+    private long burstPullAt = 0L;
+
     private long sessionStart;
     private int countLagback;
     private int countVertical;
@@ -260,6 +265,9 @@ public class FlagDetector extends Module {
         this.burstLastAt = 0L;
         this.burstContext = "";
         this.burstAttribution = null;
+        this.burstPullSteps = 0;
+        this.burstPullDepth = 0.0;
+        this.burstPullAt = 0L;
     }
 
     private int total() {
@@ -317,7 +325,7 @@ public class FlagDetector extends Module {
             trackOccupancy(entry.getKey(), entry.getValue());
         }
 
-        if (burstCount > 0 && System.currentTimeMillis() - burstLastAt >= (long) (burstWindow.getValue() * 1000.0F)) {
+        if (burstCount > 0 && System.currentTimeMillis() - Math.max(burstLastAt, burstPullAt) >= (long) (burstWindow.getValue() * 1000.0F)) {
             flushBurst();
         }
     }
@@ -515,12 +523,14 @@ public class FlagDetector extends Module {
     private void handleReceived(net.minecraft.network.Packet<?> packet) {
         if (packet instanceof S01PacketJoinGame) {
             resetSession();
+            this.pullDown.reset();
             this.lastRespawnTick = this.tickCounter;
             return;
         }
 
         if (packet instanceof S07PacketRespawn) {
             this.lastRespawnTick = this.tickCounter;
+            this.pullDown.reset();
             flushBurst();
             return;
         }
@@ -736,14 +746,6 @@ public class FlagDetector extends Module {
     }
 
     private void handlePosLook(S08PacketPlayerPosLook packet) {
-        String ignored = this.ignoreReason();
-        if (ignored != null) {
-            noteIgnored(ignored);
-
-            flushBurst();
-            return;
-        }
-
         Set<S08PacketPlayerPosLook.EnumFlags> flags = packet.func_179834_f();
         boolean relX = flags != null && flags.contains(S08PacketPlayerPosLook.EnumFlags.X);
         boolean relY = flags != null && flags.contains(S08PacketPlayerPosLook.EnumFlags.Y);
@@ -754,6 +756,29 @@ public class FlagDetector extends Module {
 
         double horizontal = Math.sqrt(dx * dx + dz * dz);
         double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+        boolean pulledDown = this.pullDown.next(this.tickCounter,
+                mc.thePlayer.posX + dx, mc.thePlayer.posY + dy, mc.thePlayer.posZ + dz,
+                mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ);
+
+        String ignored = this.ignoreReason();
+        if (ignored != null) {
+            noteIgnored(ignored);
+
+            flushBurst();
+            return;
+        }
+
+        if (pulledDown) {
+            if (this.burstCount > 0) {
+                this.burstPullSteps++;
+                this.burstPullDepth += this.pullDown.drop();
+                this.burstPullAt = System.currentTimeMillis();
+            } else {
+                noteIgnored("pull-down");
+            }
+            return;
+        }
 
         String label;
         if (distance >= teleportDistance.getValue()) {
@@ -1176,6 +1201,10 @@ public class FlagDetector extends Module {
         int count = burstCount;
         double distance = burstMaxDistance;
         String context = burstContext;
+        if (burstPullSteps > 0) {
+            context += " &8| &7then pulled down " + round(burstPullDepth) + " in " + burstPullSteps
+                    + (burstPullSteps == 1 ? " step" : " steps");
+        }
         Attribution.Result attribution = burstAttribution;
         long span = Math.max(1L, burstLastAt - burstStartedAt);
         resetBurst();

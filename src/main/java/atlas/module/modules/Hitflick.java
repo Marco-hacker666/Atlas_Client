@@ -15,6 +15,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.network.Packet;
+import net.minecraft.network.play.client.C07PacketPlayerDigging;
+import net.minecraft.network.play.client.C08PacketPlayerBlockPlacement;
+import net.minecraft.network.play.client.C09PacketHeldItemChange;
 import net.minecraft.network.play.client.C0APacketAnimation;
 
 public class Hitflick extends Module {
@@ -65,6 +68,7 @@ public class Hitflick extends Module {
     @Override
     public void onDisabled() {
         flushClickSwing();
+        sendUsesBehindHit();
         state = FlickState.IDLE;
         heldTarget = null;
         sinceLastFlick = 0;
@@ -114,6 +118,7 @@ public class Hitflick extends Module {
     public static boolean holdsHit(Entity target) {
         boolean held = decideHold(target);
         if (held) {
+            hitWaiting = true;
             dropClickSwing();
         } else {
             flushClickSwing();
@@ -154,6 +159,16 @@ public class Hitflick extends Module {
         if (swingArmed || clickSwing != null) {
             flushClickSwing();
         }
+        if (!hitWaiting || sendingUses) {
+            return;
+        }
+        Packet<?> packet = event.getPacket();
+        if (waitsForHit(packet, !usesBehindHit.isEmpty())) {
+            usesBehindHit.add(packet);
+            event.setCancelled(true);
+        } else if (packet instanceof C08PacketPlayerBlockPlacement || packet instanceof C07PacketPlayerDigging) {
+            sendUsesBehindHit();
+        }
     }
 
     static void flushClickSwing() {
@@ -175,6 +190,39 @@ public class Hitflick extends Module {
         clickSwing = null;
     }
 
+    private static final java.util.ArrayDeque<Packet<?>> usesBehindHit = new java.util.ArrayDeque<Packet<?>>();
+    private static boolean hitWaiting;
+    private static boolean sendingUses;
+
+    static boolean waitsForHit(Packet<?> packet, boolean behind) {
+        if (packet instanceof C08PacketPlayerBlockPlacement) {
+            return ((C08PacketPlayerBlockPlacement) packet).getPlacedBlockDirection() == 255;
+        }
+        if (!behind) {
+            return false;
+        }
+        return packet instanceof C09PacketHeldItemChange || packet instanceof C07PacketPlayerDigging
+                && ((C07PacketPlayerDigging) packet).getStatus() == C07PacketPlayerDigging.Action.RELEASE_USE_ITEM;
+    }
+
+    static void sendUsesBehindHit() {
+        hitWaiting = false;
+        if (usesBehindHit.isEmpty()) {
+            return;
+        }
+        sendingUses = true;
+        try {
+            Packet<?> packet;
+            while ((packet = usesBehindHit.poll()) != null) {
+                if (mc.getNetHandler() != null) {
+                    atlas.util.PacketUtil.sendPacket(packet);
+                }
+            }
+        } finally {
+            sendingUses = false;
+        }
+    }
+
     @EventTarget(atlas.event.types.Priority.LOWEST)
     public void onClickStart(LeftClickMouseEvent event) {
         if (!event.isCancelled() && this.mode.getValue() == 0) {
@@ -190,6 +238,8 @@ public class Hitflick extends Module {
     @EventTarget(whenDisabled = true)
     public void onWorldDropSwing(LoadWorldEvent event) {
         dropClickSwing();
+        usesBehindHit.clear();
+        hitWaiting = false;
     }
 
     @EventTarget
@@ -201,6 +251,7 @@ public class Hitflick extends Module {
         heldTarget = null;
         state = FlickState.RESTORING;
         if (target == null || target.isDead || mc.thePlayer == null || mc.thePlayer.getDistanceToEntity(target) > 6.0F) {
+            sendUsesBehindHit();
             return;
         }
         sendingHit = true;
@@ -209,6 +260,7 @@ public class Hitflick extends Module {
             mc.playerController.attackEntity(mc.thePlayer, target);
         } finally {
             sendingHit = false;
+            sendUsesBehindHit();
         }
     }
 

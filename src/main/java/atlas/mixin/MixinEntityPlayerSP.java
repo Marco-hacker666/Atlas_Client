@@ -82,6 +82,7 @@ public abstract class MixinEntityPlayerSP extends MixinEntityPlayer {
                 this.overridePitch = Float.NaN;
             }
         }
+        atlas.util.EndedUse.beforeTick((EntityPlayerSP) (Object) this);
     }
 
     @Inject(
@@ -89,6 +90,7 @@ public abstract class MixinEntityPlayerSP extends MixinEntityPlayer {
             at = {@At("RETURN")}
     )
     private void postUpdate(CallbackInfo callbackInfo) {
+        atlas.util.EndedUse.afterTick((EntityPlayerSP) (Object) this);
         if (this.worldObj.isBlockLoaded(new BlockPos(this.posX, 0.0, this.posZ))) {
             if (!Float.isNaN(this.pendingYaw) && !Float.isNaN(this.pendingPitch)) {
                 this.lastReportedYaw = this.rotationYaw;

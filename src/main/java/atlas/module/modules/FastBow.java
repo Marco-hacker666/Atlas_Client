@@ -58,7 +58,6 @@ public class FastBow extends Module {
                                     PacketUtil.sendPacket(new C03PacketPlayer.C05PacketPlayerLook(ncpYaw, ncpPitch, mc.thePlayer.onGround));
                                 }
 
-                                PacketUtil.sendPacket(new C07PacketPlayerDigging(Action.RELEASE_USE_ITEM, BlockPos.ORIGIN, EnumFacing.DOWN));
                                 mc.playerController.onStoppedUsingItem(mc.thePlayer);
                             }
                     }

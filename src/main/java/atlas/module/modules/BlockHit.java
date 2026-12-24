@@ -204,6 +204,21 @@ public class BlockHit extends Module {
         return this.drivenMode >= 0 ? this.drivenMode : this.mode.getValue();
     }
 
+    public String logState() {
+        if (!this.isRunning()) {
+            return "AutoBlock off";
+        }
+        int index = this.modeIndex();
+        String state = "AutoBlock " + this.mode.modeName(index) + (this.drivenMode >= 0 ? " (Silent Aura)" : "");
+        if (index != 6 && index != 10) {
+            return state;
+        }
+        boolean byPing = this.sPingTiming.getValue();
+        return state + ", " + (byPing ? "ping-timing" : "max-hurt-time") + " " + (byPing
+                ? AutoBlockRules.pingHurtLimit(atlas.util.Ping.own(), this.sHold.getValue(), this.sHurt.getValue())
+                : this.sHurt.getValue()) + ", hold " + this.sHold.getValue();
+    }
+
     @Override
     public boolean isRunning() {
         if (this.drivenMode < 0 && KillAuraLB.rhythmRuns()) {
@@ -454,7 +469,9 @@ public class BlockHit extends Module {
     public void onSlinkyRightClick(atlas.events.RightClickMouseEvent event) {
         boolean slinkyMode = this.modeIndex() == 6 || this.modeIndex() == 10;
         if (this.isRunning() && (this.slinkyEngine.lagging() || this.raven.lagging() || this.modeIndex() == 9 && this.raven.cancelsUse()
-                || slinkyMode && this.slinkyEngine.cancelsRightClick())
+                || slinkyMode && this.slinkyEngine.cancelsRightClick()
+
+                || (this.modeIndex() == 9 || slinkyMode) && mc.thePlayer != null && mc.thePlayer.isUsingItem())
                 && mc.currentScreen == null && ItemUtil.isHoldingSword()) {
             event.setCancelled(true);
         }

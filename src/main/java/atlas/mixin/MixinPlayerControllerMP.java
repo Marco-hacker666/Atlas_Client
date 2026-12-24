@@ -52,6 +52,11 @@ public abstract class MixinPlayerControllerMP {
         }
     }
 
+    @Inject(method = {"syncCurrentPlayItem"}, at = {@At("HEAD")})
+    private void beforeSlotPacket(CallbackInfo callbackInfo) {
+        atlas.util.EndedUse.beforeSlot((PlayerControllerMP) (Object) this);
+    }
+
     @Inject(
             method = {"onStoppedUsingItem"},
             at = {@At("HEAD")},

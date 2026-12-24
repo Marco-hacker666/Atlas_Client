@@ -68,7 +68,8 @@ public class AutoBed extends Module {
         if (mc.thePlayer == null || mc.theWorld == null || mc.playerController == null) {
             return;
         }
-        if (mc.currentScreen != null) {
+
+        if (mc.currentScreen != null || mc.thePlayer.isUsingItem()) {
             return;
         }
         if (!this.isBedFoot(this.bedFoot)) {

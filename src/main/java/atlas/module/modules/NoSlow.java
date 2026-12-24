@@ -1631,8 +1631,9 @@ public class NoSlow extends Module {
             }
             if (event.getType() == EventType.SEND && event.getPacket() instanceof C07PacketPlayerDigging) {
                 C07PacketPlayerDigging digging = (C07PacketPlayerDigging) event.getPacket();
+
                 if (digging.getStatus() == C07PacketPlayerDigging.Action.RELEASE_USE_ITEM
-                        && this.ravenAnyActive(RAVEN_GRIMAC)) {
+                        && mc.thePlayer.isUsingItem() && this.ravenFoodActive(RAVEN_GRIMAC)) {
                     event.setCancelled(true);
                 }
             }

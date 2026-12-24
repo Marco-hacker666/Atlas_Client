@@ -142,6 +142,9 @@ public class AutoHeadHitter extends Module {
             return;
         }
         if (mc.thePlayer.inventory.currentItem != blockSlot) {
+            if (!swapped && mc.thePlayer.isUsingItem()) {
+                return;
+            }
             if (!swapped) {
                 lastSlot = mc.thePlayer.inventory.currentItem;
                 swapped = true;

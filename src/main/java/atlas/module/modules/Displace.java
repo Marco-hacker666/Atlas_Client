@@ -171,6 +171,7 @@ public class Displace extends Module {
     @Override
     public void onDisabled() {
         Hitflick.flushClickSwing();
+        Hitflick.sendUsesBehindHit();
         active = false;
         compensateNextTick = false;
         heldTarget = null;
@@ -673,6 +674,7 @@ public class Displace extends Module {
                     sendingHit = false;
                 }
             }
+            Hitflick.sendUsesBehindHit();
         }
     }
 

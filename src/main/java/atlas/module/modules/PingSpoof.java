@@ -33,6 +33,8 @@ public class PingSpoof extends Module {
     private final ConcurrentLinkedQueue<PacketData> queue = new ConcurrentLinkedQueue<PacketData>();
     private boolean stackWarned = false;
 
+    private final Object sending = new Object();
+
     public PingSpoof() {
         super("PingSpoof", false, false, "Delays keep alive packets to spoof your ping.");
 
@@ -60,14 +62,21 @@ public class PingSpoof extends Module {
 
         boolean hold = (event.getPacket() instanceof C00PacketKeepAlive && keepAlive.getValue())
                 || (event.getPacket() instanceof C0FPacketConfirmTransaction && transactions.getValue());
-        if (!hold) return;
+        if (!hold) {
+            if (overtakes(event.getPacket())) {
+                flushAll();
+            }
+            return;
+        }
 
         warnIfStacked();
         if (!atlas.management.PacketHub.take(event, "PingSpoof")) return;
         queue.add(new PacketData(event.getPacket(), System.currentTimeMillis(), connection()));
-        while (queue.size() > MAX_QUEUE) {
-            PacketData dropped = queue.poll();
-            if (dropped != null) send(dropped);
+        synchronized (sending) {
+            while (queue.size() > MAX_QUEUE) {
+                PacketData dropped = queue.poll();
+                if (dropped != null) send(dropped);
+            }
         }
     }
 
@@ -90,12 +99,23 @@ public class PingSpoof extends Module {
         }
 
         long now = System.currentTimeMillis();
-        while (true) {
-            PacketData data = queue.peek();
-            if (data == null || now - data.timestamp < delayMs.getValue()) break;
-            queue.poll();
-            send(data);
+        synchronized (sending) {
+            while (true) {
+                PacketData data = queue.peek();
+                if (data == null || now - data.timestamp < delayMs.getValue()) break;
+                queue.poll();
+                send(data);
+            }
         }
+    }
+
+    private boolean overtakes(Packet<?> packet) {
+        for (PacketData data : queue) {
+            if (data.packet.getClass() == packet.getClass()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void flushAll() {
@@ -103,9 +123,11 @@ public class PingSpoof extends Module {
             queue.clear();
             return;
         }
-        PacketData data;
-        while ((data = queue.poll()) != null) {
-            send(data);
+        synchronized (sending) {
+            PacketData data;
+            while ((data = queue.poll()) != null) {
+                send(data);
+            }
         }
     }
 

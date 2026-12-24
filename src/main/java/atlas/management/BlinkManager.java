@@ -16,6 +16,7 @@ import net.minecraft.network.login.client.C00PacketLoginStart;
 import net.minecraft.network.login.client.C01PacketEncryptionResponse;
 import net.minecraft.network.play.client.C00PacketKeepAlive;
 import net.minecraft.network.play.client.C01PacketChatMessage;
+import net.minecraft.network.play.client.C02PacketUseEntity;
 import net.minecraft.network.play.client.C03PacketPlayer;
 import net.minecraft.network.play.client.C0FPacketConfirmTransaction;
 import net.minecraft.network.status.client.C00PacketServerQuery;
@@ -149,7 +150,20 @@ public class BlinkManager {
         this.blinkedPackets.clear();
     }
 
+    static boolean outlivesCorrection(Packet<?> packet) {
+        return !(packet instanceof C03PacketPlayer) && !(packet instanceof C02PacketUseEntity);
+    }
+
     public void discardHeld() {
+        Packet<?> packet;
+        while ((packet = this.blinkedPackets.poll()) != null) {
+            if (outlivesCorrection(packet) && connected()) {
+                release(packet);
+            }
+        }
+    }
+
+    private void discardAllButReplies() {
         Packet<?> packet;
         while ((packet = this.blinkedPackets.poll()) != null) {
             if (packet instanceof C0FPacketConfirmTransaction && connected()) {
@@ -217,7 +231,7 @@ public class BlinkManager {
         this.blinking = false;
         this.blinkModule = BlinkModules.NONE;
         if (sendReplies) {
-            discardHeld();
+            discardAllButReplies();
         } else {
             this.blinkedPackets.clear();
         }

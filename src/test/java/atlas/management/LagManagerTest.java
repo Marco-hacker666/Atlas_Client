@@ -6,6 +6,8 @@ import net.minecraft.network.INetHandler;
 import net.minecraft.network.Packet;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.client.C00PacketKeepAlive;
+import net.minecraft.network.play.client.C02PacketUseEntity;
+import net.minecraft.network.play.client.C03PacketPlayer;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -101,6 +103,30 @@ public class LagManagerTest {
         lag.setDelay(0);
         assertFalse(lag.handlePacket(new C00PacketKeepAlive()));
         assertEquals(range(5), lag.sent);
+        assertTrue(lag.packetQueue.isEmpty());
+    }
+
+    @Test
+    public void aCorrectionDropsTheStepsAndTheHitsFromThem() {
+        Recording lag = new Recording();
+        lag.setDelay(5);
+        lag.handlePacket(new Numbered(0));
+        lag.handlePacket(new C03PacketPlayer(true));
+        lag.handlePacket(new C02PacketUseEntity());
+        lag.handlePacket(new Numbered(1));
+        assertEquals(4, lag.packetQueue.size());
+        assertEquals(2, lag.discardStale());
+        assertEquals(range(2), lag.sent);
+        assertTrue(lag.packetQueue.isEmpty());
+    }
+
+    @Test
+    public void droppingThePositionsKeepsTheHits() {
+        Recording lag = new Recording();
+        lag.setDelay(5);
+        lag.handlePacket(new C03PacketPlayer(true));
+        lag.handlePacket(new C02PacketUseEntity());
+        assertEquals(1, lag.discardHeldMovement());
         assertTrue(lag.packetQueue.isEmpty());
     }
 

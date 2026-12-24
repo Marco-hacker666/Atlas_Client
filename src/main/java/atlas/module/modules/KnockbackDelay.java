@@ -326,9 +326,19 @@ public class KnockbackDelay extends Module {
         return this.latencyBudget.getValue() - ping;
     }
 
-    @EventTarget(Priority.HIGHEST)
+    @EventTarget(value = Priority.HIGHEST, whenDisabled = true)
     public void onPacket(PacketEvent event) {
-        if (!this.isEnabled() || event.getType() != EventType.RECEIVE || event.isCancelled()) {
+        if (event.getType() != EventType.RECEIVE || event.isCancelled()) {
+            return;
+        }
+        if (!this.isEnabled()) {
+            if (!mc.isCallingFromMinecraftThread()) {
+                synchronized (this.lock) {
+                    if (!this.line.isEmpty()) {
+                        this.drainNow();
+                    }
+                }
+            }
             return;
         }
         Packet<?> packet = event.getPacket();

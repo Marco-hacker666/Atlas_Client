@@ -159,7 +159,8 @@ public final class LagGuard {
         LagManager lag = Atlas.lagManager;
         if (lag != null && !lag.packetQueue.isEmpty() && LagGuardRules.guarded(lag.holder())) {
             ended += lag.packetQueue.size();
-            lag.dropForWorldChange(true);
+
+            lag.discardStale();
             lag.setDelay(0);
         }
         return ended + PacketHub.letGoGuarded(false, true);

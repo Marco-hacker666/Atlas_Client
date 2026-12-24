@@ -6,6 +6,11 @@ import net.minecraft.network.INetHandler;
 import net.minecraft.network.Packet;
 import net.minecraft.network.PacketBuffer;
 import net.minecraft.network.play.client.C00PacketKeepAlive;
+import net.minecraft.network.play.client.C02PacketUseEntity;
+import net.minecraft.network.play.client.C03PacketPlayer;
+import net.minecraft.network.play.client.C07PacketPlayerDigging;
+import net.minecraft.network.play.client.C09PacketHeldItemChange;
+import net.minecraft.network.play.client.C0BPacketEntityAction;
 import net.minecraft.network.play.client.C0FPacketConfirmTransaction;
 import org.junit.After;
 import org.junit.Before;
@@ -260,24 +265,39 @@ public class BlinkManagerTest {
     }
 
     @Test
-    public void discardDropsMovementButSendsTheReplies() throws Exception {
+    public void discardDropsMovementAndHitsButSendsTheRestInOrder() throws Exception {
         BlinkManager.holdTransactions = () -> true;
         RecordingAll blink = new RecordingAll();
         blink.setBlinkState(true, BlinkModules.BLINK);
+        offerOnClientThread(blink, new C03PacketPlayer(true));
+        blink.offerPacket(new C0FPacketConfirmTransaction());
+
         offerOnClientThread(blink, new Numbered(1));
+        offerOnClientThread(blink, new C02PacketUseEntity());
+        offerOnClientThread(blink, new C03PacketPlayer(false));
         blink.offerPacket(new C0FPacketConfirmTransaction());
         offerOnClientThread(blink, new Numbered(2));
-        blink.offerPacket(new C0FPacketConfirmTransaction());
         blink.discardHeld();
-        assertEquals(Arrays.asList("C0F", "C0F"), blink.sent);
+        assertEquals(Arrays.asList("C0F", "1", "C0F", "2"), blink.sent);
         assertTrue(blink.blinkedPackets.isEmpty());
+    }
+
+    @Test
+    public void whatOutlivesACorrection() {
+        assertFalse(BlinkManager.outlivesCorrection(new C03PacketPlayer(true)));
+        assertFalse(BlinkManager.outlivesCorrection(new C03PacketPlayer.C04PacketPlayerPosition()));
+        assertFalse(BlinkManager.outlivesCorrection(new C02PacketUseEntity()));
+        assertTrue(BlinkManager.outlivesCorrection(new C09PacketHeldItemChange(3)));
+        assertTrue(BlinkManager.outlivesCorrection(new C0BPacketEntityAction()));
+        assertTrue(BlinkManager.outlivesCorrection(new C07PacketPlayerDigging()));
+        assertTrue(BlinkManager.outlivesCorrection(new C0FPacketConfirmTransaction()));
     }
 
     @Test
     public void discardWithoutHeldRepliesIsAPlainClear() throws Exception {
         RecordingAll blink = new RecordingAll();
         blink.setBlinkState(true, BlinkModules.BLINK);
-        offerOnClientThread(blink, new Numbered(1));
+        offerOnClientThread(blink, new C03PacketPlayer(true));
         assertFalse(offerOnClientThread(blink, new C0FPacketConfirmTransaction()));
         blink.discardHeld();
         assertTrue(blink.sent.isEmpty());

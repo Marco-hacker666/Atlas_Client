@@ -161,9 +161,18 @@ public class LagManager {
     }
 
     public synchronized int discardHeldMovement() {
+        return this.discard(false);
+    }
+
+    public synchronized int discardStale() {
+        return this.discard(true);
+    }
+
+    private int discard(boolean hits) {
         int dropped = 0;
         for (java.util.Iterator<LagPacket> it = this.packetQueue.iterator(); it.hasNext(); ) {
-            if (it.next().packet instanceof C03PacketPlayer) {
+            Packet<?> packet = it.next().packet;
+            if (hits ? !BlinkManager.outlivesCorrection(packet) : packet instanceof C03PacketPlayer) {
                 it.remove();
                 dropped++;
             }

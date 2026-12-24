@@ -3,6 +3,7 @@ package atlas.module.modules;
 import atlas.event.EventTarget;
 import atlas.event.types.EventType;
 import atlas.events.PacketEvent;
+import atlas.events.RightClickMouseEvent;
 import atlas.events.TickEvent;
 import atlas.mixin.IAccessorMinecraft;
 import atlas.module.Module;
@@ -84,6 +85,27 @@ public class FastPlace extends Module {
 
     public boolean correcting() {
         return this.pauseOnCorrection.getValue() && this.ticksSinceCorrection <= CORRECTION_TICKS;
+    }
+
+    @EventTarget
+    public void onRightClick(RightClickMouseEvent event) {
+        if (this.isEnabled() && mc.thePlayer != null && mc.theWorld != null
+                && stopsClick(correcting(), ItemUtil.isHoldingBlock(), opensSomething())) {
+            event.setCancelled(true);
+        }
+    }
+
+    static boolean stopsClick(boolean correcting, boolean holdingBlock, boolean opensSomething) {
+        return correcting && holdingBlock && !opensSomething;
+    }
+
+    private static boolean opensSomething() {
+        MovingObjectPosition over = mc.objectMouseOver;
+        if (over == null || over.typeOfHit != MovingObjectType.BLOCK || mc.thePlayer.isSneaking()) {
+            return false;
+        }
+        Block block = mc.theWorld.getBlockState(over.getBlockPos()).getBlock();
+        return BlockUtil.isInteractable(block) && !(block instanceof net.minecraft.block.BlockFence);
     }
 
     @EventTarget

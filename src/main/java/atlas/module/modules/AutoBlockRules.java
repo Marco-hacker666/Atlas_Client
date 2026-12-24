@@ -19,6 +19,13 @@ final class AutoBlockRules {
         return cooldownMs > 0 && sinceLastMs >= 0L && sinceLastMs < cooldownMs;
     }
 
+    static int pingHurtLimit(int pingMs, int holdTicks, int unknownPing) {
+        if (pingMs < 0) {
+            return unknownPing;
+        }
+        return Math.max(1, Math.min(10, (int) (pingMs / 50.0 + (holdTicks >= 3 ? 2.0 : 1.5))));
+    }
+
     static boolean movingAway(double moveX, double moveZ, double toTargetX, double toTargetZ) {
         double speed = Math.hypot(moveX, moveZ);
         double distance = Math.hypot(toTargetX, toTargetZ);

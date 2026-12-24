@@ -43,7 +43,10 @@ public class BlockHit extends Module {
     final IntProperty sRandomHold = new IntProperty("random-hold-ticks", 0, 0, 5, slinky);
     final IntProperty sCooldown = new IntProperty("block-cooldown-ms", 0, 0, 500, slinky);
 
-    final IntProperty sHurt = new IntProperty("max-hurt-time", 6, 1, 10, slinky);
+    final BooleanProperty sPingTiming = new BooleanProperty("ping-timing", true, slinky);
+
+    final IntProperty sHurt = new IntProperty("max-hurt-time", 6, 1, 10,
+            () -> slinky.getAsBoolean() && !this.sPingTiming.getValue());
     final BooleanProperty sFake = new BooleanProperty("fake-animation", false, slinky);
     final BooleanProperty sFakeInRange = new BooleanProperty("fake-animation-in-range", false,
             () -> slinky.getAsBoolean() && this.sFake.getValue());

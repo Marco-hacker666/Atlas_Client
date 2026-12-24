@@ -10,6 +10,7 @@ import atlas.mixin.IAccessorKeyBinding;
 import atlas.util.CombatTargeting;
 import atlas.util.ItemUtil;
 import atlas.util.KeyBindUtil;
+import atlas.util.Ping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.settings.KeyBinding;
 import net.minecraft.entity.player.EntityPlayer;
@@ -141,8 +142,12 @@ final class AutoBlockSlinky {
                 giveBack = true;
             } else {
                 conditionsOk = true;
-                giveBack = hurt == 0 && this.module.sRequireDamage.getValue()
-                        || hurt > this.module.sHurt.getValue();
+                boolean pingTiming = this.module.sPingTiming.getValue();
+                int hurtLimit = pingTiming ? AutoBlockRules.pingHurtLimit(Ping.own(), this.module.sHold.getValue(),
+                        this.module.sHurt.getValue()) : this.module.sHurt.getValue();
+
+                giveBack = hurt == 0 && this.module.sRequireDamage.getValue() && !(pingTiming && this.blocking)
+                        || hurt > hurtLimit;
             }
         }
         if (!skipKey) {

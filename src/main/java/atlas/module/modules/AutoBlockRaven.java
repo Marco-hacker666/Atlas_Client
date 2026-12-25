@@ -324,11 +324,7 @@ final class AutoBlockRaven {
     }
 
     private static int ping() {
-        if (mc.getNetHandler() == null || mc.thePlayer == null) {
-            return 0;
-        }
-        net.minecraft.client.network.NetworkPlayerInfo info = mc.getNetHandler().getPlayerInfo(mc.thePlayer.getUniqueID());
-        return info == null ? 0 : Math.max(0, info.getResponseTime());
+        return Math.max(0, atlas.util.Ping.own());
     }
 
     private static boolean targetRunning(Entity target) {

@@ -12,31 +12,28 @@ public final class Ping {
     }
 
     public static int own() {
-        int tab = tab();
-        if (tab >= TAB_FLOOR) {
-            last = tab;
-            lastServer = server();
-            return tab;
-        }
         HitTimer timer = HitTimer.get();
-        return without(remembered(), timer == null ? -1L : timer.measured());
+        return without(known(), timer == null ? -1L : timer.measured());
     }
 
-    private static volatile int last = -1;
-    private static volatile String lastServer;
+    private static final PingFigure FIGURE = new PingFigure();
+    private static java.lang.ref.WeakReference<Object> world = new java.lang.ref.WeakReference<Object>(null);
 
-    private static String server() {
-        net.minecraft.client.multiplayer.ServerData data = mc.getCurrentServerData();
-        return data == null ? null : data.serverIP;
-    }
-
-    private static int remembered() {
-        return last >= TAB_FLOOR && lastServer != null && lastServer.equals(server()) ? last : -1;
+    public static void watch() {
+        if (mc.theWorld == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (world.get() != mc.theWorld) {
+            world = new java.lang.ref.WeakReference<Object>(mc.theWorld);
+            net.minecraft.client.multiplayer.ServerData data = mc.getCurrentServerData();
+            FIGURE.joined(data == null ? null : data.serverIP, now);
+        }
+        FIGURE.see(tab(), TAB_FLOOR, now);
     }
 
     public static int known() {
-        int tab = tab();
-        return tab >= TAB_FLOOR ? tab : remembered();
+        return FIGURE.settled();
     }
 
     static int without(int remembered, long measured) {

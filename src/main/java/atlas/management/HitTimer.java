@@ -56,6 +56,13 @@ public class HitTimer {
         }
     }
 
+    @EventTarget(Priority.HIGHEST)
+    public void onTick(atlas.events.TickEvent event) {
+        if (event.getType() == EventType.PRE) {
+            Ping.watch();
+        }
+    }
+
     @EventTarget
     public void onSession(atlas.events.SessionEvent event) {
         if (event.getType() == atlas.events.SessionEvent.Type.START && event.serverChanged()) {

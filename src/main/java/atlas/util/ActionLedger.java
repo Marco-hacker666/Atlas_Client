@@ -77,7 +77,6 @@ public final class ActionLedger {
         return null;
     }
 
-    /** The module a frame's class belongs to, or null when the frame isn't a module's or is {@code self}. */
     static String moduleOf(String name, String self) {
         if (!name.startsWith("atlas.module.modules.")) {
             return null;
@@ -92,10 +91,6 @@ public final class ActionLedger {
         return module;
     }
 
-    // On Java 8, Throwable.getStackTrace() builds every frame of the stack (often 50 or more on the network
-    // and game threads) by asking the JVM for each one through these same two calls. Asking for the frames
-    // one at a time lets the search stop at the first module frame, and gives the same frames in the same
-    // order. Elsewhere, or if the calls can't be reached, the old full stack is used.
     private static final String NOT_WALKED = new String("not walked");
     private static final java.lang.invoke.MethodHandle FRAME_DEPTH;
     private static final java.lang.invoke.MethodHandle FRAME_AT;
@@ -121,7 +116,6 @@ public final class ActionLedger {
         FRAME_AT = at;
     }
 
-    /** The first module frame, null when there is none, or NOT_WALKED if the frames couldn't be read. */
     static String walkFrames(Throwable here, String self) {
         try {
             int depth = (int) FRAME_DEPTH.invokeExact(here);
@@ -155,7 +149,6 @@ public final class ActionLedger {
         return CANCEL_MATTERS.get(packet.getClass());
     }
 
-    // A packet class's simple name never changes, so the answer is worked out once per class.
     private static final ClassValue<Boolean> CANCEL_MATTERS = new ClassValue<Boolean>() {
         @Override
         protected Boolean computeValue(Class<?> type) {

@@ -176,8 +176,6 @@ public class BlurUtils {
         return BlurRegion.fillsViewport(m[0], m[1], viewport, sr.getScaledWidth_double(), sr.getScaledHeight_double());
     }
 
-    // Read and used straight away on the render thread, and BlurRegion keeps neither array, so the same
-    // arrays are filled each time instead of three new ones per blurred panel.
     private static final float[] MODELVIEW_COPY = new float[16];
     private static final float[] PROJECTION_COPY = new float[16];
     private static final float[][] MATRICES = {MODELVIEW_COPY, PROJECTION_COPY};

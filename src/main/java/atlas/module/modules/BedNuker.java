@@ -154,7 +154,7 @@ public class BedNuker extends Module {
         int sZ = MathHelper.floor_double(mc.thePlayer.posZ);
         BlockPos nearest = null;
         double nearestSq = Double.MAX_VALUE;
-        // One reusable position for the 132,651 lookups; only the bed that is kept gets its own BlockPos.
+
         BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
         for (int i = sX - 25; i <= sX + 25; i++) {
             for (int j = sY - 25; j <= sY + 25; j++) {

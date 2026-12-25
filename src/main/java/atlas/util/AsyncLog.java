@@ -84,8 +84,7 @@ public final class AsyncLog {
                     } catch (InterruptedException e) {
                         return;
                     }
-                    // Take the rest of the batch while holding WRITE_LOCK, so drain() waits for
-                    // these entries instead of seeing an empty queue while they are unwritten.
+
                     synchronized (WRITE_LOCK) {
                         batch.clear();
                         batch.add(entry);

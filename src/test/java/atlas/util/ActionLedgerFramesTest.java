@@ -8,7 +8,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class ActionLedgerFramesTest {
-
     @Test
     public void moduleOfReadsFramesAsBefore() {
         assertEquals("KillAura", ActionLedger.moduleOf("atlas.module.modules.KillAura", null));
@@ -23,12 +22,12 @@ public class ActionLedgerFramesTest {
     @Test
     public void framesOneAtATimeAreTheFullStack() {
         if (!ActionLedger.framesWalkable()) {
-            return; // Only Java 8 reads frames one at a time; elsewhere the full stack is used as before.
+            return;
         }
         Throwable here = new Throwable();
-        // No module frame in a test, so the walk must go through every frame and find nothing.
+
         assertNull(ActionLedger.walkFrames(here, null));
-        // Reading frames one at a time leaves the throwable's own stack as it was.
+
         assertTrue(here.getStackTrace().length > 0);
     }
 

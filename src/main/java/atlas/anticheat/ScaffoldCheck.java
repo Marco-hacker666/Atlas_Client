@@ -27,7 +27,6 @@ public class ScaffoldCheck {
 
     @EventTarget
     public void onWorld(LoadWorldEvent event) {
-        // Entries from the last world only take up memory once it is gone.
         suspiciousPlacements.clear();
         violationBuffer.clear();
         lastYaw.clear();

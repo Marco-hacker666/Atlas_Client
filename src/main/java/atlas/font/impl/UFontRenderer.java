@@ -221,8 +221,6 @@ public class UFontRenderer extends FontRenderer {
         return getCachedRenderer(name, scaledSize);
     }
 
-    // FontManagers alone makes nine renderers from the same font file. Font.createFont reads and copies the
-    // whole file each time; a Font never changes, so each file is read once and every size is derived from it.
     private static final Map<String, Font> BASE_FONTS = new HashMap<>();
 
     private static Font baseFont(String name) throws Exception {

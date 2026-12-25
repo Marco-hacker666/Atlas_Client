@@ -12,7 +12,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 
 public class EntitySortTest {
-
     private static final class Thing {
         final double distance;
         final UUID id;
@@ -23,7 +22,6 @@ public class EntitySortTest {
         }
     }
 
-    /** TeamUtil.getLoadedEntitiesSorted as it was, with the distance and UUID read on every comparison. */
     private static List<Thing> oldOrder(List<Thing> things) {
         return things.stream().sorted((entity1, entity2) -> {
             double dist1 = entity1.distance;
@@ -57,7 +55,6 @@ public class EntitySortTest {
             List<Thing> things = new ArrayList<>();
             UUID shared = new UUID(random.nextLong(), random.nextLong());
             for (int i = 0; i < size; i++) {
-                // Few distinct distances so ties, and some shared UUIDs so full ties, both come up often.
                 double distance = random.nextInt(12) * 1.5;
                 UUID id = random.nextInt(8) == 0 ? shared : new UUID(random.nextLong(), random.nextLong());
                 things.add(new Thing(distance, id));
@@ -160,12 +157,12 @@ public class EntitySortTest {
                     memo.forget();
                     break;
                 default:
-                    // Nothing changed, as between two render passes of one frame.
+
                     break;
             }
             List<Moving> remembered = memo.farFirst(things, thing -> thing.distance, thing -> thing.id);
             assertSameMoving(oldMovingOrder(things), remembered);
-            // Callers get their own list, so changing it must not change what the next call returns.
+
             remembered.clear();
         }
     }
@@ -189,7 +186,6 @@ public class EntitySortTest {
         EntitySort.Memo<Object[]> memo = new EntitySort.Memo<>();
         List<Object[]> things = new ArrayList<>();
         for (int i = 0; i < 40; i++) {
-            // All at one distance, so every comparison falls through to the UUID string.
             things.add(new Object[]{new CountingId(String.format("%02d", 39 - i))});
         }
         List<Object[]> first = memo.farFirst(things, thing -> 1.0, thing -> thing[0]);
@@ -213,7 +209,7 @@ public class EntitySortTest {
         things.add(b);
         List<Moving> first = memo.farFirst(things, thing -> thing.distance, thing -> thing.id);
         assertSame(b, first.get(0));
-        // NaN compares as neither nearer nor farther, so the UUID decides and a comes first.
+
         a.distance = Double.NaN;
         List<Moving> second = memo.farFirst(things, thing -> thing.distance, thing -> thing.id);
         assertSame(a, second.get(0));

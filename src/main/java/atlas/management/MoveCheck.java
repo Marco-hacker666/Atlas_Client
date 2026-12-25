@@ -365,8 +365,7 @@ public final class MoveCheck {
         boolean sprint = this.serverSprint != null ? this.serverSprint : mc.thePlayer.isSprinting();
         boolean sneak = this.serverSneak != null ? this.serverSneak : mc.thePlayer.isSneaking();
         PlayerSim state = SimPlayer.supported(mc.thePlayer) ? SimPlayer.state(mc.thePlayer) : null;
-        // One collision cache for every sim this tick; SimTargets does the same. It answers each query
-        // exactly as the live world would, it only stops the sims re-reading the same blocks.
+
         PlayerSim.World world = atlas.sim.SimWorlds.cached(SimPlayer.world(mc.theWorld, mc.thePlayer));
         MoveAudit.Verdict verdict = this.audit.endOfTick(mc.thePlayer.ticksExisted, state,
                 world, event.getYaw(), sprint, sneak,

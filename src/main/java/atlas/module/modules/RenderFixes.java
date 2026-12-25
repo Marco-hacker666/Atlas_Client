@@ -166,11 +166,6 @@ public class RenderFixes extends Module {
         GlStateManager.popMatrix();
     }
 
-    /**
-     * How strongly a chat line shows, 0 to 255, worked out as vanilla GuiNewChat.drawChat does: with the chat
-     * open every line shows fully; closed, a line shows for 200 ticks and fades out over its last 20.
-     * Vanilla also scales this by the chat opacity setting, which this chat has never used, so it doesn't here.
-     */
     static int chatLineAlpha(int age, boolean open) {
         if (open) {
             return 255;
@@ -217,7 +212,6 @@ public class RenderFixes extends Module {
         float scale = Math.max(0.1F, chatGui.getChatScale());
         int chatWidth = MathHelper.ceiling_float_int((float) chatGui.getChatWidth() / scale);
 
-        // With the chat closed, old lines fade out like vanilla's, and the panel goes once nothing shows.
         boolean open = isChatScreenOpen();
         int strongest = 0;
         for (int i = 0; i + scrollPos < totalLines && i < lineCount; ++i) {
@@ -243,7 +237,7 @@ public class RenderFixes extends Module {
             if (chatLine != null) {
                 ++renderedLines;
                 int alpha = chatLineAlpha(updateCounter - chatLine.getUpdatedCounter(), open);
-                // The font renderer treats an alpha under 4 as fully opaque, so vanilla skips those lines too.
+
                 if (alpha <= 3) {
                     continue;
                 }
@@ -439,13 +433,12 @@ public class RenderFixes extends Module {
         if (shouldUseShaders()) {
             BlurUtils.prepareBlur();
             BlurUtils.region(name, x, y, x + width, y + height);
-            // The mask's alpha sets how strong the blur is, so it fades with the panel.
+
             RenderUtil.drawRoundedRect(x, y, width, height, radius, faded(255, fade) << 24 | 0xFFFFFF,
                     true, true, true, true);
             BlurUtils.blurEnd(2, 4.0F);
         }
 
-        // The same values new Color(r, g, b, a).getRGB() gave, without making two Colors every frame.
         int background = faded(alpha, fade) << 24 | 0x0F0F0F;
         int outline = faded(shouldUseShaders() ? 40 : 18, fade) << 24 | 0xFFFFFF;
 

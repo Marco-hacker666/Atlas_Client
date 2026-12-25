@@ -2,11 +2,6 @@ package atlas.util;
 
 import java.awt.image.BufferedImage;
 
-/**
- * The two-pass Gaussian blur behind GlowUtils. It reads and writes whole int arrays instead of calling
- * getRGB/setRGB once per kernel tap, with the same kernel, the same sums in the same order and the same
- * rounding, so every pixel comes out exactly as before.
- */
 final class GlowBlur {
     private GlowBlur() {
     }

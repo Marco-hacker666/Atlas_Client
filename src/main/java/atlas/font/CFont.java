@@ -10,8 +10,7 @@ import java.awt.image.BufferedImage;
 public class CFont
 {
     private float imgSize = 2048;
-    // Glyphs are drawn and laid out on a 2048 square exactly as before; the texture keeps only the rows
-    // that hold them (a power of two tall, so texture coordinates stay exact) instead of the whole square.
+
     private float imgHeight = 2048;
     protected CharData[] charData = new CharData[256];
     protected Font font;
@@ -112,10 +111,6 @@ public class CFont
         return trimmed;
     }
 
-    /**
-     * The smallest power of two that holds every row with room to spare below the last one, so linear
-     * filtering at the bottom of a glyph reads the same pixels it read in the 2048 square. Capped at 2048.
-     */
     static int textureHeight(int bottom, int max)
     {
         int needed = bottom + Math.max(16, bottom / 4);

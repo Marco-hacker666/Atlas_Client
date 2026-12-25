@@ -23,8 +23,6 @@ public class NickHider extends Module {
     public final BooleanProperty level = new BooleanProperty("level", true);
     public final TextProperty alsoHide = new TextProperty("also-hide", "");
 
-    // What the cached pattern was built from. pattern() runs for every string the font renderer draws or
-    // measures, so it compares these two instead of joining them into a new key string each time.
     private boolean patternBuilt;
     private String patternOwn;
     private String patternExtra;

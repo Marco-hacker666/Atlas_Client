@@ -19,7 +19,6 @@ public class KillAuraCheck {
 
     @EventTarget
     public void onWorld(LoadWorldEvent event) {
-        // Tick times from the last world can't be compared with the new world's.
         lastAttackTime.clear();
         consecutiveHeadshots.clear();
     }
@@ -34,8 +33,7 @@ public class KillAuraCheck {
                 if (player == mc.thePlayer) continue;
 
                 boolean isAttacking = (player.swingProgress > 0 && player.prevSwingProgress == 0);
-                // Without a swing the only thing this check can do is reset the count to 0, so when the
-                // count is already 0 the search for a nearby player would change nothing.
+
                 if (!isAttacking && consecutiveHeadshots.getOrDefault(player.getName(), 0) == 0) continue;
 
                 if (hasNearbyPlayerTarget(player, world)) {
@@ -73,7 +71,6 @@ public class KillAuraCheck {
         for (EntityPlayer target : world.playerEntities) {
             if (target == player || target.isDead) continue;
 
-            // Vec3.distanceTo, written out: same differences, same float square root.
             double dx = target.posX - eyeX;
             double dy = target.posY + target.getEyeHeight() - eyeY;
             double dz = target.posZ - eyeZ;

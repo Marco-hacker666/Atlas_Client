@@ -1045,8 +1045,7 @@ public class RenderUtil {
             AxisAlignedBB axisAlignedBB = entity.getEntityBoundingBox().expand(0.1f, 0.1f, 0.1f)
                     .offset(d3 - entity.posX, d4 - entity.posY, d5 - entity.posZ);
             vector4d = null;
-            // Nothing is drawn between the eight corners, so the matrices and viewport are the same for all of
-            // them. Reading them once instead of once per corner saves 21 of the 24 GPU readbacks per entity.
+
             GL11.glGetFloat(GL11.GL_MODELVIEW_MATRIX, modelViewBuffer);
             GL11.glGetFloat(GL11.GL_PROJECTION_MATRIX, projectionBuffer);
             GL11.glGetInteger(GL11.GL_VIEWPORT, viewportBuffer);

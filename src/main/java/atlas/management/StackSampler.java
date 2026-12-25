@@ -96,12 +96,6 @@ public final class StackSampler {
         }
     }
 
-    /**
-     * Both stacks from one pause of the JVM instead of two. Thread.getStackTrace() on another thread is
-     * dumpThreads(new Thread[]{thread}) on Java 8; this asks for both threads in the same call and returns
-     * what getStackTrace() would have returned for each. Null when that call isn't available. Only on Java 8:
-     * later versions tidy the stack inside getStackTrace(), so there the plain calls are used.
-     */
     static StackTraceElement[][] together(Thread first, Thread second) {
         if (DUMP_THREADS == null || first == Thread.currentThread() || second == Thread.currentThread()) {
             return null;

@@ -2094,8 +2094,6 @@ public class KillAura extends Module {
                     }
                     ArrayList<EntityLivingBase> validTargets = new ArrayList<>();
                     for (Entity entity : mc.theWorld.loadedEntityList) {
-                        // Range first: both checks only read state, and the range check is a few
-                        // distances while the target check can ray trace through the world.
                         if (entity instanceof EntityLivingBase
                                 && this.isInRange((EntityLivingBase) entity)
                                 && this.isValidTarget((EntityLivingBase) entity)) {

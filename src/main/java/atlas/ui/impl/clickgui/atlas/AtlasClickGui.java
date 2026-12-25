@@ -39,8 +39,6 @@ import java.util.Map;
 public class AtlasClickGui extends GuiScreen {
     private static AtlasClickGui instance;
 
-    // Colour and format codes, stripped from text the menu draws each frame. Compiled once instead of by
-    // String.replaceAll on every call.
     private static final java.util.regex.Pattern FORMAT_CODES = java.util.regex.Pattern.compile("[&§][0-9a-fklmnor]");
     private static final int HEADER = 42;
 

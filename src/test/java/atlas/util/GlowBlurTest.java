@@ -8,8 +8,6 @@ import java.util.Random;
 import static org.junit.Assert.assertEquals;
 
 public class GlowBlurTest {
-
-    /** The blur as GlowUtils had it, pixel by pixel through getRGB/setRGB, kept to compare against. */
     private static BufferedImage oldBlur(BufferedImage image, int radius) {
         int width = image.getWidth();
         int height = image.getHeight();

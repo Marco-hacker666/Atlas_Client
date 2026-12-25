@@ -47,6 +47,23 @@ public class BlockHit extends Module {
 
     final IntProperty sHurt = new IntProperty("max-hurt-time", 6, 1, 10,
             () -> slinky.getAsBoolean() && !this.sPingTiming.getValue());
+
+    final BooleanProperty sBehind = new BooleanProperty("block-hit", false, slinky);
+    final IntProperty sBehindMost = new IntProperty("block-hit-max", 8, 1, 10, () -> slinky.getAsBoolean() && this.sBehind.getValue());
+
+    final BooleanProperty sFirstHit = new BooleanProperty("first-hit", false, slinky);
+    private final java.util.function.BooleanSupplier firstHit = () -> slinky.getAsBoolean() && this.sFirstHit.getValue();
+    final IntProperty sFirstHold = new IntProperty("first-hit-hold", 4, 1, 10, firstHit);
+    final IntProperty sFirstEarly = new IntProperty("first-hit-early", 0, 0, 3, firstHit);
+    final FloatProperty sFirstReach = new FloatProperty("first-hit-reach", 3.0F, 2.5F, 6.0F, firstHit);
+
+    static final int MINE_ALWAYS = 0;
+    static final int MINE_IF_POSSIBLE = 1;
+    static final int MINE_OFF = 2;
+    final ModeProperty sFirstMine = new ModeProperty("first-hit-mine-first", MINE_ALWAYS, new String[]{"Always", "If-possible", "Off"},
+            firstHit);
+    final FloatProperty sFirstClose = new FloatProperty("first-hit-close", 1.5F, 0.0F, 3.0F,
+            () -> firstHit.getAsBoolean() && this.sFirstMine.getValue() != MINE_OFF);
     final BooleanProperty sFake = new BooleanProperty("fake-animation", false, slinky);
     final BooleanProperty sFakeInRange = new BooleanProperty("fake-animation-in-range", false,
             () -> slinky.getAsBoolean() && this.sFake.getValue());
@@ -216,7 +233,11 @@ public class BlockHit extends Module {
         boolean byPing = this.sPingTiming.getValue();
         return state + ", " + (byPing ? "ping-timing" : "max-hurt-time") + " " + (byPing
                 ? AutoBlockRules.pingHurtLimit(atlas.util.Ping.own(), this.sHold.getValue(), this.sHurt.getValue())
-                : this.sHurt.getValue()) + ", hold " + this.sHold.getValue();
+                : this.sHurt.getValue()) + ", hold " + this.sHold.getValue()
+                + (this.sBehind.getValue() ? ", block-hit max " + this.sBehindMost.getValue() : "")
+                + (this.sFirstHit.getValue() ? ", first-hit hold " + this.sFirstHold.getValue() + " early " + this.sFirstEarly.getValue()
+                + " mine-first " + this.sFirstMine.getModeString()
+                + this.slinkyEngine.lastForeseen() : "");
     }
 
     @Override
@@ -448,7 +469,7 @@ public class BlockHit extends Module {
         return best != null && bestDistance <= range ? best : null;
     }
 
-    private static boolean hostile(net.minecraft.entity.player.EntityPlayer player) {
+    static boolean hostile(net.minecraft.entity.player.EntityPlayer player) {
         return player != mc.thePlayer && !player.isDead && player.getHealth() > 0.0F && !player.isPlayerSleeping()
                 && TargetFilter.accepts(player) && !atlas.util.TeamUtil.isFriend(player)
                 && !atlas.util.TeamUtil.isSameTeam(player) && !atlas.util.TeamUtil.isBot(player);
@@ -751,6 +772,7 @@ public class BlockHit extends Module {
 
     @atlas.event.EventTarget(whenDisabled = true)
     public void onWorldDropEntities(atlas.events.LoadWorldEvent event) {
+        this.slinkyEngine.worldEnds();
         this.target = null;
     }
 }

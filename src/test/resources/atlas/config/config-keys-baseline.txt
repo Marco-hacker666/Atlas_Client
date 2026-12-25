@@ -547,6 +547,14 @@ BlockHit full-open-hurt
 BlockHit full-ping-aware
 BlockHit full-range
 BlockHit full-style
+BlockHit block-hit
+BlockHit block-hit-max
+BlockHit first-hit
+BlockHit first-hit-close
+BlockHit first-hit-early
+BlockHit first-hit-hold
+BlockHit first-hit-mine-first
+BlockHit first-hit-reach
 BlockHit lag-chance
 BlockHit lag-flush-on-attack
 BlockHit lag-reblock

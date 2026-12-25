@@ -114,6 +114,14 @@ final class ModuleDocsEn {
         help("BlockHit", "require-right-click", "Also require right click to be held.");
         help("BlockHit", "require-damage", "Only while hurt (hurt time above 0).");
         help("BlockHit", "ping-timing", "Your ping decides how long after a hit the sword goes up, so the server sees the block as you can take full damage again (instead of max-hurt-time, which is used only while the ping is unknown). Most exact with max-hold-ticks 3 or more.");
+        help("BlockHit", "block-hit", "Raises the sword in the same tick your own hit lands. The target cannot be hurt again in that time anyway, so no damage is lost, and it resets your sprint like a W-tap. It comes down once you are hit, once the enemy is out of reach, or when your next hit is due. Works whatever require-damage says.");
+        help("BlockHit", "block-hit-max", "The most ticks the sword stays up behind a hit. It mostly comes down sooner.");
+        help("BlockHit", "first-hit", "Blocks the first hit as well: works out when an enemy coming at you can hit you and raises the sword once just before, although nothing has hit you yet and the enemy still looks further away than block-range. No attacks while it is up.");
+        help("BlockHit", "first-hit-hold", "Ticks the sword stays up for a first hit. Longer catches more of them, but you cannot attack meanwhile.");
+        help("BlockHit", "first-hit-early", "Raise it this many ticks before the time worked out. More if the log says too late, less (or a longer first-hit-hold) if it says down too early.");
+        help("BlockHit", "first-hit-reach", "How far away an enemy can hit you. 3 blocks in the game; more against someone who hits from further.");
+        help("BlockHit", "first-hit-mine-first", "You cannot attack with the sword up. Always: your own first hit goes out first, and the sword goes up behind it in the same tick. If-possible: waits only while yours can still be the first; when you will be hit first anyway (standing, backing off) the sword goes up. Off: up as soon as the hit is due, which blocks the most but often costs you your first hit.");
+        help("BlockHit", "first-hit-close", "An enemy nearer than this (eyes to its hitbox) is not waited for: the sword goes up at once. 0: always hit first.");
         help("BlockHit", "max-hurt-time", "No block while your hurt time (counting down from 10 ticks after a hit) is above this; a hit on you ends the 10-tick cooldown, so the next block comes just before you can be hit again.");
         help("BlockHit", "fake-animation", "Show the blocking animation on screen (your view only; the server is not told).");
         help("BlockHit", "fake-animation-in-range", "Show the fake animation only while an enemy is in range.");

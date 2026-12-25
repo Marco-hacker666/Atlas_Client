@@ -418,6 +418,14 @@ public final class ModuleDocs {
         help("BlockHit", "require-right-click", "還要同時按著右鍵才自動舉劍。");
         help("BlockHit", "require-damage", "只在受傷狀態（受傷時間大於 0）才舉劍。");
         help("BlockHit", "ping-timing", "依你的 ping 決定被打後多久舉劍，讓伺服器在你又能吃到全額傷害時看到你正在格擋（取代 max-hurt-time；測不到 ping 時才用它）。max-hold-ticks 3 以上最準。");
+        help("BlockHit", "block-hit", "你打中人的同一 tick 立刻舉劍。那段時間對手本來就打不動，所以不會少打傷害；也會重置衝刺，效果像 W-tap。一被打到、對手離太遠，或輪到你打下一下就放下。不用 require-damage 也會動作。");
+        help("BlockHit", "block-hit-max", "打中後最多舉幾 tick。平常會更早放下。");
+        help("BlockHit", "first-hit", "擋對手的第一下。預測衝過來的人什麼時候打得到你，在那之前先舉劍一次，還沒被打也會舉，對手看起來還在 block-range 外也會舉。舉劍那幾 tick 不能攻擊。只對 1.8 的玩家算得準。");
+        help("BlockHit", "first-hit-hold", "為第一下舉劍幾 tick。越久越容易擋到，但那段時間不能攻擊。");
+        help("BlockHit", "first-hit-early", "比算出來的時間再提早幾 tick 舉劍。紀錄常寫「太晚」就加，常寫「太早放下」就減，或把 first-hit-hold 加長。");
+        help("BlockHit", "first-hit-reach", "對手打得到多遠。正常是 3 格；對手打得比較遠時調高。");
+        help("BlockHit", "first-hit-mine-first", "舉著劍不能攻擊。Always：一定先等你自己的第一下打出去，同一個 tick 再舉劍。If-possible：搶得到第一下才等；怎樣都會先被打時（站著、後退）就直接舉。Off：時間到就舉，擋得最多，但常會少打第一下。");
+        help("BlockHit", "first-hit-close", "對手離你這麼近（眼睛到碰撞箱）時不等，直接舉劍。0：永遠先等自己打出去。");
         help("BlockHit", "max-hurt-time", "受傷時間（被打後從 10 tick 往下數）高於這個就不舉劍；被打中會重置 10 tick 的冷卻，所以下一次格擋剛好在你又能被打之前。");
         help("BlockHit", "fake-animation", "畫面上顯示舉劍動畫（只是本機畫面，不影響伺服器）。");
         help("BlockHit", "fake-animation-in-range", "假動畫只在敵人在範圍內時顯示。");

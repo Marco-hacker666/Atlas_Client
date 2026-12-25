@@ -35,6 +35,14 @@ final class AutoBlockSlinky {
 
     private final BlockHit module;
     private final Random random = new Random();
+    private final AutoBlockFirstHit firstHit;
+    private final AutoBlockBehindHit behindHit = new AutoBlockBehindHit();
+
+    private boolean foreseen;
+
+    private boolean behind;
+
+    private boolean ready;
     private boolean active;
     private boolean blocking;
 
@@ -54,6 +62,15 @@ final class AutoBlockSlinky {
 
     AutoBlockSlinky(BlockHit module) {
         this.module = module;
+        this.firstHit = new AutoBlockFirstHit(module);
+    }
+
+    void worldEnds() {
+        this.behindHit.report();
+    }
+
+    String lastForeseen() {
+        return this.firstHit.last();
     }
 
     boolean active() {
@@ -94,6 +111,7 @@ final class AutoBlockSlinky {
 
     void tick() {
         this.active = true;
+        this.ready = false;
         endAnimation();
         if (this.cooldown != 0) {
             this.cooldown--;
@@ -112,6 +130,8 @@ final class AutoBlockSlinky {
             this.sinceAttack = 0;
             this.lastTargetId = 0;
             this.animationCount = USE_DURATION;
+            this.firstHit.clear();
+            this.behindHit.clear();
             stopLag();
             return;
         }
@@ -121,6 +141,9 @@ final class AutoBlockSlinky {
         }
 
         int hurt = mc.thePlayer.hurtTime;
+        int due = this.firstHit.due();
+        this.behindHit.tick();
+        boolean canTakeFull = false;
         boolean sword = ItemUtil.isHoldingSword();
         this.rightRequired = false;
         boolean conditionsOk = false;
@@ -146,9 +169,18 @@ final class AutoBlockSlinky {
                 int hurtLimit = pingTiming ? AutoBlockRules.pingHurtLimit(Ping.own(), this.module.sHold.getValue(),
                         this.module.sHurt.getValue()) : this.module.sHurt.getValue();
 
-                giveBack = hurt == 0 && this.module.sRequireDamage.getValue() && !(pingTiming && this.blocking)
+                giveBack = hurt == 0 && this.module.sRequireDamage.getValue() && !((pingTiming || this.foreseen) && this.blocking)
                         || hurt > hurtLimit;
+                if (this.behind && this.blocking) {
+                    giveBack = false;
+                }
+                canTakeFull = hurt <= hurtLimit;
             }
+        }
+        this.ready = conditionsOk;
+        boolean first = this.firstHit.now(due, canTakeFull && !this.blocking);
+        if (first) {
+            giveBack = false;
         }
         if (!skipKey) {
             if (giveBack) {
@@ -209,7 +241,10 @@ final class AutoBlockSlinky {
 
         if (this.blocking) {
             this.heldTicks++;
-            if (keyOurs && this.heldTicks < this.module.sHold.getValue() + this.extraHold) {
+            int hold = this.foreseen ? this.module.sFirstHold.getValue() : this.module.sHold.getValue() + this.extraHold;
+            boolean stays = this.behind ? !this.behindHit.down(this.heldTicks, this.module.sBehindMost.getValue(), this.firstHit)
+                    : this.heldTicks < hold;
+            if (keyOurs && stays) {
                 showAnimation(animation);
                 return;
             }
@@ -218,7 +253,8 @@ final class AutoBlockSlinky {
             this.keyOwned = !TimerRange.busy();
             this.blockEndedAt = System.currentTimeMillis();
             int chance = this.module.sLagChance.getValue();
-            if (chance > 0 && !TimerRange.busy() && this.random.nextFloat() * 100.0F < chance) {
+
+            if (chance > 0 && !this.behind && !TimerRange.busy() && this.random.nextFloat() * 100.0F < chance) {
                 this.lagTicks = this.module.sLagTicks.getValue();
                 if (this.lagTicks > 0) {
                     startLag();
@@ -230,18 +266,24 @@ final class AutoBlockSlinky {
         }
 
         long since = this.blockEndedAt < 0L ? -1L : System.currentTimeMillis() - this.blockEndedAt;
-        if (keyOurs && this.cooldown == 0 && inRange
+        if (keyOurs && (first || this.cooldown == 0 && inRange)
                 && !AutoBlockRules.coolingDown(this.module.sCooldown.getValue(), since)) {
+            this.foreseen = first;
+            this.behind = false;
             this.extraHold = AutoBlockRules.extraHoldTicks(this.module.sRandomHold.getValue(), Math.random(), Math.random());
-            setUseKey(true);
-            click();
-            this.keyOwned = true;
-            this.blocking = true;
-            this.cooldown = COOLDOWN_TICKS;
-            this.heldTicks = 0;
-            stopLag();
+            start();
         }
         showAnimation(animation);
+    }
+
+    private void start() {
+        setUseKey(true);
+        click();
+        this.keyOwned = true;
+        this.blocking = true;
+        this.cooldown = COOLDOWN_TICKS;
+        this.heldTicks = 0;
+        stopLag();
     }
 
     private static boolean physicalUse() {
@@ -264,6 +306,22 @@ final class AutoBlockSlinky {
     }
 
     void onSend(PacketEvent event) {
+        if (event.getType() == EventType.SEND && !event.isCancelled() && event.getPacket() instanceof C02PacketUseEntity
+                && ((C02PacketUseEntity) event.getPacket()).getAction() == C02PacketUseEntity.Action.ATTACK
+                && this.active && mc.theWorld != null) {
+            boolean counts = this.behindHit.counts(((C02PacketUseEntity) event.getPacket()).getEntityFromWorld(mc.theWorld));
+            boolean waited = this.firstHit.attacked();
+            boolean behindIt = counts && this.module.sBehind.getValue();
+            if ((waited || behindIt) && this.ready && !this.blocking && ItemUtil.isHoldingSword()) {
+                this.behind = behindIt;
+                this.foreseen = waited && !behindIt;
+                if (behindIt) {
+                    this.behindHit.raised();
+                }
+                start();
+                atlas.util.ActionLedger.count("AutoBlock", behindIt ? "block-hit" : "first-hit");
+            }
+        }
         if (!this.lagging || event.getType() != EventType.SEND || !this.module.sLagFlush.getValue()) {
             return;
         }
@@ -310,6 +368,8 @@ final class AutoBlockSlinky {
 
     void reset(boolean releaseKey) {
         stopLag();
+        this.firstHit.clear();
+        this.behindHit.clear();
         this.blocking = false;
         this.cooldown = 0;
         this.heldTicks = 0;

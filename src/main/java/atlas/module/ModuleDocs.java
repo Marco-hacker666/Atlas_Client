@@ -572,16 +572,18 @@ public final class ModuleDocs {
         d("Reach", "增加攻擊距離（伺服器容易偵測，慎用）。");
         d("TickBase", "操控 tick 時序，在進入攻擊範圍的瞬間先跑幾個 tick 搶先手。");
         d("TimerRange", "接近目標時短暫加速遊戲時鐘，搶先進入攻擊距離。");
-        help("TimerRange", "mode", "NORMAL/SMART/MODERN：原本的（先凍結，再加速一段時間）。SLINKY：OpenSlinky 的 Regular，預測準星會碰到對手時先多跑幾 tick，再停住同樣久。LEGIT：OpenSlinky 的 Legit，先停住並壓住送出的封包，再一次補跑。");
-        help("TimerRange", "min-dist", "SLINKY/LEGIT：離對手比這更近就不觸發。");
+        help("TimerRange", "mode", "NORMAL/SMART/MODERN：原本的（先凍結，再加速一段時間）。SLINKY：OpenSlinky 的 Regular，預測準星會碰到對手時先多跑幾 tick，再停住同樣久。LEGIT：OpenSlinky 的 Legit，先停住並壓住送出的封包，再一次補跑。BANK：和 SLINKY 一樣先跑，但 tick 是事先用稍慢的速度存下來的，跑完不用還，伺服器不會看到你超前。");
+        help("TimerRange", "min-dist", "SLINKY/LEGIT/BANK：離對手比這更近就不觸發。");
         help("TimerRange", "max-target-hurt", "NORMAL/SMART/MODERN：對手的受傷時間不超過這個才加速。剛被打的十 tick 內打不出傷害，那時加速只是白白冒被拉回的險。10 是關。");
-        help("TimerRange", "duration", "SLINKY：最多先跑幾 tick。");
+        help("TimerRange", "duration", "SLINKY/BANK：最多先跑幾 tick。BANK 也最多存這麼多；ping 低能存的比較少（1 個，每 50 ms 多 1 個）。");
+        help("TimerRange", "save-speed", "BANK：存 tick 時遊戲跑多快。0.8 大約四分之一秒存 1 個。越低存越快，也越容易察覺。");
+        help("TimerRange", "save-in-fight", "BANK：打中後對手暫時不會再受傷時也存。預設關，只在對手打不到時存；存的時候你動得比較慢，測試中打鬥時存沒有好處。");
         help("TimerRange", "duration-legit", "LEGIT：最多停住幾 tick（1-4）。");
-        help("TimerRange", "cooldown", "SLINKY/LEGIT：兩次之間的冷卻（秒）。");
+        help("TimerRange", "cooldown", "SLINKY/LEGIT/BANK：兩次之間的冷卻（秒）。");
         help("TimerRange", "block-while-frozen", "SLINKY：停住時舉劍格擋。");
-        help("TimerRange", "require-mouse-pressed", "SLINKY/LEGIT：要按著攻擊鍵。");
-        help("TimerRange", "require-weapon", "SLINKY/LEGIT：要拿劍。");
-        help("TimerRange", "require-not-using-item", "SLINKY/LEGIT：使用物品時不觸發。");
+        help("TimerRange", "require-mouse-pressed", "SLINKY/LEGIT/BANK：要按著攻擊鍵。");
+        help("TimerRange", "require-weapon", "SLINKY/LEGIT/BANK：要拿劍。");
+        help("TimerRange", "require-not-using-item", "SLINKY/LEGIT/BANK：使用物品時不觸發。");
         d("Velocity", "減少或改變自己吃到的擊退。");
         d("Humanization", "讓戰鬥模組像人一樣：會揮空、會瞄偏、有反應時間。全域設定，Silent Aura 等模組都能套用。");
         help("Humanization", "preset", "一次填好所有數值：Legit（40%）、Good（55%）、Tryhard（70%）。之後每項都還能改；Custom 不會覆蓋。");
@@ -1026,6 +1028,7 @@ public final class ModuleDocs {
                         "charged-delay-*", "min-tick-delay", "max-tick-delay", "cooldown-tick"),
                 h("距離", "range", "min-range", "max-range", "scan-range", "max-angle-difference"),
                 h("預測", "blink", "predict-*"),
+                h("存時間", "save-speed", "save-in-fight"),
                 h("限制", "on-web", "on-liquid", "on-forward-only", "reset-on-*"),
                 h("顯示與除錯", "mark", "outline", "chat-debug"));
         g("BlockHit",

@@ -57,6 +57,62 @@ final class TimerRangeSlinky {
         return this.plannedLegit != null ? this.plannedLegit : this.module.timerBoostMode.getValue() == TimerRange.MODE_LEGIT;
     }
 
+    private static final double SAVE_BEYOND = 4.2;
+
+    private static final int SAVE_HURT = 4;
+    private final TimeBank bank = new TimeBank();
+    private boolean saving;
+    private String bankOf = "";
+
+    private boolean plannedBank;
+
+    private boolean banking() {
+        return this.module.timerBoostMode.getValue() == TimerRange.MODE_BANK;
+    }
+
+    private int bankWanted() {
+        return Math.min(this.module.slDuration.getValue(), this.bank.most(ping()));
+    }
+
+    private void save(EntityPlayer target, double distanceSq) {
+        net.minecraft.client.multiplayer.ServerData data = mc.getCurrentServerData();
+        String address = data == null || data.serverIP == null ? "" : data.serverIP;
+        if (!address.equals(this.bankOf)) {
+            this.bankOf = address;
+            this.bank.forget();
+        }
+        this.bank.tick(System.nanoTime() / 1000000L, ping());
+        boolean want = banking() && !busy() && target != null && mc.currentScreen == null && this.bank.ticks() < bankWanted()
+                && !mc.thePlayer.isUsingItem() && mc.thePlayer.hurtTime == 0 && !atlas.management.Arbiter.catching()
+                && !placing() && (distanceSq > SAVE_BEYOND * SAVE_BEYOND
+                || this.module.bankInFight.getValue() && target.hurtTime >= SAVE_HURT);
+        float speed = ((atlas.mixin.IAccessorTimer) timer()).getTimerSpeed();
+        if (want && (this.saving || atlas.util.TimerControl.owner() == null && speed == 1.0F)) {
+            atlas.util.TimerControl.set(this, this.module.bankSpeed.getValue());
+            this.saving = true;
+        } else {
+            stopSaving();
+        }
+    }
+
+    private static boolean placing() {
+        atlas.module.Module scaffold = atlas.Atlas.moduleManager.getModule(Scaffold.class);
+        return scaffold != null && scaffold.isEnabled();
+    }
+
+    private void stopSaving() {
+        if (this.saving) {
+            this.saving = false;
+            atlas.util.TimerControl.release(this);
+        }
+    }
+
+    void pulledBack() {
+        if (this.bank.pulledBack(System.nanoTime() / 1000000L, ping())) {
+            log("PULLED BACK twice after a use: at most " + this.bank.most(ping()) + "t from now on here");
+        }
+    }
+
     boolean busy() {
         return this.remaining > 0 || this.frozen;
     }
@@ -123,11 +179,12 @@ final class TimerRangeSlinky {
             return;
         }
         pickTarget();
+        save(this.target, this.targetDistanceSq);
         GameSettings keys = mc.gameSettings;
         boolean inputReady = mc.currentScreen == null;
         if (this.remaining > 0) {
             this.remaining--;
-            if (this.remaining == 0 && !legit()) {
+            if (this.remaining == 0 && !legit() && !this.plannedBank) {
                 beginFreeze();
             }
             if (inputReady && this.target != null) {
@@ -158,7 +215,8 @@ final class TimerRangeSlinky {
             if (mc.theWorld.rayTraceBlocks(self, remote, false, true, true) == null) {
                 this.forward = (keys.keyBindForward.isKeyDown() ? 1.0F : 0.0F) - (keys.keyBindBack.isKeyDown() ? 1.0F : 0.0F);
                 this.lateral = (keys.keyBindLeft.isKeyDown() ? 1.0F : 0.0F) - (keys.keyBindRight.isKeyDown() ? 1.0F : 0.0F);
-                this.eligible = this.forward > 0.0F;
+
+                this.eligible = this.forward > 0.0F && atlas.management.LagGuard.mayHold("TimerRange", false, null);
             }
         }
     }
@@ -207,6 +265,7 @@ final class TimerRangeSlinky {
             return;
         }
         this.plannedLegit = null;
+        this.plannedBank = false;
         if (!this.eligible || mc.currentScreen != null || this.target == null) {
             return;
         }
@@ -220,7 +279,11 @@ final class TimerRangeSlinky {
         Vec3 reach = mc.thePlayer.getLookVec();
         reach = new Vec3(reach.xCoord * 3.0, reach.yCoord * 3.0, reach.zCoord * 3.0);
         boolean legit = legit();
+        boolean bank = banking();
         int steps = legit ? this.module.slDurationLegit.getValue() : this.module.slDuration.getValue();
+        if (bank) {
+            steps = Math.min(steps, this.bank.ticks());
+        }
         for (int step = 1; step <= steps; step++) {
             AxisAlignedBB box = new AxisAlignedBB(position.xCoord - 0.4, position.yCoord - 0.1, position.zCoord - 0.4,
                     position.xCoord + 0.4, position.yCoord + 1.9, position.zCoord + 0.4);
@@ -235,8 +298,14 @@ final class TimerRangeSlinky {
                         return;
                     }
                     this.plannedLegit = legit;
+                    this.plannedBank = bank;
                     if (legit) {
                         beginFreeze();
+                    } else if (bank) {
+                        stopSaving();
+                        this.bank.use(step, System.nanoTime() / 1000000L);
+
+                        timer.elapsedPartialTicks += (float) step;
                     } else {
                         timer.elapsedPartialTicks = (float) step;
                     }
@@ -247,8 +316,8 @@ final class TimerRangeSlinky {
                     this.triggeredAt = System.currentTimeMillis();
                     this.clicks = 0;
                     this.triggerTarget = t.getName();
-                    atlas.util.ActionLedger.note("TimerRange", legit ? "timer-freeze" : "timer-ahead");
-                    log("TRIGGER " + (legit ? "LEGIT" : "SLINKY") + " " + step + "t | " + t.getName()
+                    atlas.util.ActionLedger.note("TimerRange", legit ? "timer-freeze" : bank ? "timer-saved" : "timer-ahead");
+                    log("TRIGGER " + (legit ? "LEGIT" : bank ? "BANK" : "SLINKY") + " " + step + "t | " + t.getName()
                             + String.format(" box %.2f", Math.sqrt(distance)) + " hurt " + t.hurtTime
                             + " | ping " + ping() + "ms | speed " + String.format("%.2f",
                             Math.hypot(mc.thePlayer.motionX, mc.thePlayer.motionZ)) + "/t");
@@ -277,11 +346,7 @@ final class TimerRangeSlinky {
     }
 
     private static int ping() {
-        try {
-            return mc.getNetHandler().getPlayerInfo(mc.thePlayer.getUniqueID()).getResponseTime();
-        } catch (RuntimeException e) {
-            return -1;
-        }
+        return atlas.util.Ping.own();
     }
 
     private void log(String line) {
@@ -350,6 +415,8 @@ final class TimerRangeSlinky {
         if (this.frozen || ((atlas.mixin.IAccessorTimer) timer()).getTimerSpeed() == 0.0F) {
             atlas.util.TimerControl.release(this);
         }
+        stopSaving();
+        this.bank.restart();
         this.frozen = false;
         this.packetHold = false;
         flushHeld();
@@ -360,6 +427,7 @@ final class TimerRangeSlinky {
         }
         this.remaining = 0;
         this.plannedLegit = null;
+        this.plannedBank = false;
         this.eligible = false;
         this.freezeRemaining = 0.0;
         this.cooldown = 0.0;
@@ -368,6 +436,9 @@ final class TimerRangeSlinky {
     }
 
     String status() {
+        if (banking() && this.remaining <= 0) {
+            return this.bank.ticks() + "/" + bankWanted() + (this.saving ? " saving" : " saved");
+        }
         return this.frozen ? "frozen" : (this.remaining > 0 ? "ahead " + this.remaining : null);
     }
 }

@@ -40,13 +40,15 @@ import java.util.concurrent.ConcurrentLinkedQueue;
 public class TimerRange extends Module {
    private static final Minecraft mc = Minecraft.getMinecraft();
 
-   public final ModeProperty timerBoostMode = new ModeProperty("mode", 2, new String[]{"NORMAL", "SMART", "MODERN", "SLINKY", "LEGIT"});
+   public final ModeProperty timerBoostMode = new ModeProperty("mode", 2, new String[]{"NORMAL", "SMART", "MODERN", "SLINKY", "LEGIT", "BANK"});
    static final int MODE_SLINKY = 3;
    static final int MODE_LEGIT = 4;
+
+   static final int MODE_BANK = 5;
    private final java.util.function.BooleanSupplier ours = () -> timerBoostMode.getValue() < MODE_SLINKY;
    private final java.util.function.BooleanSupplier slinkyModes = () -> timerBoostMode.getValue() >= MODE_SLINKY;
    public final FloatProperty slMinDist = new FloatProperty("min-dist", 2.77F, 2.0F, 2.9F, slinkyModes);
-   public final IntProperty slDuration = new IntProperty("duration", 1, 1, 10, () -> timerBoostMode.getValue() == MODE_SLINKY);
+   public final IntProperty slDuration = new IntProperty("duration", 1, 1, 10, () -> timerBoostMode.getValue() == MODE_SLINKY || timerBoostMode.getValue() == MODE_BANK);
    public final IntProperty slDurationLegit = new IntProperty("duration-legit", 2, 1, 4, () -> timerBoostMode.getValue() == MODE_LEGIT);
    public final FloatProperty slCooldown = new FloatProperty("cooldown", 0.15F, 0.1F, 5.0F, slinkyModes);
 
@@ -55,6 +57,9 @@ public class TimerRange extends Module {
    public final BooleanProperty slRequireMouse = new BooleanProperty("require-mouse-pressed", true, slinkyModes);
    public final BooleanProperty slRequireWeapon = new BooleanProperty("require-weapon", true, slinkyModes);
    public final BooleanProperty slRequireNotUsing = new BooleanProperty("require-not-using-item", true, slinkyModes);
+
+   public final FloatProperty bankSpeed = new FloatProperty("save-speed", 0.8F, 0.6F, 0.95F, () -> timerBoostMode.getValue() == MODE_BANK);
+   public final BooleanProperty bankInFight = new BooleanProperty("save-in-fight", false, () -> timerBoostMode.getValue() == MODE_BANK);
    private final TimerRangeSlinky slinky = new TimerRangeSlinky(this);
    public final IntProperty ticksValue = new IntProperty("ticks", 10, 1, 20, ours);
 
@@ -334,6 +339,7 @@ public class TimerRange extends Module {
             slinky.onPacket(event);
          } else if (packet instanceof S08PacketPlayerPosLook) {
             mc.addScheduledTask(slinky::interrupt);
+            mc.addScheduledTask(slinky::pulledBack);
          }
          return;
       }
@@ -456,6 +462,15 @@ public class TimerRange extends Module {
       }
       TimerRange range = (TimerRange) module;
       return range.slinkyModes.getAsBoolean() ? range.slinky.busy() : range.boosting || range.playerTicks > 0;
+   }
+
+   @Override
+   public String[] getSuffix() {
+      if (timerBoostMode.getValue() != MODE_BANK || mc.thePlayer == null) {
+         return super.getSuffix();
+      }
+      String status = slinky.status();
+      return status == null ? super.getSuffix() : new String[]{status};
    }
 
    private boolean isPlayerMoving() {

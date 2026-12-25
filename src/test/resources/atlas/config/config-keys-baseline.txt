@@ -1932,6 +1932,8 @@ TimerRange require-not-using-item
 TimerRange require-weapon
 TimerRange reset-on-knockback
 TimerRange reset-on-lagback
+TimerRange save-in-fight
+TimerRange save-speed
 TimerRange scan-range
 TimerRange ticks
 TimerRange timer-boost

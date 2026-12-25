@@ -41,6 +41,7 @@ public abstract class MixinNetworkManager {
         if (!packet.getClass().getName().startsWith("net.minecraft.network.play.client")) {
             atlas.management.LagGuard.onReceive(packet);
             atlas.management.CombatLog.received(packet);
+            atlas.management.RawTrack.received(packet);
 
             atlas.module.modules.Denick.observe(packet);
             if (Atlas.delayManager != null && Atlas.delayManager.shouldDelay((Packet<INetHandlerPlayClient>) packet)) {
@@ -109,6 +110,7 @@ public abstract class MixinNetworkManager {
             }
             atlas.script.ScriptDispatcher.INSTANCE.onDispatch(packet);
             atlas.management.CombatLog.sent(packet);
+            atlas.management.RawTrack.sent(packet);
         }
     }
 

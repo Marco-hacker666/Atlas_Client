@@ -1,5 +1,6 @@
 package atlas.sim;
 
+import atlas.management.KnockbackModel;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.MathHelper;
 import org.junit.Test;
@@ -186,6 +187,16 @@ public class TargetTrackTest {
             return this.engineWorst[ahead];
         }
 
+        final double[][] calm = new double[AHEAD + 1][3];
+
+        double calm(int ahead) {
+            return this.calm[ahead][0] / this.calm[ahead][2];
+        }
+
+        double calmLine(int ahead) {
+            return this.calm[ahead][1] / this.calm[ahead][2];
+        }
+
         String at(int ahead) {
             return "engine " + engine(ahead) + ", line " + line(ahead) + " at " + ahead + " moves";
         }
@@ -206,8 +217,30 @@ public class TargetTrackTest {
         return follow(world, ticks, script, null, null, false);
     }
 
-    private static Stats follow(PlayerSim.World world, int ticks, Script script, int[] movesPerTick, int[] hitTicks,
-                                boolean told) {
+    private static Stats follow(PlayerSim.World world, int ticks, Script script, int[] movesPerTick, final int[] hitTicks,
+                                final boolean told) {
+        return follow(world, ticks, script, movesPerTick, new Hits() {
+            @Override
+            public double[] motion(int tick, PlayerSim player) {
+                return isIn(hitTicks, tick) ? HIT : null;
+            }
+
+            @Override
+            public void tell(TargetTrack track, int tick) {
+                if (told && isIn(hitTicks, tick)) {
+                    track.expect(HIT[0], HIT[1], HIT[2]);
+                }
+            }
+        });
+    }
+
+    private interface Hits {
+        double[] motion(int tick, PlayerSim player);
+
+        void tell(TargetTrack track, int tick);
+    }
+
+    private static Stats follow(PlayerSim.World world, int ticks, Script script, int[] movesPerTick, Hits hits) {
         List<PlayerSim> truth = new ArrayList<PlayerSim>();
         List<PlayerSim.Input> inputs = new ArrayList<PlayerSim.Input>();
         PlayerSim game = standing();
@@ -215,10 +248,11 @@ public class TargetTrackTest {
         for (int t = 0; t < ticks + 8; t++) {
             PlayerSim.Input in = new PlayerSim.Input();
             script.keys(t, in, game);
-            if (isIn(hitTicks, t)) {
-                game.motionX = HIT[0];
-                game.motionY = HIT[1];
-                game.motionZ = HIT[2];
+            double[] hit = hits.motion(t, game);
+            if (hit != null) {
+                game.motionX = hit[0];
+                game.motionY = hit[1];
+                game.motionZ = hit[2];
             }
             inputs.add(in);
             game.tick(world, in);
@@ -238,9 +272,7 @@ public class TargetTrackTest {
                 PlayerSim before = truth.get(move - 1);
                 PlayerSim after = truth.get(move);
                 airborne |= before.onGround && inputs.get(move - 1).jump && after.motionY > 0.0 && !after.onGround;
-                if (told && isIn(hitTicks, move - 1)) {
-                    stats.track.expect(HIT[0], HIT[1], HIT[2]);
-                }
+                hits.tell(stats.track, move - 1);
             }
             PlayerSim now = truth.get(move);
             PlayerSim.Input in = inputs.get(Math.max(0, move - 1));
@@ -266,6 +298,14 @@ public class TargetTrackTest {
 
             if (last != null && forecast != null && stats.positions > 4) {
                 stats.measured++;
+                for (int ahead = 1; ahead <= AHEAD && hits.motion(move + ahead - 1, null) == null; ahead++) {
+                    PlayerSim real = truth.get(Math.min(truth.size() - 1, move + ahead));
+                    double dt = (double) Math.max(1, serverTick - lastSentTick);
+                    stats.calm[ahead][0] += Math.hypot(forecast.x[ahead] - real.x(), forecast.z[ahead] - real.z());
+                    stats.calm[ahead][1] += Math.hypot(seen.midX() + (seen.midX() - last.midX()) / dt * (double) ahead - real.x(),
+                            seen.midZ() + (seen.midZ() - last.midZ()) / dt * (double) ahead - real.z());
+                    stats.calm[ahead][2]++;
+                }
                 if (forecast.simulated) {
                     stats.simulated++;
                 }
@@ -555,5 +595,117 @@ public class TargetTrackTest {
         assertEquals(0.0, sprinted[0], 1.0E-6);
         assertEquals(0.46080000519752503, sprinted[1], 1.0E-12);
         assertEquals((double) 0.4F + 0.5, sprinted[2], 1.0E-6);
+    }
+
+    private enum Rule {
+        VANILLA_SPRINT, VANILLA_STANDING, WEAKER_MIX, ALONG_LOOK, ALONG_LOOK_SPRINT, ALONG_LINE;
+
+        double[] hit(double fromX, double fromZ, float yaw) {
+            switch (this) {
+                case VANILLA_SPRINT:
+                    return TargetTrack.vanillaHit(fromX, fromZ, yaw, 1);
+                case VANILLA_STANDING:
+                    return TargetTrack.vanillaHit(fromX, fromZ, yaw, 0);
+                case WEAKER_MIX:
+                    double[] hit = TargetTrack.vanillaHit(fromX, fromZ, yaw, 1);
+                    return new double[]{hit[0] * 0.8, 0.36, hit[2] * 0.8};
+                case ALONG_LINE:
+                    double length = Math.hypot(fromX, fromZ);
+                    return new double[]{-fromX / length * 0.6, 0.35, -fromZ / length * 0.6};
+                default:
+                    double across = this == ALONG_LOOK ? 0.72 : 0.87;
+                    return new double[]{-Math.sin(Math.toRadians(yaw)) * across, this == ALONG_LOOK ? 0.32 : 0.39,
+                            Math.cos(Math.toRadians(yaw)) * across};
+            }
+        }
+
+        KnockbackModel.Source source() {
+            return this == ALONG_LOOK || this == ALONG_LOOK_SPRINT ? KnockbackModel.Source.LOOK
+                    : this == ALONG_LINE ? KnockbackModel.Source.LINE : KnockbackModel.Source.MIXED;
+        }
+
+        double[][] learnt() {
+            switch (this) {
+                case WEAKER_MIX:
+                    return new double[][]{{0.72, 0.36}, {0.32, 0.29}};
+                case ALONG_LINE:
+                    return new double[][]{{0.6, 0.35}, {0.6, 0.35}};
+                case ALONG_LOOK:
+                case ALONG_LOOK_SPRINT:
+                    return new double[][]{{0.87, 0.39}, {0.72, 0.32}};
+                default:
+                    return new double[][]{{0.9, 0.4608}, {0.4, 0.3608}};
+            }
+        }
+    }
+
+    private enum Told { NOTHING, BEFORE, KNOWN, NEW_SERVER }
+
+    private static Stats combo(final Rule rule, final Told told, final int trip) {
+        final java.util.Map<Integer, double[]> given = new java.util.HashMap<Integer, double[]>();
+        final java.util.Map<Integer, double[][]> could = new java.util.HashMap<Integer, double[][]>();
+        final int ours = 5;
+        for (int n = 0; n < 24; n++) {
+            int at = 30 + n * 11;
+
+            double ahead = Math.toRadians(YAW);
+            double fromX = -Math.sin(ahead) * 2.4;
+            double fromZ = Math.cos(ahead) * 2.4;
+            float yaw = YAW + 180.0F + (n * 37 % 50 - 25);
+            given.put(at, rule.hit(fromX, fromZ, yaw));
+            if (told == Told.BEFORE) {
+                if (n % 8 == 0) {
+                    could.put(at - trip - ours, new double[][]{TargetTrack.vanillaHit(fromX, fromZ, YAW + 180.0F, 1)});
+                }
+            } else if (told != Told.NOTHING) {
+                DealtHits dealt = new DealtHits();
+                boolean known = told == Told.KNOWN;
+                dealt.sent(at - trip - ours, DealtHits.could(known ? rule.source() : KnockbackModel.Source.UNKNOWN,
+                        known ? rule.learnt()[0] : null, known ? rule.learnt()[1] : null, fromX, fromZ, yaw, 0));
+                could.put(at - trip, dealt.could(dealt.hurt(at - trip, ours)));
+            }
+        }
+        return follow(new Course(), 290, SPRINT, null, new Hits() {
+            @Override
+            public double[] motion(int tick, PlayerSim player) {
+                return given.get(tick);
+            }
+
+            @Override
+            public void tell(TargetTrack track, int tick) {
+                double[][] hit = could.get(tick);
+                if (hit != null) {
+                    track.expect(hit);
+                }
+            }
+        });
+    }
+
+    @Test
+    public void inAComboTheTargetIsFollowedOnAnyServer() {
+        StringBuilder table = new StringBuilder();
+        double before = 0.0;
+        double known = 0.0;
+        double strange = 0.0;
+        double nothing = 0.0;
+        for (Rule rule : Rule.values()) {
+            for (int trip : new int[]{1, 3, 6}) {
+                Stats untold = combo(rule, Told.NOTHING, trip);
+                Stats old = combo(rule, Told.BEFORE, trip);
+                Stats now = combo(rule, Told.KNOWN, trip);
+                Stats fresh = combo(rule, Told.NEW_SERVER, trip);
+                table.append(String.format("%-18s trip %d | error at 4: nothing %.3f before %.3f now %.3f new server %.3f line %.3f"
+                                + " | simulated %d%% %d%% %d%% %d%%%n", rule, trip, untold.calm(4), old.calm(4), now.calm(4),
+                        fresh.calm(4), now.calmLine(4), 100 * untold.simulated / untold.measured, 100 * old.simulated / old.measured,
+                        100 * now.simulated / now.measured, 100 * fresh.simulated / fresh.measured));
+                nothing += untold.calm(4);
+                before += old.calm(4);
+                known += now.calm(4);
+                strange += fresh.calm(4);
+            }
+        }
+        System.out.println(table);
+        assertTrue(table.toString(), known < 0.6 * before);
+        assertTrue("a server never seen is no worse off\n" + table, strange <= before * 1.02 && strange <= nothing * 1.02);
     }
 }

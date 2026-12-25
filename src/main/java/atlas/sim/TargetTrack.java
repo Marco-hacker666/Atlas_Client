@@ -11,7 +11,7 @@ public final class TargetTrack {
     private static final double TELEPORT = 1.5;
     private static final double RESTING_FALL = -0.0784000015258789;
 
-    private static final int EXPECT_FOR = 4;
+    private static final int EXPECT_FOR = 6;
     private static final int REMEMBERED = 6;
 
     private static final int TRAIL_MARKS = 7;
@@ -68,7 +68,7 @@ public final class TargetTrack {
     private int streak;
 
     private boolean looseHeight;
-    private double[] expected;
+    private double[][] expected;
     private int expectedLeft;
 
     public void reset() {
@@ -93,7 +93,11 @@ public final class TargetTrack {
     }
 
     public void expect(double motionX, double motionY, double motionZ) {
-        this.expected = new double[]{motionX, motionY, motionZ};
+        expect(new double[][]{{motionX, motionY, motionZ}});
+    }
+
+    public void expect(double[][] motions) {
+        this.expected = motions;
         this.expectedLeft = EXPECT_FOR;
     }
 

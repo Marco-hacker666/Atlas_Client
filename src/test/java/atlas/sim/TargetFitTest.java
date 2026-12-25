@@ -88,7 +88,7 @@ public class TargetFitTest {
     private static TargetFit.Result fit(PlayerSim start, TargetFit.Seen now, TargetFit.Seen before, double hint,
                                         TargetFit.Keys last, double[] impulse) {
         return TargetFit.fit(start, WORLD, now, before, now.yaw + TargetFit.YAW_MID, TargetFit.YAW_HALF,
-                TargetTrack.candidates(hint), hint, last, impulse, TargetFit.SLACK);
+                TargetTrack.candidates(hint), hint, last, impulse == null ? null : new double[][]{impulse}, TargetFit.SLACK);
     }
 
     private static PlayerSim sprinting(float yaw) {

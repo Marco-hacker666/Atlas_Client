@@ -163,7 +163,7 @@ public final class TargetFit {
     }
 
     public static Result fit(PlayerSim start, PlayerSim.World world, Seen seen, Seen before, float yawMid,
-                             float yawHalf, int[] moves, double hint, Keys last, double[] impulse, double slackY) {
+                             float yawHalf, int[] moves, double hint, Keys last, double[][] impulses, double slackY) {
         int most = 0;
         for (int n : moves) {
             most = Math.max(most, n);
@@ -187,12 +187,14 @@ public final class TargetFit {
         }
         Search search = new Search(start, world, seen, yawMid, yawHalf, moves, most, hint, last, slackY);
         search.all(Way.PLAIN);
-        if (impulse != null) {
-            for (int at = 0; at < most; at++) {
-                Way hit = new Way();
-                hit.impulse = impulse;
-                hit.impulseAt = at;
-                search.all(hit);
+        if (impulses != null) {
+            for (double[] impulse : impulses) {
+                for (int at = 0; at < most; at++) {
+                    Way hit = new Way();
+                    hit.impulse = impulse;
+                    hit.impulseAt = at;
+                    search.all(hit);
+                }
             }
         }
         if (!search.best.fits() && last != null && before != null && most >= 2) {

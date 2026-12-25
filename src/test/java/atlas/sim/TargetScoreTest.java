@@ -55,4 +55,17 @@ public class TargetScoreTest {
         score.reset();
         assertEquals("nothing measured yet", score.summary());
     }
+
+    @Test
+    public void theOnesAfterAHitAreCountedApartToo() {
+        TargetScore score = new TargetScore();
+        score.position(1, 0, 0.0, 0.0, forecast(0.0, 0.2, true), 0.2, 0.0, false);
+        score.position(1, 2, 0.5, 0.0, forecast(0.5, 0.2, true), 0.3, 0.0, true);
+        score.position(1, 4, 1.1, 0.0, forecast(1.1, 0.2, false), 0.3, 0.0, true);
+        assertEquals(2, score.count(2));
+        assertEquals((0.1 + 0.2) / 2.0, score.engine(2), 1.0E-9);
+        assertTrue(score.summary(), score.summary().endsWith("|| after our hits: 2 ticks 0.200, line 0.000 (1) | 50% of 2 simulated"));
+        score.reset();
+        assertEquals("nothing measured yet", score.summary());
+    }
 }

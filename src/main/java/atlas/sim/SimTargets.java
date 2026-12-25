@@ -6,6 +6,10 @@ import atlas.event.types.Priority;
 import atlas.events.LoadWorldEvent;
 import atlas.events.PacketEvent;
 import atlas.events.TickEvent;
+import atlas.management.HitTimer;
+import atlas.management.KnockbackModel;
+import atlas.management.RawTrack;
+import atlas.management.RotationHelper;
 import net.minecraft.client.Minecraft;
 import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.Entity;
@@ -47,11 +51,27 @@ public final class SimTargets {
         int z;
 
         int tick;
+        final DealtHits dealt = new DealtHits();
+
+        int hurt;
+        int hitAt = -1000;
     }
+
+    private static final class Attack {
+        final int id;
+        final double[][] could;
+
+        Attack(int id, double[][] could) {
+            this.id = id;
+            this.could = could;
+        }
+    }
+
+    private static final int AFTER_HIT = 12;
 
     private final Map<Integer, Target> targets = new HashMap<Integer, Target>();
 
-    private final Queue<double[]> hits = new ConcurrentLinkedQueue<double[]>();
+    private final Queue<Attack> hits = new ConcurrentLinkedQueue<Attack>();
     private final TargetScore score = new TargetScore();
     private volatile int tick;
     private volatile int wantedUntil = -1;
@@ -270,12 +290,25 @@ public final class SimTargets {
             }
         }
 
-        double[] hit;
+        Attack hit;
         while ((hit = this.hits.poll()) != null) {
-            Target target = this.targets.get((int) hit[0]);
+            Target target = this.targets.get(hit.id);
             if (target != null) {
-                target.track.expect(hit[1], hit[2], hit[3]);
+                target.dealt.sent(this.tick, hit.could);
             }
+        }
+        for (EntityPlayer player : near) {
+            Target target = this.targets.get(player.getEntityId());
+            if (player.hurtTime > target.hurt) {
+                int by = target.dealt.hurt(this.tick, HitTimer.ticks());
+                if (by >= 0) {
+                    target.hitAt = this.tick;
+                    if (target.dealt.could(by) != null) {
+                        target.track.expect(target.dealt.could(by));
+                    }
+                }
+            }
+            target.hurt = player.hurtTime;
         }
         for (EntityPlayer player : near) {
             Target target = this.targets.get(player.getEntityId());
@@ -321,7 +354,7 @@ public final class SimTargets {
         target.tick = this.tick;
         if (this.measuring) {
             this.score.position(player.getEntityId(), this.tick, seen.midX(), seen.midZ(),
-                    target.track.forecast(world, TargetScore.AHEAD), perTickX, perTickZ);
+                    target.track.forecast(world, TargetScore.AHEAD), perTickX, perTickZ, this.tick - target.hitAt <= AFTER_HIT);
         }
     }
 
@@ -362,14 +395,15 @@ public final class SimTargets {
             return;
         }
         EntityPlayer player = (EntityPlayer) hit;
+        RawTrack.here();
+        KnockbackModel learnt = RawTrack.KNOCKBACK;
+        boolean measured = learnt.measured();
 
-        if (player.hurtResistantTime > player.maxHurtResistantTime / 2) {
-            return;
-        }
-        int extra = (mc.thePlayer.isSprinting() ? 1 : 0) + EnchantmentHelper.getKnockbackModifier(mc.thePlayer);
-        double[] motion = TargetTrack.vanillaHit(mc.thePlayer.posX - (double) player.serverPosX / 32.0,
-                mc.thePlayer.posZ - (double) player.serverPosZ / 32.0, SimPlayer.moveYaw(mc.thePlayer), extra);
-        this.hits.add(new double[]{(double) player.getEntityId(), motion[0], motion[1], motion[2]});
+        double[][] could = DealtHits.could(learnt.source(), measured ? learnt.strength(true) : null,
+                measured ? learnt.strength(false) : null, mc.thePlayer.posX - (double) player.serverPosX / 32.0,
+                mc.thePlayer.posZ - (double) player.serverPosZ / 32.0, RotationHelper.serverYaw(),
+                EnchantmentHelper.getKnockbackModifier(mc.thePlayer));
+        this.hits.add(new Attack(player.getEntityId(), could));
     }
 
     @EventTarget

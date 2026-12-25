@@ -17,8 +17,10 @@ public final class TargetScore {
         final double fromZ;
         final double perTickX;
         final double perTickZ;
+        final boolean afterHit;
 
-        Made(int id, int tick, TargetForecast forecast, double perTickX, double perTickZ) {
+        Made(int id, int tick, TargetForecast forecast, double perTickX, double perTickZ, boolean afterHit) {
+            this.afterHit = afterHit;
             this.id = id;
             this.tick = tick;
             this.x = forecast.x.clone();
@@ -36,8 +38,17 @@ public final class TargetScore {
     private int forecasts;
     private int simulated;
 
+    private final double[][] hitSums = new double[AHEAD + 1][3];
+    private int hitForecasts;
+    private int hitSimulated;
+
     public void position(int id, int tick, double x, double z, TargetForecast forecast, double perTickX,
                          double perTickZ) {
+        position(id, tick, x, z, forecast, perTickX, perTickZ, false);
+    }
+
+    public void position(int id, int tick, double x, double z, TargetForecast forecast, double perTickX,
+                         double perTickZ, boolean afterHit) {
         for (Iterator<Made> it = this.open.iterator(); it.hasNext(); ) {
             Made made = it.next();
             int ahead = tick - made.tick;
@@ -48,10 +59,13 @@ public final class TargetScore {
             if (made.id != id || ahead < 1) {
                 continue;
             }
-            this.sums[ahead][0] += Math.hypot(made.x[ahead] - x, made.z[ahead] - z);
-            this.sums[ahead][1] += Math.hypot(made.fromX + made.perTickX * (double) ahead - x,
+            double engine = Math.hypot(made.x[ahead] - x, made.z[ahead] - z);
+            double line = Math.hypot(made.fromX + made.perTickX * (double) ahead - x,
                     made.fromZ + made.perTickZ * (double) ahead - z);
-            this.sums[ahead][2]++;
+            add(this.sums[ahead], engine, line);
+            if (made.afterHit) {
+                add(this.hitSums[ahead], engine, line);
+            }
             if (ahead == AHEAD) {
                 it.remove();
             }
@@ -60,11 +74,19 @@ public final class TargetScore {
             return;
         }
         this.forecasts++;
+        this.hitForecasts += afterHit ? 1 : 0;
         if (!forecast.simulated || forecast.moves() < AHEAD) {
             return;
         }
         this.simulated++;
-        this.open.add(new Made(id, tick, forecast, perTickX, perTickZ));
+        this.hitSimulated += afterHit ? 1 : 0;
+        this.open.add(new Made(id, tick, forecast, perTickX, perTickZ, afterHit));
+    }
+
+    private static void add(double[] sum, double engine, double line) {
+        sum[0] += engine;
+        sum[1] += line;
+        sum[2]++;
     }
 
     public void forget(int id) {
@@ -81,11 +103,14 @@ public final class TargetScore {
 
     public void reset() {
         this.open.clear();
-        for (double[] sum : this.sums) {
-            sum[0] = sum[1] = sum[2] = 0.0;
+        for (int ahead = 0; ahead <= AHEAD; ahead++) {
+            java.util.Arrays.fill(this.sums[ahead], 0.0);
+            java.util.Arrays.fill(this.hitSums[ahead], 0.0);
         }
         this.forecasts = 0;
         this.simulated = 0;
+        this.hitForecasts = 0;
+        this.hitSimulated = 0;
     }
 
     public int count(int ahead) {
@@ -120,6 +145,18 @@ public final class TargetScore {
         }
         sb.append(String.format(Locale.ROOT, "; simulated %d%% of %d forecasts",
                 Math.round(100.0 * (double) this.simulated / (double) this.forecasts), this.forecasts));
+        if (this.hitForecasts > 0) {
+            sb.append(" || after our hits: ");
+            for (int ahead = 1; ahead <= AHEAD; ahead++) {
+                double[] sum = this.hitSums[ahead];
+                if (sum[2] > 0.0) {
+                    sb.append(String.format(Locale.ROOT, "%d ticks %.3f, line %.3f (%d) | ", ahead, sum[0] / sum[2], sum[1] / sum[2],
+                            (int) sum[2]));
+                }
+            }
+            sb.append(String.format(Locale.ROOT, "%d%% of %d simulated",
+                    Math.round(100.0 * (double) this.hitSimulated / (double) this.hitForecasts), this.hitForecasts));
+        }
         return sb.toString();
     }
 }

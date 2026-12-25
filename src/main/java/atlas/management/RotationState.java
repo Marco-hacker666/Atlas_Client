@@ -14,6 +14,7 @@ public class RotationState {
     private static float rotationPitch;
     private static float smoothYaw;
     private static int priority;
+    private static boolean undrawn;
 
     private static float calculateRenderYawOffset(float targetYaw, float currentYawOffset) {
         float newYawOffset = currentYawOffset;
@@ -40,7 +41,22 @@ public class RotationState {
         return newYawOffset;
     }
 
+    public static void hideThisLook() {
+        undrawn = true;
+    }
+
+    static float drawn(boolean hidden, boolean lookBefore, float drawnBefore, float camera, float look) {
+        return !hidden ? look : lookBefore ? drawnBefore : camera;
+    }
+
     public static void applyState(boolean bl, float f, float f2, float f3, int n) {
+        boolean hidden = undrawn && bl;
+        boolean lookBefore = RotationState.isActived();
+        undrawn = false;
+        if (hidden) {
+            f = drawn(true, lookBefore, rotationYawHead, RotationState.mc.thePlayer.rotationYaw, f);
+            f2 = drawn(true, lookBefore, rotationPitch, RotationState.mc.thePlayer.rotationPitch, f2);
+        }
         state = bl ? 0 : state + 1;
         prevRenderYawOffset = renderYawOffset;
         renderYawOffset = bl ? RotationState.calculateRenderYawOffset(f, renderYawOffset) : RotationState.mc.thePlayer.renderYawOffset;

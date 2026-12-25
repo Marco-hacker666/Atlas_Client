@@ -61,7 +61,7 @@ final class HitWindow {
         for (int i = 0; i < this.count; i++) {
             int at = this.sent[i];
 
-            if (at >= from - 1 && now - at <= delay + LATE + 1 && now - at >= 1
+            if (at >= from - 1 && now - at <= delay + LATE + 1 && now - at >= Math.max(1, delay - LATE)
                     && (best < 0 || Math.abs(now - at - delay) < Math.abs(now - best - delay))) {
                 best = at;
             }

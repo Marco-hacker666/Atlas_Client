@@ -1035,12 +1035,17 @@ HitSelect reduce
 HitSelect timing
 Hitflick #name Hitflick
 Hitflick Keep-hitbox
+Hitflick bridge-width
+Hitflick drop-range
 Hitflick hide-turn
-Hitflick open-ground
+Hitflick line-up
+Hitflick only-near-void
 Hitflick push-angle
 Hitflick push-to
 Hitflick show-direction
 Hitflick sprint-tap
+Hitflick turn
+Hitflick void-distance
 Hotbar #name Hotbar
 Hotbar offset-x
 Hotbar offset-y

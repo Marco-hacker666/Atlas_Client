@@ -53,4 +53,24 @@ public class HitWindowTest {
         window.seed(300, 0, 5);
         assertTrue(window.until(300) <= 0);
     }
+
+    @Test
+    public void theTurnHasItsTickBeforeTheHitIsDue() {
+        for (int shows = 5; shows <= 7; shows++) {
+            HitWindow window = new HitWindow();
+            int turns = -1;
+            window.sent(100);
+            for (int tick = 101; tick <= 112; tick++) {
+                window.tick(tick, 6);
+                if (tick == 100 + shows) {
+                    assertEquals(100, window.hurt(tick, 6));
+                }
+                if (window.until(tick) == 0) {
+                    assertEquals("one tick only", -1, turns);
+                    turns = tick;
+                }
+            }
+            assertEquals("hurt after " + shows, 110, turns);
+        }
+    }
 }

@@ -184,4 +184,19 @@ public class LagGuardRulesTest {
         assertEquals(2, rules.strikes("InvulnBlink"));
         assertEquals("struck out", rules.deny(200, "InvulnBlink", false));
     }
+
+    @Test
+    public void backtrackAsAWholeStreamGoesOnThroughOurKnockbackAndStopsByItselfAfterACorrection() {
+        LagGuardRules rules = new LagGuardRules();
+        rules.knockback(100);
+        assertEquals("knockback", rules.deny(101, "Backtrack", true));
+        rules.stream("Backtrack", true);
+        assertNull(rules.deny(101, "Backtrack", true));
+        assertEquals(LagGuardRules.DEFAULT_CAP_MS, rules.streamAllowance(101, "Backtrack"));
+        rules.setback(102, java.util.Collections.singletonMap("Backtrack", 80L));
+        assertEquals("nothing for the time after a correction", 0L, rules.streamAllowance(103, "Backtrack"));
+        assertEquals(1, rules.strikes("Backtrack"));
+        rules.stream("Backtrack", false);
+        assertEquals("after a correction", rules.deny(103, "Backtrack", true));
+    }
 }

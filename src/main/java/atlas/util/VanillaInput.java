@@ -59,7 +59,14 @@ public final class VanillaInput {
     public static MovingObjectPosition nextAttack() {
         MovingObjectPosition queued = ATTACKS.next();
         ownClick = queued != null;
-        return queued != null ? queued : fighting ? fightOver : null;
+        next = queued != null ? queued : fighting ? fightOver : null;
+        return next;
+    }
+
+    private static MovingObjectPosition next;
+
+    public static MovingObjectPosition clickedAt() {
+        return next != null ? next : mc.objectMouseOver;
     }
 
     private static boolean ownClick;

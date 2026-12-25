@@ -530,7 +530,10 @@ public final class ModuleDocs {
         help("LagRange", "log", "File：每次壓和放的原因寫進 config/Atlas/lagrange-*.txt。");
         help("LagRange", "release-on-sprint-reset", "什麼時候放：W-tap（停止疾跑）時立刻全部放出，接著的攻擊從你真正的位置算。（來源：Slinky）");
         help("BackTrack", "only-in-combat", "只在你打中這個對手後 1 秒內才拖住他（預設開），整場打架不會一直扣封包。（來源：Slinky）");
+        help("BackTrack", "natural-delay", "每個封包都只晚一點點、而且一樣久，不會扣到時間到才一次全放。延遲設定變成上限：實際多久看你這條連線平常晚多少，一開始大約 75 ms，之後慢慢變長。關掉就是舊的做法。");
         help("BackTrack", "require-attack-key", "只在按著攻擊鍵時才拖住對手。（來源：Slinky）");
+        help("BackTrack", "through-knockback", "你被打飛時也繼續拖住對手。這時他馬上就離開攻擊距離，拖住他才多打得到一下。需要 hold 是 ALL；新的擊退一到還是會馬上放開，被拉回後也會停。需要 natural-delay 開著，不然攻擊會被取消。如果拉回變多就關掉。");
+        help("BackTrack", "knockback-range", "你被打飛時，對手真正的位置最遠可以離多遠還繼續拖住他。平常還是看 range。");
         help("KnockbackDelay", "RequireAttackKey", "只在按著攻擊鍵時才延後擊退。（來源：Slinky）");
         help("KnockbackDelay", "OnlyInAir", "只在空中時才延後擊退，在地上照常。（來源：Slinky）");
         help("Blink", "release-on-attack", "扣住時攻擊實體，先把扣住的封包全部放出再攻擊。（來源：Slinky）");
@@ -1157,8 +1160,8 @@ public final class ModuleDocs {
                         "start-delay", "flush-time"),
                 h("顯示與除錯", "log"));
         g("BackTrack",
-                h("延遲", "adaptive", "normal-delay", "adaptive-delay", "randomize", "hold", "release-on-hit",
-                        "interrupt-lagrange"),
+                h("延遲", "adaptive", "normal-delay", "adaptive-delay", "randomize", "natural-delay", "hold", "release-on-hit",
+                        "interrupt-lagrange", "through-knockback", "knockback-range"),
                 h("目標", "players", "teams", "bot-check", "max-hurt-time", "weapons-only", "only-in-combat",
                         "require-attack-key"),
                 h("顯示", "esp", "esp-head", "hit-stats"));

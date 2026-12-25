@@ -371,6 +371,7 @@ BackTrack hold
 BackTrack interrupt-lagrange
 BackTrack max-hurt-time
 BackTrack min-range
+BackTrack natural-delay
 BackTrack normal-delay
 BackTrack only-in-combat
 BackTrack players
@@ -380,6 +381,8 @@ BackTrack release-on-hit
 BackTrack require-attack-key
 BackTrack teams
 BackTrack weapons-only
+BackTrack knockback-range
+BackTrack through-knockback
 BacktrackColors #name BacktrackColors
 BedColors #name BedColors
 BedDefender #name BedDefender

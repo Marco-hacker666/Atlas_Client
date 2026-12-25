@@ -64,6 +64,10 @@ public final class LagGuard {
         return RULES.isStream(holder);
     }
 
+    public static boolean inKnockback() {
+        return RULES.knockbackWindow();
+    }
+
     public static long streamAllowanceMs(String holder) {
         return RULES.streamAllowance(tick, holder);
     }

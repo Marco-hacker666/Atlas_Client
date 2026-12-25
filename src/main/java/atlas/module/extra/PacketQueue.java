@@ -130,6 +130,15 @@ public final class PacketQueue {
 
     public static <T> int releaseInOrder(Supplier<T> source, final Function<T, Packet<?>> packetOf,
                                          Function<T, ?> originOf) {
+        return release(source, packetOf, originOf, Minecraft.getMinecraft().isCallingFromMinecraftThread());
+    }
+
+    public static <T> int queueInOrder(Supplier<T> source, Function<T, Packet<?>> packetOf, Function<T, ?> originOf) {
+        return release(source, packetOf, originOf, false);
+    }
+
+    private static <T> int release(Supplier<T> source, final Function<T, Packet<?>> packetOf,
+                                   Function<T, ?> originOf, boolean atOnce) {
         Minecraft mc = Minecraft.getMinecraft();
         return OrderedRelease.release(((IAccessorMinecraft) mc).getScheduledTasks(), source, originOf,
                 new Consumer<T>() {
@@ -137,7 +146,7 @@ public final class PacketQueue {
                     public void accept(T held) {
                         apply(packetOf.apply(held), Minecraft.getMinecraft().getNetHandler());
                     }
-                }, CONNECTION, mc.isCallingFromMinecraftThread(), RUN);
+                }, CONNECTION, atOnce, RUN);
     }
 
     @SuppressWarnings("unchecked")

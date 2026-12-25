@@ -283,6 +283,7 @@ final class ModuleDocsEn {
         help("LagRange", "log", "File: each hold and let-out with its reason in config/Atlas/lagrange-*.txt.");
         help("LagRange", "release-on-sprint-reset", "When to let go: a W-tap (sprint stopping) lets everything out at once, so the hit after it is judged from where you are. (From Slinky)");
         help("BackTrack", "only-in-combat", "Hold the target back only within a second of hitting that target (on by default), so it is not holding through a whole fight. (From Slinky)");
+        help("BackTrack", "natural-delay", "Each packet is late by the same small bit, instead of all being kept until the time is up and let go together. The delay settings become the most: how much it is follows from how late this connection usually is, about 75 ms at first and longer later. Off: the old way.");
         help("BackTrack", "require-attack-key", "Hold the target back only while the attack key is held. (From Slinky)");
         help("KnockbackDelay", "RequireAttackKey", "Delay knockback only while the attack key is held. (From Slinky)");
         help("KnockbackDelay", "OnlyInAir", "Delay knockback only in the air; on the ground it lands as usual. (From Slinky)");
@@ -536,6 +537,8 @@ final class ModuleDocsEn {
         help("BackTrack", "cancel-unreachable-hits", "Drops a swing the server could only reject, the target being out of its reach.");
         help("BackTrack", "dynamic", "Holds only the part of the stream that keeps the target out of 3 blocks.");
         help("BackTrack", "abort-criterion", "When an open hold ends early: ON_ATTACK after your hit, ON_RANGE once the target is within the stop range.");
+        help("BackTrack", "through-knockback", "Goes on holding the target back while you are being thrown back yourself: it is out of reach at once then, and that is when a hold lands one more hit. Needs hold ALL. Your own next knockback still ends it at once, and so does a correction. Needs natural-delay, or hits get cancelled. Turn it off if you are pulled back more.");
+        help("BackTrack", "knockback-range", "How far away the target may really be for a hold to go on while you are being thrown back. At other times range counts.");
         d("Denick", "Finds the real account behind a nickname: signed skins, offline UUIDs, Mojang lookups and a database shared by Atlas players (with share on and a yes in the privacy window). Shows the real name in name tags and chat; .denick list / who for details.");
         d("MommyIsHere", "A panic key: while on, its panic-key at once silences and hides the game, brings up the cover, closes chosen programs, then optionally sleeps or shuts down. The restore key (or the phone) undoes it. .mommy setup picks the cover and programs, pairs the phone and tests it.");
         help("MommyIsHere", "panic-key", "The key that sets it off (not the module bind). With a menu open only keys that type nothing count (F1-F15, Insert, Pause, Page Up/Down, ...), so typing in chat never does.");

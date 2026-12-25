@@ -50,6 +50,9 @@ public final class HudPanel {
         if (Atlas.moduleManager == null) {
             return false;
         }
+        if (atlas.ui.look.LookHud.on()) {
+            return true;
+        }
         HUD hud = (HUD) Atlas.moduleManager.modules.get(HUD.class);
         return hud != null && hud.hudTheme.getValue() == 0;
     }
@@ -76,6 +79,10 @@ public final class HudPanel {
 
     public static void rounded(float x, float y, float x2, float y2, float radius, float fade, boolean shadow) {
         if (x2 <= x || y2 <= y) {
+            return;
+        }
+        if (atlas.ui.look.LookHud.on()) {
+            atlas.ui.look.LookHud.panel(x, y, x2, y2, radius, fade);
             return;
         }
         float r = Math.max(0.0F, Math.min(radius, Math.min(x2 - x, y2 - y) / 2.0F));

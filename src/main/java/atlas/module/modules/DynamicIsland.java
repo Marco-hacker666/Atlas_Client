@@ -50,6 +50,13 @@ public class DynamicIsland extends Module {
             return;
         }
 
+        if (atlas.ui.look.LookHud.on()) {
+            float[] box = atlas.ui.look.LookHud.island(this.offsetX.getValue(), this.offsetY.getValue(), this.scale.getValue());
+            HudLayout.report("DynamicIsland", "DynamicIsland", box[0], box[1], box[2], box[3],
+                    HudLayout.ints(this.offsetX, 1, this.offsetY, 1), HudLayout.scale(this.scale));
+            return;
+        }
+
         ScaledResolution sr = new ScaledResolution(mc);
 
         String username = mc.thePlayer.getName();

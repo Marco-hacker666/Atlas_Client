@@ -11,4 +11,10 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 public interface IAccessorGuiScreen {
     @Invoker("mouseClicked")
     void callMouseClicked(int mouseX, int mouseY, int mouseButton);
+
+    @Invoker("actionPerformed")
+    void callActionPerformed(net.minecraft.client.gui.GuiButton button);
+
+    @Invoker("keyTyped")
+    void callKeyTyped(char typed, int key);
 }

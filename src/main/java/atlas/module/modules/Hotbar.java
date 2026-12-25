@@ -65,6 +65,18 @@ public class Hotbar extends Module {
         HudLayout.report("Hotbar", "Hotbar", area[0], area[1], area[2], area[3],
                 HudLayout.ints(this.offsetX, 1, this.offsetY, 1), HudLayout.scale(this.scale));
 
+        if (atlas.ui.look.LookHud.on()) {
+            atlas.ui.look.LookHud.hotbar(mc.thePlayer.inventory.currentItem, startX, startY, width, height, pivotX, pivotY, s,
+                    this.background.getValue());
+            HudLayout.beginScaled(pivotX, pivotY, s);
+            try {
+                this.drawItems(startX, startY - 1.0F);
+            } finally {
+                HudLayout.endScaled();
+            }
+            return;
+        }
+
         ThemeStyle widget = ThemeStyle.active(WidgetColors.class);
         boolean panel = HudPanel.active();
         if (!this.background.getValue()) {

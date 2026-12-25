@@ -42,6 +42,10 @@ public class GuiAccountManager extends GuiScreen {
         this.notification = notification;
     }
 
+    public String message() {
+        return notification == null || notification.isExpired() ? null : notification.getMessage();
+    }
+
     @Override
     public void initGui() {
         AccountManager.load();

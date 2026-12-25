@@ -274,7 +274,9 @@ public class PlayTracker extends Module {
         int line = mc.fontRendererObj.FONT_HEIGHT + 2;
         int lines = mitigation != null ? 3 : 2;
         int alpha = this.backgroundAlpha.getValue();
-        if (alpha > 0) {
+        if (alpha > 0 && atlas.ui.look.LookHud.on()) {
+            atlas.ui.impl.clickgui.atlas.HudPanel.panel(left - 4, top - 4, left + width + 4, top + line * lines + 2);
+        } else if (alpha > 0) {
             Gui.drawRect(left - 3, top - 3, left + width + 3, top + line * lines + 1, alpha << 24);
         }
         mc.fontRendererObj.drawStringWithShadow(time, left, top, 0xFFFFFF);

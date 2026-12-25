@@ -15,13 +15,13 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-final class AtlasProfiles {
-    static final File DIR = new File("./config/Atlas/");
+public final class AtlasProfiles {
+    public static final File DIR = new File("./config/Atlas/");
 
-    static final class Info {
-        final String name;
-        final long modified;
-        final List<String> enabled;
+    public static final class Info {
+        public final String name;
+        public final long modified;
+        public final List<String> enabled;
 
         Info(String name, long modified, List<String> enabled) {
             this.name = name;
@@ -35,7 +35,7 @@ final class AtlasProfiles {
     private AtlasProfiles() {
     }
 
-    static List<Info> list() {
+    public static List<Info> list() {
         List<Info> out = new ArrayList<Info>();
         File[] files = DIR.listFiles();
         if (files == null) {
@@ -94,20 +94,20 @@ final class AtlasProfiles {
         return out;
     }
 
-    static String current() {
+    public static String current() {
         return Config.lastConfig == null || Config.lastConfig.equals("!") ? "default" : Config.lastConfig;
     }
 
-    static void save(String name) {
+    public static void save(String name) {
         new Config(name, true).save();
         CACHE.remove(name);
     }
 
-    static void load(String name) {
+    public static void load(String name) {
         new Config(name, false).load();
     }
 
-    static boolean delete(String name) {
+    public static boolean delete(String name) {
         if ("default".equalsIgnoreCase(name)) {
             return false;
         }
@@ -115,7 +115,7 @@ final class AtlasProfiles {
         return new File(DIR, name + ".json").delete();
     }
 
-    static String clean(String name) {
+    public static String clean(String name) {
         StringBuilder sb = new StringBuilder();
         for (char c : name.trim().toCharArray()) {
             if (Character.isLetterOrDigit(c) || c == ' ' || c == '-' || c == '_' || c == '.') {
@@ -129,7 +129,7 @@ final class AtlasProfiles {
         return out.length() > 32 ? out.substring(0, 32) : out;
     }
 
-    static void openFolder() {
+    public static void openFolder() {
         try {
             if (atlas.util.Platform.isAndroid()) {
                 throw new UnsupportedOperationException("no desktop");
@@ -143,7 +143,7 @@ final class AtlasProfiles {
         }
     }
 
-    static String age(long modified) {
+    public static String age(long modified) {
         long seconds = Math.max(0L, (System.currentTimeMillis() - modified) / 1000L);
         if (seconds < 60) {
             return "just now";

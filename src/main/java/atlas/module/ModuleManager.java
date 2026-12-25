@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 
 public class ModuleManager {
     private boolean sound = false;
+    private boolean soundOn;
     public final LinkedHashMap<Class<?>, Module> modules = new LinkedHashMap<>();
 
     public Module getModule(String string) {
@@ -64,7 +65,12 @@ public class ModuleManager {
     }
 
     public void playSound() {
+        this.playSound(true);
+    }
+
+    public void playSound(boolean on) {
         this.sound = true;
+        this.soundOn = on;
     }
 
     @EventTarget
@@ -94,7 +100,9 @@ public class ModuleManager {
         if (event.getType() == EventType.PRE) {
             if (this.sound) {
                 this.sound = false;
-                SoundUtil.playSound("random.click");
+                if (!atlas.ui.look.Looks.toggled(this.soundOn)) {
+                    SoundUtil.playSound("random.click");
+                }
             }
         }
     }

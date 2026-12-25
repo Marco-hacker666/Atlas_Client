@@ -873,10 +873,12 @@ public class HUD extends Module {
             }
         }
         if (this.isEnabled() && !mc.gameSettings.showDebugInfo) {
-            if (this.clientInfo.getValue()) {
+            if (this.clientInfo.getValue() && !atlas.ui.look.LookHud.on()) {
                 this.renderClientInfo();
             }
-            if (this.interfaceMode.getValue() == 1) {
+            if (atlas.ui.look.LookHud.on()) {
+                this.renderInLook();
+            } else if (this.interfaceMode.getValue() == 1) {
                 renderCreidaInterface();
             } else if (this.customList()) {
                 this.renderCustomList();
@@ -1133,6 +1135,35 @@ public class HUD extends Module {
         renderNotifications();
     }
 
+    private final atlas.ui.look.LookHud.Named lookNames = new atlas.ui.look.LookHud.Named() {
+        @Override
+        public String name(Module module) {
+            return HUD.this.cachedName(module);
+        }
+
+        @Override
+        public String info(Module module) {
+            return HUD.this.suffixes.getValue() ? String.join(" ", HUD.this.cachedSuffix(module)) : "";
+        }
+    };
+
+    private void renderInLook() {
+        boolean right = this.posX.getValue() == 1;
+        boolean bottom = this.posY.getValue() == 1;
+        float s = this.scale.getValue();
+        float[] box = atlas.ui.look.LookHud.list(this.activeModules, this.lookNames, right, bottom,
+                this.offsetX.getValue() + 6.0F, this.offsetY.getValue() + 6.0F, s);
+        if (box != null) {
+            HudLayout.report("HUD.list", "Module list", box[0], box[1], box[2], box[3],
+                    HudLayout.ints(this.offsetX, right ? -1 : 1, this.offsetY, bottom ? -1 : 1), HudLayout.scale(this.scale));
+        }
+        atlas.ui.look.HudRoom.part("HUD.blink");
+        GlStateManager.pushMatrix();
+        GlStateManager.scale(s, s, 1.0F);
+        this.renderBlinkTimer(System.currentTimeMillis(), 0L);
+        GlStateManager.popMatrix();
+    }
+
     private void renderBlinkTimer(long time, long offset) {
         if (this.blinkTimer.getValue()) {
             BlinkModules blinkingModule = Atlas.blinkManager.getBlinkingModule();
@@ -1344,6 +1375,13 @@ public class HUD extends Module {
     }
 
     private void renderNotifications() {
+        if (atlas.ui.look.LookHud.on()) {
+            Module own = Atlas.moduleManager.modules.get(Notifications.class);
+            if (this.notifications.getValue() && (own == null || !own.isEnabled())) {
+                atlas.ui.look.LookHud.notes(0.0F, 0.0F, 1.0F);
+            }
+            return;
+        }
         if (!this.notifications.getValue()) return;
 
         try {

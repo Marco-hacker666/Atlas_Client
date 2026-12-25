@@ -121,11 +121,11 @@ public class RenderFixes extends Module {
         return module == null ? 0 : module.chatY.getValue();
     }
 
-    private static int getChatRenderOffsetX() {
+    public static int getChatRenderOffsetX() {
         return isChatScreenOpen() ? 0 : getChatOffsetX();
     }
 
-    private static int getChatRenderOffsetY() {
+    public static int getChatRenderOffsetY() {
         return isChatScreenOpen() ? 0 : getChatOffsetY();
     }
 
@@ -285,8 +285,18 @@ public class RenderFixes extends Module {
     private static final int SCOREBOARD_SCORE = new Color(255, 106, 106, 238).getRGB();
 
     public static boolean renderScoreboard(ScoreObjective objective, ScaledResolution scaledRes) {
-        if (!isScoreboardActive() || objective == null || mc.fontRendererObj == null) {
+        if (!isScoreboardActive() && !atlas.ui.look.LookHud.on() || objective == null || mc.fontRendererObj == null) {
             return false;
+        }
+
+        if (atlas.ui.look.LookHud.on()) {
+            RenderFixes own = get();
+            float[] box = atlas.ui.look.LookHud.board(objective, scaledRes, own == null ? 0 : own.scoreboardX.getValue(),
+                    own == null ? 0 : own.scoreboardY.getValue());
+            lastScoreboardBounds = box == null ? null : new Bounds(box[0], box[1], box[2], box[3], box[4], box[5]);
+            lastScoreboardRender = System.currentTimeMillis();
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+            return true;
         }
 
         Scoreboard board = objective.getScoreboard();

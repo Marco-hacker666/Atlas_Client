@@ -324,6 +324,7 @@ public class Atlas {
         commandManager.commands.add(new atlas.command.commands.SupportCommand());
         commandManager.commands.add(new atlas.command.commands.TargetsCommand());
         commandManager.commands.add(new atlas.command.commands.ThemeCommand());
+        commandManager.commands.add(new atlas.command.commands.InterfaceCommand());
         commandManager.commands.add(new ClickGuiCommand());
         commandManager.commands.add(new ConfigCommand());
         commandManager.commands.add(new DenickCommand());
@@ -410,6 +411,8 @@ public class Atlas {
         });
 
         me.ksyz.accountmanager.AccountManager.init();
+
+        atlas.ui.look.Looks.init();
         ViaMCP.create();
 
         try (InputStreamReader reader = new InputStreamReader(Objects.requireNonNull(Atlas.class.getResourceAsStream("/atlas-version.json")), StandardCharsets.UTF_8)) {

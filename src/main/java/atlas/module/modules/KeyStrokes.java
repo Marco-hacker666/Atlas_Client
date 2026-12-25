@@ -113,14 +113,21 @@ public class KeyStrokes extends Module {
             boxH += GAP + MOUSE_H;
         }
         float sc = scale.getValue();
+        boolean look = atlas.ui.look.LookHud.on();
+        int boxW = BOX_W;
+        if (look) {
+            float[] size = atlas.ui.look.LookHud.keysSize(space, mouse);
+            boxW = Math.round(size[0]);
+            boxH = Math.round(size[1]);
+        }
         ScaledResolution sr = new ScaledResolution(mc);
         float x = offX.getValue().floatValue();
         switch (posX.getValue()) {
             case 1:
-                x += sr.getScaledWidth() / 2.0F - BOX_W * sc / 2.0F;
+                x += sr.getScaledWidth() / 2.0F - boxW * sc / 2.0F;
                 break;
             case 2:
-                x = sr.getScaledWidth() - BOX_W * sc - x;
+                x = sr.getScaledWidth() - boxW * sc - x;
                 break;
             default:
                 break;
@@ -137,7 +144,7 @@ public class KeyStrokes extends Module {
                 break;
         }
 
-        HudLayout.report("KeyStrokes", "KeyStrokes", x, y, BOX_W * sc, boxH * sc,
+        HudLayout.report("KeyStrokes", "KeyStrokes", x, y, boxW * sc, boxH * sc,
                 HudLayout.ints(offX, posX.getValue() == 2 ? -1 : 1, offY, posY.getValue() == 2 ? -1 : 1),
                 HudLayout.scale(this.scale));
         long now = System.currentTimeMillis();
@@ -158,6 +165,23 @@ public class KeyStrokes extends Module {
         boolean rDown = rHeld || now - lastRightClick < FLASH_MS;
         prune(leftClicks, now);
         prune(rightClicks, now);
+        if (look) {
+            atlas.ui.look.HudLook.Keys k = new atlas.ui.look.HudLook.Keys();
+            k.w = wDown;
+            k.a = aDown;
+            k.s = sDown;
+            k.d = dDown;
+            k.jump = jumpDown;
+            k.left = lDown;
+            k.right = rDown;
+            k.space = space;
+            k.mouse = mouse;
+            k.cps = cps;
+            k.leftCps = leftClicks.size();
+            k.rightCps = rightClicks.size();
+            atlas.ui.look.LookHud.keys(k, x, y, sc);
+            return;
+        }
         GlStateManager.pushMatrix();
         GlStateManager.translate(x, y, 0.0F);
         GlStateManager.scale(sc, sc, 1.0F);

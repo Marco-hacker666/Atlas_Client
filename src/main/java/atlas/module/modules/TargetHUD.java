@@ -215,7 +215,9 @@ public class TargetHUD extends Module {
 
         this.drawnArea = null;
         this.drawnFromCentre = false;
-        if (isAtlasPlusStyle()) {
+        if (atlas.ui.look.LookHud.on()) {
+            this.renderInLook();
+        } else if (isAtlasPlusStyle()) {
             renderAtlasPlusTargetHud();
         } else {
             renderAtlasTargetHud();
@@ -226,6 +228,28 @@ public class TargetHUD extends Module {
                             : HudLayout.ints(this.offX, this.posX.getValue() == 2 ? -1 : 1,
                             this.offY, this.posY.getValue() == 2 ? -1 : 1),
                     HudLayout.scale(this.scale));
+        }
+    }
+
+    private void renderInLook() {
+        EntityLivingBase entity = this.resolveTarget();
+        float[] size = atlas.ui.look.LookHud.targetSize();
+        ScaledResolution sr = new ScaledResolution(mc);
+        float s = this.scale.getValue(), w = size[0] * s, h = size[1] * s;
+        float x = this.offX.getValue().floatValue(), y = this.offY.getValue().floatValue();
+        if (this.posX.getValue() == 1) {
+            x += sr.getScaledWidth() / 2.0F - w / 2.0F;
+        } else if (this.posX.getValue() == 2) {
+            x = sr.getScaledWidth() - w - x;
+        }
+        if (this.posY.getValue() == 1) {
+            y += sr.getScaledHeight() / 2.0F - h / 2.0F;
+        } else if (this.posY.getValue() == 2) {
+            y = sr.getScaledHeight() - h - y;
+        }
+        float health = entity == null ? 0.0F : HealthUtil.resolve(entity) + entity.getAbsorptionAmount();
+        if (atlas.ui.look.LookHud.target(entity, health, x, y, s, entity == null ? null : this.getSkin(entity))) {
+            this.drawn(x, y, w, h);
         }
     }
 

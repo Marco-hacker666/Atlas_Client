@@ -94,6 +94,10 @@ public final class HudLayout {
         if (!editing) {
             MobileHud.consider(element, sr.getScaledWidth(), sr.getScaledHeight());
         }
+
+        float[] moved = atlas.ui.look.HudRoom.seen(id, x, y, width, height, mover);
+        element.x = x + moved[0];
+        element.y = y + moved[1];
     }
 
     static List<Element> visible() {

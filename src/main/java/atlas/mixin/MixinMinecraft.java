@@ -43,7 +43,8 @@ public abstract class MixinMinecraft {
     @Inject(method = {"getLimitFramerate"}, at = {@At("HEAD")}, cancellable = true)
     private void menuFramerate(CallbackInfoReturnable<Integer> callbackInfo) {
         if (this.theWorld == null && (this.currentScreen instanceof AtlasMainMenu
-                || this.currentScreen instanceof atlas.setup.SetupScreen)) {
+                || this.currentScreen instanceof atlas.setup.SetupScreen
+                || this.currentScreen != null && atlas.ui.look.Looks.active())) {
             callbackInfo.setReturnValue(Math.max(60, this.gameSettings.limitFramerate));
         }
     }

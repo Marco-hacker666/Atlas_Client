@@ -98,7 +98,7 @@ public abstract class Module {
         this.setEnabled(enabled);
         if (this.enabled == enabled) {
             if (((HUD) Atlas.moduleManager.modules.get(HUD.class)).toggleSound.getValue()) {
-                Atlas.moduleManager.playSound();
+                Atlas.moduleManager.playSound(this.enabled);
             }
 
             try {

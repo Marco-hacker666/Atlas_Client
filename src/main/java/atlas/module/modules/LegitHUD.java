@@ -142,6 +142,7 @@ public class LegitHUD extends Module {
         int left = Math.min(x, Math.max(0, screenWidth - box * 3 - gap * 2));
         int top = Math.min(y, Math.max(0, screenHeight - box * 4 - gap * 3));
         float s = this.scale.getValue();
+        atlas.ui.look.HudRoom.part("LegitHUD.keys");
         float[] area = HudLayout.scaledRect(left, top, s, left, top, box * 3 + gap * 2, box * 4 + gap * 3);
         HudLayout.report("LegitHUD.keys", "Keystrokes", area[0], area[1], area[2], area[3],
                 HudLayout.ints(this.keysX, 1, this.keysY, 1), HudLayout.scale(this.scale));

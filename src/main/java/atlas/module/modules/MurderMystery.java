@@ -178,7 +178,11 @@ public class MurderMystery extends Module {
             width = Math.max(width, mc.fontRendererObj.getStringWidth(line));
         }
         int height = lines.size() * (mc.fontRendererObj.FONT_HEIGHT + 1);
-        Gui.drawRect(-2, -2, width + 2, height, new Color(0, 0, 0, 120).getRGB());
+        if (atlas.ui.look.LookHud.on()) {
+            atlas.ui.impl.clickgui.atlas.HudPanel.panel(-4, -4, width + 4, height + 3);
+        } else {
+            Gui.drawRect(-2, -2, width + 2, height, new Color(0, 0, 0, 120).getRGB());
+        }
         float y = 0.0F;
         for (String line : lines) {
             mc.fontRendererObj.drawStringWithShadow(line, 0.0F, y, 16777215);

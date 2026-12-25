@@ -29,6 +29,10 @@ public final class MobileHud {
     private MobileHud() {
     }
 
+    public static float[][] zones() {
+        return ZONES;
+    }
+
     static void consider(HudLayout.Element element, int screenWidth, int screenHeight) {
         if (!atlas.util.render.DeviceProfile.isMobile()) {
             return;

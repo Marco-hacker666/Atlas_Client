@@ -47,6 +47,15 @@ public class Notifications extends Module {
         }
 
         List<NotificationManager.NotificationEntry> entries = Atlas.notificationManager.getActive();
+        boolean look = atlas.ui.look.LookHud.on();
+        if (look) {
+            float[] area = atlas.ui.look.LookHud.notes(this.offsetX.getValue(), this.offsetY.getValue(), this.scale.getValue());
+            if (area != null && HudLayout.isEditing()) {
+                HudLayout.report("Notifications", "Notifications", area[0], area[1], area[2], area[3],
+                        HudLayout.ints(this.offsetX, 1, this.offsetY, 1), HudLayout.scale(this.scale));
+            }
+            return;
+        }
         if (entries.isEmpty()) {
             if (HudLayout.isEditing()) {
                 ScaledResolution res = new ScaledResolution(mc);

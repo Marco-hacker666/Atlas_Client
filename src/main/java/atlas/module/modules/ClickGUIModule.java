@@ -72,6 +72,10 @@ public class ClickGUIModule extends Module {
     public void openSelectedGui() {
         Minecraft mc = Minecraft.getMinecraft();
 
+        if (atlas.ui.look.Looks.openMenu()) {
+            return;
+        }
+
         if (atlas.management.UsageReporter.consent() == null && !(mc.currentScreen instanceof atlas.ui.ConsentScreen)) {
             mc.displayGuiScreen(new atlas.ui.ConsentScreen(this::openSelectedGui));
             return;
@@ -108,7 +112,7 @@ public class ClickGUIModule extends Module {
     public static boolean isClickGui(GuiScreen screen) {
         return screen instanceof ClickGuiScreen || screen instanceof AtlasClickGui
                 || screen instanceof atlas.ui.impl.clickgui.panel.PanelClickGui || screen instanceof SlinkyClickGui
-                || screen instanceof GlideClickGui;
+                || screen instanceof GlideClickGui || atlas.ui.look.LookScreen.isMenu(screen);
     }
 
     @Override
@@ -136,6 +140,9 @@ public class ClickGUIModule extends Module {
     @Override
     public void onEnabled() {
         super.onEnabled();
+        if (atlas.config.Config.loading) {
+            return;
+        }
         if (Minecraft.getMinecraft().theWorld == null) {
             this.setEnabled(false);
             return;
@@ -148,6 +155,9 @@ public class ClickGUIModule extends Module {
     @Override
     public void onDisabled() {
         super.onDisabled();
+        if (atlas.config.Config.loading) {
+            return;
+        }
         Minecraft.getMinecraft().displayGuiScreen(null);
         if (Minecraft.getMinecraft().currentScreen == null) {
             Minecraft.getMinecraft().setIngameFocus();

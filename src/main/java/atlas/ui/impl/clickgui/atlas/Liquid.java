@@ -98,14 +98,14 @@ final class Liquid {
             + "    return fract((p3.x + p3.y) * p3.z);\n"
             + "}\n";
 
-    private static final String QUAD_VERT = "#version 120\n"
+    static final String QUAD_VERT = "#version 120\n"
             + "void main() { gl_Position = gl_ModelViewProjectionMatrix * gl_Vertex; }\n";
 
-    private static final String PASS_VERT = "#version 120\n"
+    static final String PASS_VERT = "#version 120\n"
             + "varying vec2 vUv;\n"
             + "void main() { vUv = gl_MultiTexCoord0.xy; gl_Position = vec4(gl_Vertex.xy, 0.0, 1.0); }\n";
 
-    private static final String DOWN_FRAG = "#version 120\n"
+    static final String DOWN_FRAG = "#version 120\n"
             + "uniform sampler2D uTex;\n"
             + "uniform vec2 uHalf;\n"
             + "uniform float uOffset;\n"
@@ -120,7 +120,7 @@ final class Liquid {
             + "    gl_FragColor = vec4((sum / 8.0).rgb, 1.0);\n"
             + "}\n";
 
-    private static final String UP_FRAG = "#version 120\n"
+    static final String UP_FRAG = "#version 120\n"
             + "uniform sampler2D uTex;\n"
             + "uniform vec2 uHalf;\n"
             + "uniform float uOffset;\n"
@@ -189,7 +189,7 @@ final class Liquid {
             + "    gl_FragColor = vec4(C, A) * uAlpha;\n"
             + "}\n";
 
-    private static final String GLASS_FRAG = COMMON
+    static final String GLASS_FRAG = COMMON
             + "uniform sampler2D uTex;\n"
             + "uniform sampler2D uSharp;\n"
             + "uniform float uClear;\n"

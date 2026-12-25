@@ -100,6 +100,12 @@ public class WaterMark extends Module {
         if (!this.isEnabled())
             return;
 
+        if (atlas.ui.look.LookHud.on()) {
+            float[] box = atlas.ui.look.LookHud.mark(this.offsetX.getValue(), this.offsetY.getValue(), this.scale.getValue());
+            HudLayout.report("WaterMark", "WaterMark", box[0], box[1], box[2], box[3],
+                    HudLayout.ints(this.offsetX, 1, this.offsetY, 1), HudLayout.scale(this.scale));
+            return;
+        }
         float[] area = watermarkArea();
         float s = this.scale.getValue();
 

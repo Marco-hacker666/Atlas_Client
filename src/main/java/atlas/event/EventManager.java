@@ -225,6 +225,8 @@ public final class EventManager {
 
     private static void invoke(MethodData data, Event argument) {
         long start = System.nanoTime();
+
+        boolean room = argument instanceof atlas.events.Render2DEvent && atlas.ui.look.HudRoom.enter(data.getSource());
         try {
             data.getTarget().invoke(data.getSource(), argument);
         } catch (IllegalAccessException | IllegalArgumentException | InvocationTargetException e) {
@@ -232,6 +234,10 @@ public final class EventManager {
                     + "." + data.getTarget().getName() + "(" + argument.getClass().getSimpleName()
                     + ") threw:");
             e.printStackTrace();
+        } finally {
+            if (room) {
+                atlas.ui.look.HudRoom.leave();
+            }
         }
         data.record(System.nanoTime() - start);
     }

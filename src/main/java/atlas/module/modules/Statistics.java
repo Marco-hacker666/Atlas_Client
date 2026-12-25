@@ -197,6 +197,7 @@ public class Statistics extends Module {
     public void onTick(TickEvent event) {
         if (mc.currentScreen instanceof GuiMainMenu
                 || mc.currentScreen instanceof GuiMultiplayer
+                || atlas.ui.look.LookScreen.isOutside(mc.currentScreen)
                 || mc.currentScreen instanceof GuiDisconnected) {
             resetStats();
         }

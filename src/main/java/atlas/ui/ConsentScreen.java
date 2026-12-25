@@ -14,7 +14,7 @@ import java.util.List;
 
 public final class ConsentScreen extends GuiScreen {
     private static final int ACCENT = 0x7C9CFF;
-    private static final String TITLE = "Share usage with the Atlas developer?";
+    public static final String TITLE = "Share usage with the Atlas developer?";
     private static final String[] INTRO = {
             "Atlas can tell its developer who is using it, so problems can be found and fixed. Nothing is sent "
                     + "unless you agree."};
@@ -32,7 +32,7 @@ public final class ConsentScreen extends GuiScreen {
             "Only the Atlas owner and admins can see it (the IP and location: the owner only); the public Atlas site "
                     + "shows only a name you pick. Deleted "
                     + "after 30 days. Change it any time in Client Settings > Privacy."};
-    private static final String NAME_TITLE = "Pick your public name";
+    public static final String NAME_TITLE = "Pick your public name";
     private static final String[] NAME_TEXT = {
             "This is the only thing other players see on the Atlas site. Your Minecraft name stays hidden.",
             "2-20 letters, digits, spaces, _ - or ."};
@@ -53,6 +53,18 @@ public final class ConsentScreen extends GuiScreen {
     private float buttonY;
     private float buttonW;
     private float fieldY;
+
+    public static String words() {
+        StringBuilder out = new StringBuilder(String.join("\n", INTRO));
+        for (String line : SENT) {
+            out.append("\n\u2022 ").append(line);
+        }
+        return out.append('\n').append(String.join("\n", OUTRO)).toString();
+    }
+
+    public static String nameWords() {
+        return String.join("\n", NAME_TEXT);
+    }
 
     public ConsentScreen(Runnable after) {
         this.after = after;

@@ -3917,6 +3917,13 @@ public class AtlasClickGui extends GuiScreen {
         return (alpha << 24) | (INK & 0x00FFFFFF);
     }
 
+    public static void appearance(boolean light) {
+        AtlasClickGui gui = getInstance();
+        gui.theme.mode.setValue(light ? 1 : 0);
+        gui.paintPalette();
+        gui.theme.save();
+    }
+
     private void paintPalette() {
         boolean light = this.theme.isLight();
         atlas.ui.UiMode.setLight(light);

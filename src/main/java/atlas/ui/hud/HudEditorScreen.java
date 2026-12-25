@@ -45,6 +45,7 @@ public class HudEditorScreen extends GuiScreen {
     public void onGuiClosed() {
         HudLayout.setEditing(false);
         HudAnchors.save();
+        atlas.ui.look.HudRoom.drop();
         this.dragging = null;
     }
 
@@ -170,6 +171,9 @@ public class HudEditorScreen extends GuiScreen {
         if (this.dragging == null || clickedMouseButton != 0) {
             return;
         }
+        if (mouseX != this.pressX || mouseY != this.pressY) {
+            atlas.ui.look.HudRoom.hold(this.dragging);
+        }
         ScaledResolution sr = new ScaledResolution(this.mc);
         int sw = sr.getScaledWidth();
         int sh = sr.getScaledHeight();
@@ -196,6 +200,7 @@ public class HudEditorScreen extends GuiScreen {
 
     @Override
     protected void mouseReleased(int mouseX, int mouseY, int state) {
+        atlas.ui.look.HudRoom.drop();
         this.dragging = null;
         this.guideXShown = false;
         this.guideYShown = false;

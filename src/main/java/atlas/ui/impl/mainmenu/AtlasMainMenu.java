@@ -38,6 +38,8 @@ public class AtlasMainMenu extends GuiScreen implements GuiYesNoCallback {
     private static final int ALTS = 14;
     private static final int SETUP = 16;
 
+    private static final int INTERFACE = 17;
+
     private static final class Hit {
         final int action;
         final float x1, y1, x2, y2;
@@ -213,8 +215,8 @@ public class AtlasMainMenu extends GuiScreen implements GuiYesNoCallback {
             y += 25.0F;
         }
         y += 8.0F;
-        String[] small = {"SETTINGS", "SETUP", "QUIT"};
-        int[] smallActions = {OPTIONS, SETUP, QUIT};
+        String[] small = {"SETTINGS", "SETUP", "INTERFACE", "QUIT"};
+        int[] smallActions = {OPTIONS, SETUP, INTERFACE, QUIT};
         float sx = x;
         for (int i = 0; i < small.length; i++) {
             float w = TextImage.width(small[i], REGULAR, 8.0F, 0.2F, 1.0F);
@@ -267,6 +269,9 @@ public class AtlasMainMenu extends GuiScreen implements GuiYesNoCallback {
                 break;
             case SETUP:
                 atlas.setup.SetupHook.open();
+                break;
+            case INTERFACE:
+                this.mc.displayGuiScreen(new atlas.ui.look.LookScreen(atlas.ui.look.App.PICK));
                 break;
             case DEMO:
                 this.mc.launchIntegratedServer("Demo_World", "Demo_World", DemoWorldServer.demoWorldSettings);

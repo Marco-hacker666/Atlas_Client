@@ -88,6 +88,20 @@ public class RetiredModesTest {
     }
 
     @Test
+    public void godBridgeShowsItsClicksAndNoPace() {
+        Scaffold scaffold = new Scaffold();
+        assertTrue(scaffold.rotationMode.parseString("POLAR"));
+        assertEquals("POLAR's configs load GODBRIDGE", "GODBRIDGE", scaffold.rotationMode.getModeString());
+        assertFalse(java.util.Arrays.asList(scaffold.rotationMode.visibleModes()).contains("POLAR"));
+        assertTrue(scaffold.gbCpsMin.isVisible() && scaffold.gbCpsMax.isVisible());
+        assertTrue(scaffold.jumpBuildsUp.isVisible());
+        assertFalse("it stops by itself", scaffold.edgeStop.isVisible());
+        assertTrue(scaffold.rotationMode.parseString("GODBRIDGE2"));
+        assertFalse(scaffold.gbCpsMin.isVisible());
+        assertTrue(scaffold.edgeStop.isVisible());
+    }
+
+    @Test
     public void weirdTellyIsAddedAtTheEnd() {
         Scaffold scaffold = new Scaffold();
         assertTrue(scaffold.rotationMode.parseString("WEIRD-TELLY"));

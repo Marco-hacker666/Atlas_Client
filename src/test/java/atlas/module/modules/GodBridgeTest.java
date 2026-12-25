@@ -317,40 +317,6 @@ public class GodBridgeTest {
     }
 
     @Test
-    public void thePaceAsksForAJumpBeforeAWalkSpeedBlockWithNoCrouch() {
-        PlacePace pace = new PlacePace();
-        long t = 10000L;
-
-        for (int i = 0; i < 10; i++) {
-            pace.placed(t, true, true, 1, 0, 64, i);
-            t += 230L;
-        }
-        assertTrue("230 ms a block in a line, never crouched: Speed's 350", pace.jumpWanted(t, pace.lastGap(230L), 135.0F, 0));
-        PlacePace slow = new PlacePace();
-        t = 10000L;
-        for (int i = 0; i < 10; i++) {
-            slow.placed(t, true, true, 1, 0, 64, i);
-            t += 450L;
-        }
-        assertFalse("450 ms a block passes", slow.jumpWanted(t, slow.lastGap(230L), 135.0F, 0));
-        assertFalse("not bridging any more", slow.jumpWanted(t + 5000L, 230L, 135.0F, 0));
-    }
-
-    @Test
-    public void thePaceAsksForAJumpBeforeTheSneakPartsTwentyFourFill() {
-        PlacePace pace = new PlacePace();
-        long t = 10000L;
-        for (int i = 0; i < PlacePace.SNEAK_LENGTH - PlacePace.SNEAK_ROOM; i++) {
-            pace.placed(t, true, true, 1, 0, 64, i);
-            t += 520L;
-        }
-        assertTrue(pace.jumpWanted(t, 520L, 135.0F, 0));
-
-        pace.placed(t + 300L, false, true, 1, 0, 64, 40);
-        assertFalse(pace.jumpWanted(t + 520L, 520L, 135.0F, 0));
-    }
-
-    @Test
     public void clicksAtAHumanRateAndAlwaysAtAnEdgeItPlaces() {
         Sim sim = new Sim();
         int clicks = 0;

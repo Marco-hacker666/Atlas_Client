@@ -15,9 +15,12 @@ import atlas.property.properties.ModeProperty;
 import atlas.property.properties.PercentProperty;
 import atlas.sim.PlayerSim;
 import atlas.sim.SimPlayer;
+import atlas.sim.SimWorlds;
 import atlas.util.*;
 import net.minecraft.block.Block;
+import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.entity.EntityPlayerSP;
 import net.minecraft.client.gui.ScaledResolution;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.item.Item;
@@ -29,7 +32,6 @@ import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.network.play.server.S23PacketBlockChange;
 import net.minecraft.network.play.client.C0APacketAnimation;
 import net.minecraft.potion.Potion;
-import net.minecraft.potion.PotionEffect;
 import net.minecraft.util.*;
 import net.minecraft.util.MovingObjectPosition.MovingObjectType;
 import net.minecraft.world.WorldSettings.GameType;
@@ -71,6 +73,7 @@ public class Scaffold extends Module {
 
     private boolean snapAligned = true;
     private java.io.File snapTraceFile;
+    private final java.util.Random snapRandom = new java.util.Random();
 
     private static final double[] placeOffsets = new double[]{
             0.03125,
@@ -176,20 +179,19 @@ public class Scaffold extends Module {
     private final ModeProperty retiredPolarModes = new ModeProperty("polar-modes", 0,
             new String[]{"Jump", "Sneak", "StopInput", "Backwards"}, () -> false);
 
-    private final IntProperty jumpEveryBlocks = new IntProperty("jump-every-blocks", 7, 0, 20, this::godBridgeShown);
+    private final IntProperty retiredJumpEveryBlocks = new IntProperty("jump-every-blocks", 7, 0, 20, () -> false);
 
-    private final BooleanProperty godBridgeTrace = new BooleanProperty("godbridge-trace", true, this::isRunMode);
+    public final IntProperty gbCpsMin = new IntProperty("gb-cps-min", 13, 0, 20, this::godBridgeShown);
+    public final IntProperty gbCpsMax = new IntProperty("gb-cps-max", 17, 0, 20, this::godBridgeShown);
+
+    private final BooleanProperty godBridgeTrace = new BooleanProperty("godbridge-trace", true, this::isRunMode).alwaysOn();
     private java.io.File godBridgeTraceFile;
     private int lastPlacedTick = -1000;
-
-    public final BooleanProperty legitPace = new BooleanProperty("legit-pace", true, this::godBridgeShown);
+    private final BooleanProperty retiredLegitPace = new BooleanProperty("legit-pace", true, () -> false);
 
     public final BooleanProperty jumpBuildsUp = new BooleanProperty("jump-builds-up", true, this::isRunMode);
 
-    public final BooleanProperty edgeStop = new BooleanProperty("edge-stop", true, this::isRunMode);
-    private final PlacePace pace = new PlacePace();
-    private boolean paceWasOnGround;
-    private final java.util.Random paceRandom = new java.util.Random();
+    public final BooleanProperty edgeStop = new BooleanProperty("edge-stop", true, this::isGodBridge2Mode);
     public final BooleanProperty espOutline = new BooleanProperty("outline-esp", false);
     public final ModeProperty espColor = new ModeProperty("outline-color", 0, new String[]{"Default", "HUD"}, () -> this.espOutline.getValue());
     private final Map<BlockPos, Long> espHighlight = new HashMap<>();
@@ -426,7 +428,7 @@ public class Scaffold extends Module {
 
     private boolean edgeHeld() {
         if (this.isRunMode()) {
-            return this.safeWalk.getValue() || this.edgeStop.getValue();
+            return this.safeWalk.getValue() || this.edgeStop.getValue() || !this.isGodBridge2Mode();
         }
         return this.safeWalk.getValue() && !this.goingDown();
     }
@@ -1093,10 +1095,6 @@ public class Scaffold extends Module {
         return this.rotationMode.getValue() == ROTATION_MOONWALK;
     }
 
-    private boolean paceOn() {
-        return this.legitPace.getValue() && this.lbGodBridge();
-    }
-
     private boolean isWeirdTellyMode() {
         return this.rotationMode.getValue() == ROTATION_WEIRD_TELLY;
     }
@@ -1120,9 +1118,6 @@ public class Scaffold extends Module {
         if (event.getType() != EventType.PRE) {
             return;
         }
-        if (this.isEnabled() && mc.thePlayer != null) {
-            this.trackPace();
-        }
         int jumpKey = mc.gameSettings.keyBindJump.getKeyCode();
         if (this.isSpeedTelly() && this.tellyAutoJump.getValue() && mc.currentScreen == null
                 && mc.gameSettings.keyBindForward.isKeyDown() && !mc.gameSettings.keyBindBack.isKeyDown()
@@ -1132,49 +1127,6 @@ public class Scaffold extends Module {
         } else if (this.holdingJump) {
             KeyBindUtil.updateKeyState(jumpKey);
             this.holdingJump = false;
-        }
-    }
-
-    private void trackPace() {
-        long now = System.currentTimeMillis();
-        if (mc.thePlayer.isSneaking()) {
-            this.pace.sneaking(now);
-        }
-        boolean onGround = mc.thePlayer.onGround;
-        if (this.paceWasOnGround && !onGround && mc.thePlayer.motionY > 0.2) {
-            this.pace.jumped(now);
-        }
-        this.paceWasOnGround = onGround;
-    }
-
-    @EventTarget(value = Priority.LOWEST, whenDisabled = true)
-    public void onPaceSend(PacketEvent event) {
-        if (!this.isEnabled() || event.getType() != EventType.SEND || event.isCancelled() || mc.thePlayer == null
-                || mc.theWorld == null || !mc.isCallingFromMinecraftThread()) {
-            return;
-        }
-        long now = System.currentTimeMillis();
-        Packet<?> packet = event.getPacket();
-        if (packet instanceof net.minecraft.network.play.client.C08PacketPlayerBlockPlacement) {
-            net.minecraft.network.play.client.C08PacketPlayerBlockPlacement place =
-                    (net.minecraft.network.play.client.C08PacketPlayerBlockPlacement) packet;
-            int side = place.getPlacedBlockDirection();
-            ItemStack stack = place.getStack();
-            if (side == 255 || side > 5 || place.getPosition() == null || stack == null
-                    || !(stack.getItem() instanceof ItemBlock)) {
-                return;
-            }
-            BlockPos support = place.getPosition();
-            BlockPos cell = support.offset(EnumFacing.getFront(side));
-            int neighbours = 0;
-            for (EnumFacing facing : EnumFacing.Plane.HORIZONTAL) {
-                if (!mc.theWorld.isAirBlock(cell.offset(facing))) {
-                    neighbours++;
-                }
-            }
-            boolean under = PlacePace.under(mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ,
-                    cell.getX(), cell.getY(), cell.getZ());
-            this.pace.placed(now, under, cell.getY() == support.getY(), neighbours, cell.getX(), cell.getY(), cell.getZ());
         }
     }
 
@@ -1280,6 +1232,7 @@ public class Scaffold extends Module {
             }
 
             this.runPlan = null;
+            this.stillPlan = null;
             if (this.canPlace()) {
                 ItemStack stack = mc.thePlayer.getHeldItem();
                 int count = ItemUtil.isBlock(stack) ? stack.stackSize : 0;
@@ -1300,7 +1253,9 @@ public class Scaffold extends Module {
                     }
                 }
                 if (this.isRunMode()) {
-                    this.godBridgeRunTick(event);
+                    if (this.isGodBridge2Mode() || !this.stillTick(event)) {
+                        this.godBridgeRunTick(event);
+                    }
                     return;
                 }
                 if (this.rotationMode.getValue() == ROTATION_TELLY) {
@@ -1387,8 +1342,8 @@ public class Scaffold extends Module {
                 float refPitch = event.getPitch();
                 if (this.isSnapSpeedMode()) {
                     if (this.snapSide == 0) {
-                        this.snapSide = this.paceRandom.nextBoolean() ? 1 : -1;
-                        this.snapBackSide = this.paceRandom.nextBoolean() ? 1 : -1;
+                        this.snapSide = this.snapRandom.nextBoolean() ? 1 : -1;
+                        this.snapBackSide = this.snapRandom.nextBoolean() ? 1 : -1;
                     }
                     refYaw = RotationUtil.wrapAngleDiff(SnapBridge.backDiagonal(currentYaw, this.snapBackSide),
                             event.getYaw());
@@ -1678,6 +1633,10 @@ public class Scaffold extends Module {
                 Math.abs(sentNow[1] - this.lastSentPitch));
         this.lastSentYaw = sentNow[0];
         this.lastSentPitch = sentNow[1];
+        if (this.stillPlan != null) {
+            this.stillClick(sentNow[0], sentNow[1]);
+            return;
+        }
         if (!this.planReady) {
             return;
         }
@@ -1699,11 +1658,6 @@ public class Scaffold extends Module {
         if (this.rotationMode.getValue() != 0 && blockData != null && hitVec != null) {
             along = this.lookHit(blockData, sentYaw, sentPitch);
             hitVec = along == null ? null : along.hitVec;
-        }
-        if (blockData != null && hitVec != null && need <= 0 && this.paceOn() && mc.thePlayer.onGround
-                && this.paceHolds(along != null ? along.getBlockPos() : blockData.blockPos(),
-                along != null ? along.sideHit : blockData.facing(), sentYaw)) {
-            hitVec = null;
         }
 
         if (hitVec != null && need <= 0 && this.maxPlaceTurn.getValue() > 0 && turned > this.maxPlaceTurn.getValue()
@@ -1990,8 +1944,12 @@ public class Scaffold extends Module {
                 mc.thePlayer.movementInput.jump = true;
             }
             this.applyMoonWalkInput();
+            if (this.stillPlan != null) {
+                this.applyStillInput();
+                return;
+            }
             if (this.isRunMode()) {
-                if ((this.safeWalk.getValue() || this.edgeStop.getValue()) && this.godBridgeWouldFall()
+                if (this.edgeHeld() && this.godBridgeWouldFall()
                         && !this.godBridgePlacesAhead()) {
                     mc.thePlayer.movementInput.moveForward = 0.0F;
                     mc.thePlayer.movementInput.moveStrafe = 0.0F;
@@ -2100,6 +2058,200 @@ public class Scaffold extends Module {
         return this.godBridgeShown();
     }
 
+    private final StillBridge still = new StillBridge();
+
+    private StillBridge.Plan stillPlan;
+    private StillBridge.Input stillInput;
+    private final HumanClicks stillClicks = new HumanClicks();
+    private long stillNextClick;
+    private final StillCells stillCells = new StillCells();
+
+    private static final class StillCells implements StillBridge.Cells {
+        private static final int SIZE = 32;
+        private final byte[] seen = new byte[SIZE * SIZE * SIZE];
+        private int x;
+        private int y;
+        private int z;
+
+        void clear(EntityPlayerSP player) {
+            java.util.Arrays.fill(this.seen, (byte) 0);
+            this.x = MathHelper.floor_double(player.posX) - SIZE / 2;
+            this.y = MathHelper.floor_double(player.posY) - SIZE / 2;
+            this.z = MathHelper.floor_double(player.posZ) - SIZE / 2;
+        }
+
+        @Override
+        public int at(int cellX, int cellY, int cellZ) {
+            int dx = cellX - this.x;
+            int dy = cellY - this.y;
+            int dz = cellZ - this.z;
+            if ((dx | dy | dz) < 0 || dx >= SIZE || dy >= SIZE || dz >= SIZE) {
+                return read(cellX, cellY, cellZ);
+            }
+            int at = (dx * SIZE + dy) * SIZE + dz;
+            if (this.seen[at] == 0) {
+                this.seen[at] = (byte) (read(cellX, cellY, cellZ) + 1);
+            }
+            return this.seen[at] - 1;
+        }
+
+        private static int read(int x, int y, int z) {
+            Block block = mc.theWorld.getBlockState(new BlockPos(x, y, z)).getBlock();
+            if (block.getMaterial() == Material.air || block.getMaterial().isLiquid()) {
+                return FREE;
+            }
+            return block.isFullCube() && !BlockUtil.isReplaceable(block) && !BlockUtil.isInteractable(block) ? CUBE : OTHER;
+        }
+    }
+
+    private boolean stillTick(UpdateEvent event) {
+        EntityPlayerSP player = mc.thePlayer;
+        boolean tower = !MoveUtil.isForwardPressed();
+        if (tower && player.onGround && !mc.gameSettings.keyBindJump.isKeyDown() || player.isSneaking()
+                || mc.gameSettings.keyBindSneak.isKeyDown() || !SimPlayer.supported(player)) {
+            this.still.release();
+            return false;
+        }
+        if (this.runFallen() && Atlas.moduleManager.getModule(Clutch.class).isEnabled()) {
+            this.still.release();
+            return false;
+        }
+        SimPlayer.Snapshot now = SimPlayer.snapshot(player, PlayerSim.Stage.START);
+        this.stillCells.clear(player);
+        StillBridge.Input in = new StillBridge.Input();
+        in.player = now.sim;
+        in.world = SimWorlds.cached(now.world);
+        in.cells = this.stillCells;
+        in.moveYaw = this.getCurrentYaw();
+        in.sentYaw = event.getYaw();
+        in.sentPitch = event.getPitch();
+        in.grid = (float) RotationUtil.gcd();
+        in.reach = mc.playerController.getBlockReachDistance();
+        in.pause = this.pauseTicks;
+        in.blocks = this.hotbarBlocks();
+        in.jumpKey = mc.gameSettings.keyBindJump.isKeyDown();
+        in.buildUp = tower || this.jumpBuildsUp.getValue();
+        in.layer = this.startY - 1;
+        StillBridge.Plan plan = tower ? this.still.tower(in) : this.still.tick(in);
+        if (plan == null || plan.helpless && in.blocks > 0) {
+            return false;
+        }
+        this.stillPlan = plan;
+        this.stillInput = in;
+        this.run.release();
+        float[] aimed = plan.settled || plan.snap ? new float[]{plan.yaw, plan.pitch}
+                : atlas.humanize.HumanTurn.apply(this.human, event.getYaw(), event.getPitch(), plan.yaw, plan.pitch);
+        RotationHelper.request(this, aimed[0], aimed[1], 3, RotationHelper.MOVE_FIX, false, plan.maxTurn,
+                plan.snap ? SNAP_STEP : Math.min(MIN_STEP, plan.maxTurn));
+        this.yaw = plan.yaw;
+        this.pitch = plan.pitch;
+        this.canRotate = true;
+        this.stillTrace(event, plan);
+        return true;
+    }
+
+    private int hotbarBlocks() {
+        if (mc.playerController.getCurrentGameType() == GameType.CREATIVE) {
+            return Integer.MAX_VALUE;
+        }
+        int blocks = 0;
+        for (int slot = 0; slot < 9; slot++) {
+            ItemStack stack = mc.thePlayer.inventory.getStackInSlot(slot);
+            if (ItemUtil.isBlock(stack)) {
+                blocks += stack.stackSize;
+            }
+        }
+        return blocks;
+    }
+
+    private void stillClick(float yaw, float pitch) {
+        StillBridge.Input in = this.stillInput;
+        MovingObjectPosition over = RotationUtil.rayTrace(yaw, pitch, mc.playerController.getBlockReachDistance(), 1.0F);
+        boolean onBlock = over != null && over.typeOfHit == MovingObjectType.BLOCK;
+        long now = System.currentTimeMillis();
+        if (onBlock) {
+            BlockPos at = over.getBlockPos();
+            int[] hit = {at.getX(), at.getY(), at.getZ(), over.sideHit.getIndex()};
+            if (StillBridge.wanted(hit, mc.thePlayer.getEntityBoundingBox(), in.layer, in.buildUp, in.cells)) {
+                if (this.stillPlan.settled || this.stillPlan.snap) {
+                    this.place(at, over.sideHit, over.hitVec);
+                    this.stillNextClick = now + this.stillClickGap(now);
+                }
+                return;
+            }
+        }
+        if (!this.stillPlan.building || !this.stillPlan.settled || this.gbCpsMax.getValue() <= 0
+                || now < this.stillNextClick || this.pauseTicks > 0) {
+            return;
+        }
+        ItemStack held = mc.thePlayer.inventory.getCurrentItem();
+        if (held == null || !(held.getItem() instanceof ItemBlock)) {
+            return;
+        }
+        if (onBlock && (BlockUtil.isInteractable(over.getBlockPos()) || ((ItemBlock) held.getItem())
+                .canPlaceBlockOnSide(mc.theWorld, over.getBlockPos(), over.sideHit, mc.thePlayer, held))) {
+            return;
+        }
+        this.stillNextClick = now + this.stillClickGap(now);
+        mc.playerController.sendUseItem(mc.thePlayer, mc.theWorld, held);
+    }
+
+    private long stillClickGap(long now) {
+        return this.stillClicks.next(this.gbCpsMin.getValue(), this.gbCpsMax.getValue(), now);
+    }
+
+    private void applyStillInput() {
+        StillBridge.Plan plan = this.stillPlan;
+        MovementInput keys = mc.thePlayer.movementInput;
+        if (plan.tower || !RotationHelper.isApplied(this)) {
+            return;
+        }
+        if (plan.act == StillBridge.Act.LET_GO) {
+            keys.moveForward = 0.0F;
+            keys.moveStrafe = 0.0F;
+            return;
+        }
+        float way = plan.way;
+        float look = atlas.management.RotationState.getSmoothedYaw();
+        if (MoveUtil.strafeFixedThisTick(look)) {
+            float[] turned = MoveUtil.turnInput(way, look, 1.0F, 0.0F);
+            keys.moveForward = turned[0];
+            keys.moveStrafe = turned[1];
+        } else {
+            double off = Math.toRadians(MathHelper.wrapAngleTo180_float(mc.thePlayer.rotationYaw - way));
+            double most = Math.max(Math.abs(Math.cos(off)), Math.abs(Math.sin(off)));
+            keys.moveForward = (float) (Math.cos(off) / most);
+            keys.moveStrafe = (float) (Math.sin(off) / most);
+        }
+        if (plan.act == StillBridge.Act.JUMP && mc.thePlayer.onGround) {
+            keys.jump = true;
+        }
+    }
+
+    private void stillTrace(UpdateEvent event, StillBridge.Plan plan) {
+        if (!this.godBridgeTrace.getValue()) {
+            return;
+        }
+        AsyncLog.append(this.traceFile(), String.format(java.util.Locale.ROOT,
+                "%s t%d pos %.3f %.3f %.3f v %.3f %.3f %.3f %s | sent %.2f/%.2f held %.2f/%.2f%s | lane %.2f | walk %d act in %d %s%s%s"
+                        + " | placed %dt ago",
+                new java.text.SimpleDateFormat("HH:mm:ss.SSS").format(new java.util.Date()), this.tick,
+                mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ, mc.thePlayer.motionX, mc.thePlayer.motionY,
+                mc.thePlayer.motionZ, mc.thePlayer.onGround ? "ground" : "air",
+                MathHelper.wrapAngleTo180_float(event.getYaw()), event.getPitch(),
+                MathHelper.wrapAngleTo180_float(plan.yaw), plan.pitch, plan.settled ? "" : " turning",
+                plan.tower ? Double.NaN : this.still.lane(mc.thePlayer.posX, mc.thePlayer.posZ), plan.walkLasts, plan.actIn, plan.act,
+                plan.snap ? " SNAP" : "", plan.lost ? " lost" : "", this.tick - this.lastPlacedTick));
+    }
+
+    private java.io.File traceFile() {
+        if (this.godBridgeTraceFile == null) {
+            this.godBridgeTraceFile = new java.io.File("./config/Atlas/",
+                    "godbridge-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt");
+        }
+        return this.godBridgeTraceFile;
+    }
+
     private final GodBridge run = new GodBridge();
     private GodBridge.Plan runPlan;
 
@@ -2111,8 +2263,6 @@ public class Scaffold extends Module {
         }
         BlockData target = this.getBlockData(mc.thePlayer.motionX, mc.thePlayer.motionZ);
         boolean forward = MoveUtil.isForwardPressed();
-        long now = System.currentTimeMillis();
-        boolean paced = this.paceOn();
         GodBridge.Input in = new GodBridge.Input();
         in.x = mc.thePlayer.posX;
         in.z = mc.thePlayer.posZ;
@@ -2136,14 +2286,8 @@ public class Scaffold extends Module {
             }
         }
 
-        in.paceJump = paced && this.pace.jumpWanted(now, this.pace.lastGap(230L), event.getYaw(), this.speedLevel());
-        in.jumpEvery = this.jumpEveryBlocks.getValue();
-        if (this.isGodBridge2Mode()) {
-            in.straightBack = true;
-            in.paceJump = false;
-            in.jumpEvery = 0;
-        }
-        in.now = now;
+        in.straightBack = this.isGodBridge2Mode();
+        in.now = System.currentTimeMillis();
         GodBridge.Plan plan = this.run.tick(in);
         this.runPlan = plan;
         godBridgeTrace(in, plan, target, event);
@@ -2185,14 +2329,10 @@ public class Scaffold extends Module {
         if (!this.godBridgeTrace.getValue() || !in.forward && !this.run.running()) {
             return;
         }
-        if (this.godBridgeTraceFile == null) {
-            this.godBridgeTraceFile = new java.io.File("./config/Atlas/",
-                    "godbridge-" + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss").format(new java.util.Date()) + ".txt");
-        }
         String cell = target == null ? "-" : target.blockPos().offset(target.facing()).getX() + ","
                 + target.blockPos().offset(target.facing()).getY() + "," + target.blockPos().offset(target.facing()).getZ()
                 + " " + target.facing().getName();
-        AsyncLog.append(this.godBridgeTraceFile, String.format(
+        AsyncLog.append(this.traceFile(), String.format(
                 "%s t%d pos %.3f %.3f %.3f v %.3f %.3f %.3f %s%s | tgt %s | edge %s places %s pp %.1f ap %.1f | sent %.1f/%.1f"
                         + " plan %.1f/%.1f max %.0f%s%s%s | placed %dt ago",
                 new java.text.SimpleDateFormat("HH:mm:ss.SSS").format(new java.util.Date()), this.tick,
@@ -2321,9 +2461,6 @@ public class Scaffold extends Module {
         ItemStack held = mc.thePlayer.inventory.getCurrentItem();
         if (held == null || !(held.getItem() instanceof ItemBlock) || !((ItemBlock) held.getItem())
                 .canPlaceBlockOnSide(mc.theWorld, hit.getBlockPos(), hit.sideHit, mc.thePlayer, held)) {
-            return false;
-        }
-        if (this.paceOn() && this.paceHolds(hit.getBlockPos(), hit.sideHit, this.run.lookYaw())) {
             return false;
         }
         for (double k : AHEAD_SPREAD) {
@@ -2456,6 +2593,7 @@ public class Scaffold extends Module {
             this.recentPlaced.clear();
         }
         this.lastPlayer = player;
+        this.still.release();
         this.rhythm.reset();
         this.moonWalk.reset();
         this.tellyBack = false;
@@ -2644,27 +2782,6 @@ public class Scaffold extends Module {
         return mc.theWorld.getCollidingBoundingBoxes(mc.thePlayer, next).isEmpty();
     }
 
-    private int speedLevel() {
-        PotionEffect speed = mc.thePlayer.getActivePotionEffect(Potion.moveSpeed);
-        return speed == null ? 0 : speed.getAmplifier();
-    }
-
-    private boolean paceHolds(BlockPos support, EnumFacing side, float yaw) {
-        BlockPos cell = support.offset(side);
-        int neighbours = 0;
-        for (EnumFacing facing : EnumFacing.Plane.HORIZONTAL) {
-            if (!mc.theWorld.isAirBlock(cell.offset(facing))) {
-                neighbours++;
-            }
-        }
-        boolean under = PlacePace.under(mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ,
-                cell.getX(), cell.getY(), cell.getZ());
-        PotionEffect speed = mc.thePlayer.getActivePotionEffect(Potion.moveSpeed);
-        return this.pace.wouldFlag(System.currentTimeMillis(), yaw, under, cell.getY() == support.getY(), neighbours,
-
-                speed == null ? 0 : speed.getAmplifier());
-    }
-
     @EventTarget
     public void onSafeWalk(SafeWalkEvent event) {
         if (this.isEnabled() && this.safeWalk.getValue() && mc.thePlayer.isSneaking() && !this.goingDown()) {
@@ -2809,6 +2926,8 @@ public class Scaffold extends Module {
         this.yaw = -180.0F;
         this.pitch = 0.0F;
         this.run.release();
+        this.still.release();
+        this.stillPlan = null;
         this.rhythm.reset();
         this.moonWalk.reset();
         this.tellyBack = false;

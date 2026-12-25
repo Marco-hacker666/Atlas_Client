@@ -5,9 +5,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public final class DamageWatch {
     public static final class Hit {
@@ -257,10 +259,24 @@ public final class DamageWatch {
     public static final int RECENT = 4;
     public static final int LOW_RUN = 3;
 
-    private static final float MIN_EXPECTED = 2.0F;
+    public static final int SUM_MOST = 8;
+    public static final int SUM_LEAST = 5;
+    public static final float SUM_SHARE = 0.6F;
+
+    public static final float MIN_EXPECTED = 2.0F;
     private final Deque<Hit> recentKnown = new ArrayDeque<Hit>();
 
     private float precision;
+
+    private float normal = 1.0F;
+
+    public void setNormal(float normal) {
+        this.normal = normal;
+    }
+
+    public void newRound() {
+        this.recentKnown.clear();
+    }
 
     public void setPrecision(float precision) {
         this.precision = precision;
@@ -271,13 +287,13 @@ public final class DamageWatch {
             return;
         }
         this.recentKnown.addLast(hit);
-        while (this.recentKnown.size() > RECENT) {
+        while (this.recentKnown.size() > SUM_MOST) {
             this.recentKnown.removeFirst();
         }
     }
 
     public boolean mitigated(Hit hit) {
-        return !Float.isNaN(hit.expected) && hit.dealt + this.precision * 0.5F <= hit.expected * MITIGATED_SHARE;
+        return !Float.isNaN(hit.expected) && hit.dealt + this.precision * 0.5F <= hit.expected * this.normal * MITIGATED_SHARE;
     }
 
     public static final class Mitigation {
@@ -299,21 +315,54 @@ public final class DamageWatch {
     }
 
     public Mitigation mitigation(long now, long maxAge) {
+        Set<Integer> hurt = new HashSet<Integer>();
+        for (Hit hit : this.recentKnown) {
+            if (hit.dealt > 0.0F) {
+                hurt.add(hit.targetId);
+            }
+        }
+        List<Hit> known = new ArrayList<Hit>();
+        for (Hit hit : this.recentKnown) {
+            if (hurt.contains(hit.targetId)) {
+                known.add(hit);
+            }
+        }
         int low = 0;
         float dealt = 0.0F;
         float expected = 0.0F;
         long last = 0L;
-        for (Hit hit : this.recentKnown) {
+        int skip = Math.max(0, known.size() - RECENT);
+        for (Hit hit : known) {
             last = Math.max(last, hit.at);
+            if (skip-- > 0) {
+                continue;
+            }
             if (mitigated(hit)) {
                 low++;
                 dealt += hit.dealt;
                 expected += hit.expected;
             }
         }
-        boolean active = low >= LOW_RUN && now - last <= maxAge;
-        return new Mitigation(active, low, this.recentKnown.size(),
-                low > 0 ? dealt / low : 0.0F, low > 0 ? expected / low : 0.0F, last);
+        boolean recent = now - last <= maxAge;
+        if (low >= LOW_RUN) {
+            return new Mitigation(recent, low, Math.min(RECENT, known.size()), dealt / low,
+                    expected / low * this.normal, last);
+        }
+        int hits = 0;
+        float took = 0.0F;
+        float least = 0.0F;
+        for (int i = known.size() - 1; i >= 0 && hits < SUM_MOST; i--) {
+            Hit hit = known.get(i);
+            hits += hit.hits;
+
+            took += Math.min(hit.dealt, hit.expected * 1.5F + this.precision) * hit.hits;
+            least += hit.expected * this.normal * hit.hits;
+        }
+        if (hits >= SUM_LEAST && took + this.precision * 0.5F <= least * SUM_SHARE) {
+            return new Mitigation(recent, hits, hits, took / hits, least / hits, last);
+        }
+        return new Mitigation(false, low, Math.min(RECENT, known.size()),
+                low > 0 ? dealt / low : 0.0F, low > 0 ? expected / low * this.normal : 0.0F, last);
     }
 
     public int droppedRun(long now) {

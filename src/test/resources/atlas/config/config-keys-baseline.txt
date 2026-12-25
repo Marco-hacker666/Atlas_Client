@@ -896,10 +896,13 @@ FlagDetector blame
 FlagDetector blame-window
 FlagDetector burst-window
 FlagDetector chat
+FlagDetector check-taken
+FlagDetector clear-block
 FlagDetector context
 FlagDetector damage-chat
 FlagDetector detect-low-damage
 FlagDetector detect-rejects
+FlagDetector far-setbacks
 FlagDetector group-bursts
 FlagDetector hud
 FlagDetector hud-align
@@ -910,9 +913,11 @@ FlagDetector hud-y
 FlagDetector log-file
 FlagDetector min-distance
 FlagDetector place-log
+FlagDetector round-summary
 FlagDetector show-teleports
 FlagDetector sound
 FlagDetector teleport-distance
+FlagDetector trail-seconds
 FlagResponder #name FlagResponder
 FlagResponder chat
 FlagResponder cooldown-seconds

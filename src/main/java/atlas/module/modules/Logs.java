@@ -14,6 +14,10 @@ public class Logs extends Module {
     private static final java.util.Set<String> FIXED_DIAGNOSTICS = new java.util.HashSet<String>(
             java.util.Arrays.asList("gui-perf.txt", "servers.txt", "adaptive.txt", "autotune.txt"));
 
+    static final String DAMAGE_ROUNDS = "damage-rounds.txt";
+
+    static final String PULL_BACKS = "pull-backs.txt";
+
     private static final long FIXED_MAX_BYTES = 1024L * 1024L;
 
     public final IntProperty keepDays = new IntProperty("keep-days", 7, 1, 60);
@@ -101,7 +105,10 @@ public class Logs extends Module {
                 System.out.println("[Atlas] Logs: deleted " + deleted + " log(s) older than " + days + " day(s)");
             }
 
-            for (String name : FIXED_DIAGNOSTICS) {
+            java.util.Set<String> fixed = new java.util.HashSet<String>(FIXED_DIAGNOSTICS);
+            fixed.add(DAMAGE_ROUNDS);
+            fixed.add(PULL_BACKS);
+            for (String name : fixed) {
                 File file = new File(DIR, name);
                 if (file.isFile() && file.length() > FIXED_MAX_BYTES) {
                     try {

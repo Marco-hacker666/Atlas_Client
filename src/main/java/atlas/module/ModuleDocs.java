@@ -1458,9 +1458,14 @@ public final class ModuleDocs {
         help(fd, "detect-rejects", "方塊被伺服器退回時回報，並直接算給放那格的模組。");
         help(fd, "detect-low-damage", "偵測打中但傷害偏低（減傷），以及連續打不到。");
         help(fd, "damage-chat", "每一刀都在聊天欄顯示實際傷害與原版最低應有的傷害。");
+        help(fd, "check-taken", "用你吃到的傷害來確認減傷：舉劍有沒有用、傷害有沒有變高。警告會寫 confirmed（確認）或 unsure（不確定）。只看不改。");
+        help(fd, "clear-block", "劍在被打的前後都舉了至少這麼多毫秒，那次格擋才拿來判斷。數字越大越準，但能用的次數越少。");
+        help(fd, "round-summary", "每場結束在 damage-rounds.txt 記一行：有沒有減傷、從第幾下開始、之前各模組做了什麼。有減傷時聊天欄也會說。");
         help(fd, "blame", "顯示是哪個模組最可能造成這次 flag。");
         help(fd, "blame-window", "歸因時往前看幾秒內的模組動作。");
         help(fd, "min-distance", "拉回小於這個距離就不回報。");
+        help(fd, "far-setbacks", "被拉回很遠（超過 teleport-distance），而且是回到你之前站過的地方時，當成拉回來回報，並把前後每一刻的位置記進 farback 檔案。重生點不算。");
+        help(fd, "trail-seconds", "上面那個檔案要記下被拉回之前幾秒的位置。");
         help(fd, "group-bursts", "短時間內連續的拉回合併成一行。");
     }
 }

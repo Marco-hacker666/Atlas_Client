@@ -43,10 +43,12 @@ public final class Attribution {
             case "action":
                 return 0.3;
             case "attack":
+            case "held-attack":
                 return 0.2;
             case "held-recv":
                 return 0.1;
             case "swing":
+            case "held-swing":
                 return 0.05;
             default:
                 return 0.2;

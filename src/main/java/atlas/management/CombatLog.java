@@ -4,10 +4,12 @@ import atlas.Atlas;
 import atlas.event.EventTarget;
 import atlas.event.types.EventType;
 import atlas.event.types.Priority;
+import atlas.combat.BlockVerdict;
 import atlas.events.LoadWorldEvent;
 import atlas.events.TickEvent;
 import atlas.module.modules.AutoWeapon;
 import atlas.module.modules.BlockHit;
+import atlas.module.modules.FlagDetector;
 import atlas.module.modules.Logs;
 import atlas.util.AsyncLog;
 import atlas.util.Ping;
@@ -15,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemSword;
 import net.minecraft.network.Packet;
@@ -83,6 +86,9 @@ public final class CombatLog {
         float lowest;
         boolean sword;
         String from;
+        String enemy;
+        String weapon;
+        float[][] costs;
         String module;
     }
 
@@ -163,7 +169,7 @@ public final class CombatLog {
         if (event.getType() != EventType.POST) {
             return;
         }
-        boolean writing = Logs.writing();
+        boolean writing = Logs.writing() || FlagDetector.wantsHitsTaken();
         if (!writing || mc.thePlayer == null || mc.theWorld == null) {
             if (on && !writing) {
                 this.forget();
@@ -198,7 +204,14 @@ public final class CombatLog {
             hit.before = this.lastHealth;
             hit.lowest = health;
             hit.sword = isSword(mc.thePlayer.getHeldItem());
-            hit.from = nearest();
+            EntityPlayer enemy = nearest();
+            hit.from = enemy == null ? "nobody near" : String.format("near %s %.1fm", enemy.getName(), mc.thePlayer.getDistanceToEntity(enemy));
+            if (enemy != null) {
+                ItemStack held = enemy.getHeldItem();
+                hit.enemy = enemy.getName();
+                hit.weapon = held == null ? "hand" : String.valueOf(Item.itemRegistry.getNameForObject(held.getItem()));
+                hit.costs = BlockVerdict.ranges(enemy, mc.thePlayer);
+            }
             BlockHit autoBlock = (BlockHit) Atlas.moduleManager.modules.get(BlockHit.class);
             hit.module = autoBlock == null ? "" : autoBlock.logState();
             this.lastHit = arrived;
@@ -224,9 +237,13 @@ public final class CombatLog {
         this.write(hit.at, "HIT   ", (next ? "next +" + hit.since + "ms" : "first") + " | " + hit.from
                 + (cost > 0.0F ? String.format(" | -%.1f hp | ", cost) : " | no hp lost | ") + (hit.sword ? verdict.toString() : "no sword in hand")
                 + " | ping " + Ping.own() + " | " + hit.module);
+        if (hit.costs != null && cost > 0.0F) {
+            long up = !hit.sword || !verdict.up ? -1L : verdict.after < 0L ? verdict.before : Math.min(verdict.before, verdict.after);
+            FlagDetector.tookHit(hit.at, hit.enemy, hit.weapon, cost, hit.costs, up);
+        }
     }
 
-    private static String nearest() {
+    private static EntityPlayer nearest() {
         EntityPlayer best = null;
         double least = 6.0;
         for (EntityPlayer player : mc.theWorld.playerEntities) {
@@ -236,7 +253,7 @@ public final class CombatLog {
                 best = player;
             }
         }
-        return best == null ? "nobody near" : String.format("near %s %.1fm", best.getName(), least);
+        return best;
     }
 
     private void attacks() {
@@ -291,6 +308,9 @@ public final class CombatLog {
     }
 
     private void write(long at, String kind, String line) {
+        if (!Logs.writing()) {
+            return;
+        }
         if (this.file == null) {
             this.file = new File(LOG_DIR, "combat-" + new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date()) + ".txt");
         }

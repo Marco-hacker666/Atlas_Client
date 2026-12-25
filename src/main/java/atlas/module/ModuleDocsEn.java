@@ -1077,9 +1077,14 @@ final class ModuleDocsEn {
         help(fd, "detect-rejects", "Report blocks the server takes back, blamed on the module that placed them.");
         help(fd, "detect-low-damage", "Detect hits that land but do too little (damage cut), and runs of ignored hits.");
         help(fd, "damage-chat", "Show each hit's damage and vanilla's least possible damage in chat.");
+        help(fd, "check-taken", "Check a damage cut against the hits you take: whether blocks still work and whether hits cost more. The warning then says confirmed or unsure. Only watches.");
+        help(fd, "clear-block", "A block is only judged when the sword was up for this many milliseconds both before and after the hit. Higher is surer, with fewer blocks to go by.");
+        help(fd, "round-summary", "One line a round in damage-rounds.txt: whether damage was cut, from which hit on, and what each module had done until then. A cut is told in chat too.");
         help(fd, "blame", "Show which module most likely caused a flag.");
         help(fd, "blame-window", "Seconds of module actions looked at when blaming.");
         help(fd, "min-distance", "Corrections shorter than this are not reported.");
+        help(fd, "far-setbacks", "A move over teleport-distance back to where you stood a while ago is reported as a pull-back, with every tick around it in a farback file. Spawns do not count.");
+        help(fd, "trail-seconds", "How many seconds before the pull-back that file covers.");
         help(fd, "group-bursts", "Merge corrections close together into one line.");
     }
 }

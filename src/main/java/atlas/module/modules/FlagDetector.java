@@ -47,6 +47,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -61,6 +62,9 @@ public class FlagDetector extends Module {
 
     public final FloatProperty minDistance = new FloatProperty("min-distance", 0.05F, 0.0F, 2.0F);
     public final FloatProperty teleportDistance = new FloatProperty("teleport-distance", 8.0F, 2.0F, 64.0F);
+
+    public final BooleanProperty farSetbacks = new BooleanProperty("far-setbacks", true);
+    public final IntProperty trailSeconds = new IntProperty("trail-seconds", 20, 5, 60, this.farSetbacks::getValue);
     public final BooleanProperty showTeleports = new BooleanProperty("show-teleports", false);
     public final BooleanProperty showContext = new BooleanProperty("context", true).alwaysOn();
     public final BooleanProperty blame = new BooleanProperty("blame", true).alwaysOn();
@@ -91,6 +95,11 @@ public class FlagDetector extends Module {
 
     public final BooleanProperty damageChat = new BooleanProperty("damage-chat", false,
             this.detectLowDamage::getValue);
+
+    public final BooleanProperty checkTaken = new BooleanProperty("check-taken", true, this.detectLowDamage::getValue).alwaysOn();
+    public final IntProperty clearBlock = new IntProperty("clear-block", 40, 0, 150,
+            () -> this.detectLowDamage.getValue() && this.checkTaken.getValue());
+    public final BooleanProperty roundSummary = new BooleanProperty("round-summary", true, this.detectLowDamage::getValue);
 
     public final IntProperty blameWindow = new IntProperty("blame-window", 2, 1, 10,
             this.blame::getValue);
@@ -147,6 +156,18 @@ public class FlagDetector extends Module {
     private double burstPullDepth = 0.0;
     private long burstPullAt = 0L;
 
+    private final atlas.util.PullBackTrail trail = new atlas.util.PullBackTrail();
+    private static final File PULL_BACKS_FILE = new File(LOG_DIR, atlas.module.modules.Logs.PULL_BACKS);
+    private static final int REFUSED_LATELY = 20;
+
+    private static final long SAME_TRAIN_MS = 1000L;
+
+    private static final long FAR_AFTER_MS = 3000L;
+    private long lastPullBackAt;
+    private File farFile;
+    private long farAt;
+    private long farWritten;
+
     private long sessionStart;
     private int countLagback;
     private int countVertical;
@@ -166,6 +187,18 @@ public class FlagDetector extends Module {
     private boolean hiddenHealthReported;
 
     private boolean mitigationSaid;
+
+    private boolean mitigationConfirmed;
+    private boolean raisedSaid;
+    private long mitigationAt;
+    private atlas.util.RoundDamage round = new atlas.util.RoundDamage();
+
+    private static final long ROUND_PAUSE_MS = 90000L;
+    private static final File ROUNDS_FILE = new File(LOG_DIR, atlas.module.modules.Logs.DAMAGE_ROUNDS);
+
+    private final Map<String, java.util.LinkedList<Float>> shares = new HashMap<String, java.util.LinkedList<Float>>();
+    private static final int SHARES_KEPT = 9;
+    private String server = "";
 
     private int countClientFault;
 
@@ -221,11 +254,14 @@ public class FlagDetector extends Module {
         this.ticksSinceDig = 999;
         this.ticksSinceKnockback = 999;
         this.logTarget = null;
+        this.server = String.valueOf(atlas.management.ServerSession.currentServerKey());
+        this.damageWatch.setNormal(serverNormal());
     }
 
     @Override
     public void onDisabled() {
         flushBurst();
+        endRound();
         this.recent.clear();
         this.pendingPlacements.clear();
     }
@@ -299,6 +335,7 @@ public class FlagDetector extends Module {
             this.ticksSinceKnockback++;
         }
         watchDamage();
+        followTrail(tickAt);
         if (mc.thePlayer != null) {
             histX[histIndex] = mc.thePlayer.posX;
             histY[histIndex] = mc.thePlayer.posY;
@@ -476,6 +513,8 @@ public class FlagDetector extends Module {
                 if (place.getPlacedBlockDirection() != 255 && place.getPosition() != null
                         && placingBlock) {
                     this.ticksSincePlace = 0;
+                    this.trail.placed(place.getPosition().offset(
+                            net.minecraft.util.EnumFacing.getFront(place.getPlacedBlockDirection())).toLong());
                     if (this.detectRejects.getValue()) {
                         BlockPos target = place.getPosition().offset(
                                 net.minecraft.util.EnumFacing.getFront(place.getPlacedBlockDirection()));
@@ -522,8 +561,11 @@ public class FlagDetector extends Module {
 
     private void handleReceived(net.minecraft.network.Packet<?> packet) {
         if (packet instanceof S01PacketJoinGame) {
+            endRound();
+            this.damageWatch.newRound();
             resetSession();
             this.pullDown.reset();
+            this.trail.clear();
             this.lastRespawnTick = this.tickCounter;
             return;
         }
@@ -561,6 +603,7 @@ public class FlagDetector extends Module {
         if (packet instanceof S12PacketEntityVelocity) {
             if (((S12PacketEntityVelocity) packet).getEntityID() == mc.thePlayer.getEntityId()) {
                 this.ticksSinceKnockback = 0;
+                this.trail.say("knocked");
             }
             return;
         }
@@ -628,6 +671,7 @@ public class FlagDetector extends Module {
             logPlacement(placement, "NO-BLOCK");
             return;
         }
+        this.trail.say("refused " + pos.getX() + "," + pos.getY() + "," + pos.getZ());
 
         String quiet = quietReason();
         if (quiet == null && this.tickCounter - this.lastRoundTick < ROUND_GRACE) {
@@ -761,6 +805,17 @@ public class FlagDetector extends Module {
                 mc.thePlayer.posX + dx, mc.thePlayer.posY + dy, mc.thePlayer.posZ + dz,
                 mc.thePlayer.posX, mc.thePlayer.posY, mc.thePlayer.posZ);
 
+        double toX = mc.thePlayer.posX + dx;
+        double toY = mc.thePlayer.posY + dy;
+        double toZ = mc.thePlayer.posZ + dz;
+        long arrived = System.currentTimeMillis();
+
+        this.trail.say(String.format("moved by the server to %.2f %.2f %.2f (relative %s)", toX, toY, toZ, flags));
+
+        if (!pulledDown) {
+            this.trail.moved(toX, toY, toZ, arrived);
+        }
+
         String ignored = this.ignoreReason();
         if (ignored != null) {
             noteIgnored(ignored);
@@ -781,7 +836,12 @@ public class FlagDetector extends Module {
         }
 
         String label;
-        if (distance >= teleportDistance.getValue()) {
+        boolean farBack = distance >= teleportDistance.getValue() && this.farSetbacks.getValue()
+                && this.trail.isFarBack(toX, toY, toZ, arrived);
+        if (farBack) {
+            label = "LAGBACK";
+            this.startFarRecord(arrived, distance);
+        } else if (distance >= teleportDistance.getValue()) {
             this.lastTeleportTick = this.tickCounter;
             if (!showTeleports.getValue()) {
                 return;
@@ -800,6 +860,13 @@ public class FlagDetector extends Module {
 
         Attribution.Result attribution = attributeNow();
         String context = showContext.getValue() ? buildContext(horizontal, Math.abs(dy), attribution) : "";
+        if (!"TELEPORT".equals(label)) {
+            atlas.util.PullBackTrail.Back back = this.trail.back(toX, toY, toZ, arrived, Math.max(0, Ping.own()));
+            if (farBack) {
+                context = String.format(" &8| &cback to where you were %.0f s ago", back.ago / 1000.0) + context;
+            }
+            this.notePullBack(arrived, distance, back, String.valueOf(flags));
+        }
 
         if (!groupBursts.getValue()) {
             this.emitAttribution = attribution;
@@ -825,6 +892,83 @@ public class FlagDetector extends Module {
             burstContext = context;
             burstAttribution = attribution;
         }
+    }
+
+    private void followTrail(long now) {
+        if (mc.thePlayer == null || mc.theWorld == null || this.sentTick == 0) {
+            return;
+        }
+        String on = null;
+        int age = -1;
+        if (this.sentGround) {
+            for (int corner = 0; corner < 4; corner++) {
+                BlockPos under = new BlockPos(this.sentX + (corner % 2 == 0 ? -0.3 : 0.3), this.sentY - 0.05,
+                        this.sentZ + (corner < 2 ? -0.3 : 0.3));
+                net.minecraft.block.Block block = mc.theWorld.getBlockState(under).getBlock();
+                int placed = this.trail.age(under.toLong());
+
+                if (block == Blocks.air && (placed < 0 || placed > REFUSED_LATELY)) {
+                    continue;
+                }
+                if (on == null || placed < 0 || age >= 0 && placed > age) {
+                    on = under.getX() + "," + under.getY() + "," + under.getZ() + " "
+                            + net.minecraft.block.Block.blockRegistry.getNameForObject(block).toString().replace("minecraft:", "");
+                    age = placed;
+                }
+                if (placed < 0) {
+                    break;
+                }
+            }
+        }
+        this.trail.step(now, this.sentX, this.sentY, this.sentZ, this.sentGround, on, age);
+        if (this.farFile != null) {
+            List<String> more = this.trail.lines(this.farWritten, this.farAt);
+            this.farWritten = now;
+            AsyncLog.append(this.farFile, more);
+            if (now - this.farAt > FAR_AFTER_MS) {
+                this.farFile = null;
+            }
+        }
+    }
+
+    public atlas.util.PullBackTrail trail() {
+        return this.trail;
+    }
+
+    private void startFarRecord(long now, double distance) {
+        if (!this.logFile.getValue() || this.farFile != null) {
+            return;
+        }
+        this.farFile = new File(LOG_DIR, "farback-" + FILE_STAMP.format(new Date(now)) + ".txt");
+        this.farAt = now;
+
+        this.farWritten = now - 1L;
+        StringBuilder on = new StringBuilder();
+        for (Module module : atlas.Atlas.moduleManager.modules.values()) {
+            if (module.isEnabled()) {
+                on.append(on.length() > 0 ? "," : "").append(module.getName());
+            }
+        }
+        List<String> lines = new java.util.ArrayList<String>();
+        lines.add(String.format("%s pulled back %.1f blocks | ping %d | %s", LINE_STAMP.format(new Date(now)), distance, Ping.own(),
+                this.server));
+        lines.add("on: " + on);
+        lines.add("seconds, where the server was told we are, what we stood on, what happened");
+        lines.addAll(this.trail.lines(now - this.trailSeconds.getValue() * 1000L, now));
+        AsyncLog.append(this.farFile, lines);
+    }
+
+    private void notePullBack(long now, double distance, atlas.util.PullBackTrail.Back back, String relative) {
+        boolean same = now - this.lastPullBackAt < SAME_TRAIN_MS;
+        long since = this.lastPullBackAt == 0L ? -1L : now - this.lastPullBackAt;
+        this.lastPullBackAt = now;
+        if (same || !this.logFile.getValue()) {
+            return;
+        }
+        AsyncLog.append(PULL_BACKS_FILE, String.format("%s | back %.1f blocks | %s | knocked %s | last one %s | ping %d | %s | relative %s",
+                new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(now)), distance, back,
+                this.ticksSinceKnockback >= 999 ? "long ago" : this.ticksSinceKnockback + "t ago",
+                since < 0L ? "none" : String.format("%.1f s ago", since / 1000.0), Ping.own(), this.server, relative));
     }
 
     private boolean visited(double x, double y, double z) {
@@ -864,9 +1008,19 @@ public class FlagDetector extends Module {
             this.implicated.clear();
             atlas.management.ModuleHealth.resetSession();
 
+            endRound();
             this.damageWatch.reset();
+            this.server = String.valueOf(atlas.management.ServerSession.currentServerKey());
+            this.damageWatch.setNormal(serverNormal());
             this.blockTrace.reset();
             this.hiddenHealthReported = false;
+        }
+    }
+
+    @EventTarget
+    public void onWorld(atlas.events.LoadWorldEvent event) {
+        if (event.isUnload()) {
+            endRound();
         }
     }
 
@@ -910,6 +1064,9 @@ public class FlagDetector extends Module {
         long now = System.currentTimeMillis();
 
         long window = Math.max(0, Ping.own()) + 350L;
+        if (this.round.lastAt() != 0L && now - this.round.lastAt() > ROUND_PAUSE_MS) {
+            endRound();
+        }
         for (Integer id : this.damageWatch.watched()) {
             net.minecraft.entity.Entity entity = mc.theWorld.getEntityByID(id);
             if (!(entity instanceof net.minecraft.entity.EntityLivingBase)) {
@@ -944,12 +1101,21 @@ public class FlagDetector extends Module {
                         Float.isNaN(hit.usual) ? "" : String.format(" &8(usual %.1f)", hit.usual),
                         Float.isNaN(hit.expected) ? "" : String.format(" &8(vanilla at least %.1f)", hit.expected)));
             }
+            if (hit.expected >= atlas.util.DamageWatch.MIN_EXPECTED) {
+                this.round.ours(hit.at, living.getName(), hit.dealt, hit.hits, hit.expected, ActionLedger.done(hit.at));
+            }
             atlas.util.DamageWatch.Mitigation mitigation = this.damageWatch.mitigation(now, MITIGATION_SHOW_MS);
-            if (mitigation.active && !this.mitigationSaid && this.chat.getValue()) {
-                ChatUtil.sendFormatted(String.format(
-                        "&7[&cFlagDetector&7] &cmitigation?&7 %d of the last %d hits took &f%.1f&7, vanilla at least &f%.1f&7 (target %s, health from %s)",
+            if (mitigation.active && !this.mitigationSaid) {
+                atlas.util.RoundDamage.Evidence evidence = this.round.evidence();
+                this.mitigationConfirmed = evidence.word == atlas.util.RoundDamage.Word.CONFIRMS;
+                if (this.mitigationAt == 0L) {
+                    this.mitigationAt = now;
+                }
+                String line = String.format("%d of the last %d hits took &f%.1f&7, vanilla at least &f%.1f&7 (target %s, health from %s)%s",
                         mitigation.low, mitigation.of, mitigation.dealt, mitigation.expected, living.getName(),
-                        atlas.util.HealthUtil.source(living)));
+                        atlas.util.HealthUtil.source(living), !this.checkTaken.getValue() || evidence.text.isEmpty() ? ""
+                                : (this.mitigationConfirmed ? " &8| &cconfirmed: &7" : " &8| &eunsure: &7") + evidence.text);
+                sayMitigation("&cmitigation?&7 " + line);
             }
             this.mitigationSaid = mitigation.active;
             atlas.util.DamageWatch.Verdict verdict = this.damageWatch.verdict(hit);
@@ -996,6 +1162,124 @@ public class FlagDetector extends Module {
             this.emitAttribution = attribution;
             emit("HITS-DROPPED", run, 0.0, context);
         }
+    }
+
+    private void sayMitigation(String text) {
+        if (this.chat.getValue()) {
+            ChatUtil.sendFormatted("&7[&cFlagDetector&7] " + text);
+        }
+        if (this.logFile.getValue()) {
+            writeLog("MITIGATION " + text.replaceAll("&[0-9a-fklmnor]", ""));
+        }
+    }
+
+    private static FlagDetector running() {
+        FlagDetector self = atlas.Atlas.moduleManager == null ? null
+                : (FlagDetector) atlas.Atlas.moduleManager.modules.get(FlagDetector.class);
+        return self != null && self.isEnabled() && self.detectLowDamage.getValue() && self.checkTaken.getValue() ? self : null;
+    }
+
+    public static boolean wantsHitsTaken() {
+        return running() != null;
+    }
+
+    public static void tookHit(long at, String from, String weapon, float lost, float[][] costs, long up) {
+        FlagDetector self = running();
+        if (self == null || self.hitQuietReason() != null) {
+            return;
+        }
+        float full = (costs[0][0] + costs[0][1]) / 2.0F;
+        String verdict = atlas.combat.BlockVerdict.classify(lost, costs, 0.15F);
+        float factor = atlas.util.RoundDamage.factor(lost, full);
+        int block = atlas.util.RoundDamage.block(verdict, factor, up, self.clearBlock.getValue());
+        self.round.taken(at, from, lost, full, block, ActionLedger.done(at));
+        if (self.logFile.getValue()) {
+            self.writeLog(String.format("HIT-TAKEN from=%s weapon=%s lost=%.2f full=%.2f times=%s sword-up=%s block=%s", from, weapon,
+                    lost, full, factor == 0.0F ? "-" : String.format("%.2f", factor), up < 0L ? "no" : up + "ms",
+                    block == atlas.util.RoundDamage.COUNTED ? "counted" : block == atlas.util.RoundDamage.IGNORED ? "ignored" : "-"));
+        }
+        if (self.round.raisedAt() != 0L && !self.raisedSaid) {
+            self.raisedSaid = true;
+            self.sayMitigation(String.format("&emitigation?&7 since %s %s, before that the usual: a cut that begins, or %s got stronger",
+                    LINE_STAMP.format(new Date(self.round.raisedAt())), self.round.evidence().text, from));
+        }
+        if (self.mitigationSaid && !self.mitigationConfirmed) {
+            atlas.util.RoundDamage.Evidence evidence = self.round.evidence();
+            if (evidence.word == atlas.util.RoundDamage.Word.CONFIRMS) {
+                self.mitigationConfirmed = true;
+                self.sayMitigation("&cmitigation confirmed:&7 " + evidence.text);
+            }
+        }
+    }
+
+    private float serverNormal() {
+        java.util.LinkedList<Float> known = this.shares.get(this.server);
+        return known == null ? 1.0F : atlas.util.RoundDamage.normal(known);
+    }
+
+    private void endRound() {
+        long now = System.currentTimeMillis();
+        atlas.util.RoundDamage.Summary round = this.round.end(ActionLedger.done(now), serverNormal());
+        long saidAt = this.mitigationAt;
+        this.round = new atlas.util.RoundDamage();
+        this.mitigationSaid = false;
+        this.mitigationConfirmed = false;
+        this.raisedSaid = false;
+        this.mitigationAt = 0L;
+        if (round == null || !this.detectLowDamage.getValue()) {
+            return;
+        }
+        if (this.roundSummary.getValue()) {
+            sayRound(round, saidAt);
+        }
+        if (round.hits >= atlas.util.DamageWatch.SUM_MOST) {
+            java.util.LinkedList<Float> known = this.shares.get(this.server);
+            if (known == null) {
+                known = new java.util.LinkedList<Float>();
+                this.shares.put(this.server, known);
+            }
+            float before = atlas.util.RoundDamage.normal(known);
+            known.addLast(round.share);
+            while (known.size() > SHARES_KEPT) {
+                known.removeFirst();
+            }
+            float normal = atlas.util.RoundDamage.normal(known);
+            this.damageWatch.setNormal(normal);
+            if (normal < 1.0F && before == 1.0F && this.chat.getValue()) {
+                ChatUtil.sendFormatted(String.format("&7[&cFlagDetector&7] &7hits do about &f%.0f%%&7 of vanilla in most rounds here:"
+                        + " from now on that counts as this server's own damage", normal * 100.0F));
+            }
+        }
+    }
+
+    private void sayRound(atlas.util.RoundDamage.Summary round, long saidAt) {
+        String ours = round.hits == 0 ? "no hit of ours known" : String.format("ours %.0f%% over %d", round.share * 100.0F, round.hits);
+        String cut = !round.cut() ? "no cut" : String.format("CUT from %s after %d hits (before %s, since %.0f%%)",
+                LINE_STAMP.format(new Date(round.cutAt)), round.hitsBefore,
+                round.hitsBefore == 0 ? "-" : String.format("%.0f%%", round.before * 100.0F), round.since * 100.0F);
+        String taken = String.format("blocks counted %d, ignored %d | taken %d, raised %d", round.counted, round.ignored, round.taken,
+                round.raised) + (round.raised == 0 ? "" : String.format(" (x%.2f)", round.raisedBy))
+                + (round.raisedAt == 0L ? "" : " from " + LINE_STAMP.format(new Date(round.raisedAt)));
+        if (round.cut() && this.chat.getValue()) {
+            ChatUtil.sendFormatted("&7[&cFlagDetector&7] &7last round: &c" + cut + "&7 &8| &7" + taken);
+        }
+        if (!this.logFile.getValue()) {
+            return;
+        }
+        StringBuilder on = new StringBuilder();
+        for (Module module : atlas.Atlas.moduleManager.modules.values()) {
+            if (module.isEnabled()) {
+                on.append(on.length() > 0 ? "," : "").append(module.getName());
+            }
+        }
+        String line = String.format("%s | %.1f min vs %s | %s | %s | %s | said %s | ping %d, corrections %d, refused %d"
+                        + " | until the first sign: %s | all: %s | on: %s",
+                new SimpleDateFormat("yyyy-MM-dd HH:mm:ss").format(new Date(round.from)), (round.to - round.from) / 60000.0,
+                round.enemies.isEmpty() ? "?" : String.join(",", round.enemies), cut, ours, taken,
+                saidAt == 0L ? "never" : LINE_STAMP.format(new Date(saidAt)), Ping.own(), this.countLagback + this.countVertical,
+                this.countReject, round.doneBefore == null ? "-" : atlas.util.RoundDamage.list(round.doneBefore, 40),
+                atlas.util.RoundDamage.list(round.done, 40), on);
+        AsyncLog.append(ROUNDS_FILE, line);
     }
 
     public static final long MITIGATION_SHOW_MS = 20000L;

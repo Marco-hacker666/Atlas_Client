@@ -133,6 +133,21 @@ public class AttributionTest {
     }
 
     @Test
+    public void aHeldSwingOrAttackMovesNobody() {
+        assertEquals("held-swing", ActionLedger.holdKind(new net.minecraft.network.play.client.C0APacketAnimation(), true));
+        assertEquals("held-attack", ActionLedger.holdKind(new net.minecraft.network.play.client.C02PacketUseEntity(), true));
+        assertEquals("the turned look of hide-turn, say", "held-send",
+                ActionLedger.holdKind(new net.minecraft.network.play.client.C03PacketPlayer(true), true));
+
+        act("Hitflick", "held-swing", 22);
+        act("Hitflick", "swing", 22);
+        assertTrue(attribute().unknownShare > 0.8);
+
+        act("Blink", "held-send", 2);
+        assertEquals("Blink", attribute().top().module);
+    }
+
+    @Test
     public void weightsFollowWhatCanMoveThePlayer() {
         assertTrue(Attribution.weight("held-send") > Attribution.weight("place"));
         assertTrue(Attribution.weight("place") > Attribution.weight("attack"));

@@ -306,6 +306,71 @@ public class DamageWatchTest {
         assertEquals(5.6F, resisted, 1.0E-4F);
     }
 
+    private static Fight woodenSword(float... took) {
+        Fight f = new Fight();
+        f.watch.setPrecision(1.0F);
+        for (float damage : took) {
+            f.health = 20.0F;
+            hitWith(f, 1, damage, 3.6F, "wooden_sword");
+            for (int i = 0; i < 30; i++) {
+                f.tick(1, 0);
+            }
+        }
+        return f;
+    }
+
+    private static DamageWatch.Mitigation now(Fight f) {
+        return f.watch.mitigation(f.now, 20_000L);
+    }
+
+    @Test
+    public void halfDamageReadInWholeNumbersIsACut() {
+        assertFalse("four hits are few", now(woodenSword(2.0F, 2.0F, 1.0F, 2.0F)).active);
+        DamageWatch.Mitigation cut = now(woodenSword(2.0F, 2.0F, 1.0F, 2.0F, 2.0F, 1.0F));
+        assertTrue(cut.active);
+        assertEquals(10.0F / 6.0F, cut.dealt, 1.0E-3F);
+        assertEquals(3.6F, cut.expected, 1.0E-3F);
+    }
+
+    @Test
+    public void usualHitsAreNoCut() {
+        assertFalse(now(woodenSword(4.0F, 3.0F, 5.0F, 4.0F, 3.0F, 4.0F, 5.0F, 3.0F)).active);
+    }
+
+    @Test
+    public void aTargetThatNothingHurtsIsNoCut() {
+        assertFalse(now(woodenSword(0.0F, 0.0F, 0.0F)).active);
+        assertTrue("some of them did something", now(woodenSword(0.0F, 1.0F, 0.0F)).active);
+    }
+
+    @Test
+    public void whatNothingHurtsDoesNotSpoilTheNextTarget() {
+        Fight f = woodenSword(0.0F, 0.0F, 0.0F);
+        for (int i = 0; i < 2; i++) {
+            f.health = 20.0F;
+            hitWith(f, 2, 4.0F, 3.6F, "wooden_sword");
+            for (int t = 0; t < 30; t++) {
+                f.tick(2, 0);
+            }
+        }
+        assertFalse(now(f).active);
+    }
+
+    @Test
+    public void aCutEndsWithItsRound() {
+        Fight f = woodenSword(1.0F, 1.0F, 1.0F);
+        assertTrue(now(f).active);
+        f.watch.newRound();
+        assertFalse(now(f).active);
+    }
+
+    @Test
+    public void aServerIsJudgedByWhatItUsuallyDoes() {
+        Fight f = woodenSword(2.0F, 2.0F, 1.0F, 2.0F, 2.0F, 1.0F);
+        f.watch.setNormal(0.5F);
+        assertFalse("half is what hits do there", now(f).active);
+    }
+
     @Test
     public void medianOfOddAndEven() {
         assertEquals(2.0F, DamageWatch.median(new ArrayDeque<Float>(Arrays.asList(3.0F, 1.0F, 2.0F))), 0.0F);

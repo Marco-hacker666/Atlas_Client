@@ -20,6 +20,9 @@ public final class ActionLedger {
     private static final ArrayDeque<Record> ENTRIES = new ArrayDeque<Record>();
     private static final Object LOCK = new Object();
 
+    private static final java.util.Map<String, Integer> DONE = new java.util.HashMap<String, Integer>();
+    private static final ArrayDeque<Record> COUNTED = new ArrayDeque<Record>();
+
     private ActionLedger() {
     }
 
@@ -46,12 +49,41 @@ public final class ActionLedger {
             return;
         }
         synchronized (LOCK) {
-            ENTRIES.addLast(new Record(module, kind, count));
-            long cutoff = System.currentTimeMillis() - RETENTION_MS;
-            while (!ENTRIES.isEmpty()
-                    && (ENTRIES.size() > CAP || ENTRIES.peekFirst().at < cutoff)) {
-                ENTRIES.removeFirst();
+            keep(ENTRIES, new Record(module, kind, count));
+        }
+    }
+
+    private static void keep(ArrayDeque<Record> entries, Record record) {
+        entries.addLast(record);
+        DONE.merge(record.module + " " + record.kind, record.count, Integer::sum);
+        long cutoff = System.currentTimeMillis() - RETENTION_MS;
+        while (entries.size() > CAP || entries.peekFirst().at < cutoff) {
+            entries.removeFirst();
+        }
+    }
+
+    public static void count(String module, String what) {
+        synchronized (LOCK) {
+            keep(COUNTED, new Record(module, what, 1));
+        }
+    }
+
+    public static java.util.Map<String, Integer> done(long at) {
+        synchronized (LOCK) {
+            java.util.Map<String, Integer> done = new java.util.HashMap<String, Integer>(DONE);
+            takeBack(done, ENTRIES, at);
+            takeBack(done, COUNTED, at);
+            return done;
+        }
+    }
+
+    private static void takeBack(java.util.Map<String, Integer> done, ArrayDeque<Record> entries, long at) {
+        for (java.util.Iterator<Record> it = entries.descendingIterator(); it.hasNext(); ) {
+            Record record = it.next();
+            if (record.at <= at) {
+                return;
             }
+            done.merge(record.module + " " + record.kind, -record.count, Integer::sum);
         }
     }
 
@@ -175,6 +207,12 @@ public final class ActionLedger {
     };
 
     public static String holdKind(Packet<?> packet, boolean send) {
+        if (packet instanceof C0APacketAnimation) {
+            return "held-swing";
+        }
+        if (packet instanceof C02PacketUseEntity) {
+            return "held-attack";
+        }
         if (send) {
             return "held-send";
         }

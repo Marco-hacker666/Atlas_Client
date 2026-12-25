@@ -483,7 +483,10 @@ final class ModuleDocsEn {
         d("ChestAura", "Opens nearby chests.");
         d("ChestStealer", "Takes the useful items when a chest opens.");
         d("FastPlace", "Places blocks faster.");
-        help("FastPlace", "landing-wait", "Two blocks in a row and straight onto the second: tells the server of the landing 1-2 ticks later, once it has the blocks, so it does not pull you back. Blocks of Clutch count too; not with Scaffold.");
+        help("FastPlace", "skip-landing", "Falling and about to land: does not stack a block on one put down a tick before. Those are the ones the server refuses, and then you are pulled back. You land on the lower one instead. Everything else is placed as fast as before.");
+        help("FastPlace", "landing-steps", "How many steps ahead a landing is looked for. 1 leaves out only blocks the server refuses, 2 also those it has not put down yet, for fewer pull-backs. Higher leaves out more.");
+        help("FastPlace", "air-delay", "Ticks between two blocks while in the air. 1 is the fastest and places the most in a jump.");
+        help("FastPlace", "walk-out", "Pulled back into a block, jumping is held off and you walk to the nearest open side with a floor. Holding jump gets you pulled back again and again.");
         d("SpeedMine", "Mines faster. BreakSpeed: the tool's own dig speed times multiplier (1.4 is about 40% faster). FinishEarly: ends the dig early; speed 100% is the fastest a vanilla server accepts (70% of vanilla time).");
 
         d("ESP", "Draws outlines or glow on other players, visible through walls.");

@@ -780,7 +780,10 @@ public final class ModuleDocs {
         d("ChestAura", "自動打開附近的箱子。");
         d("ChestStealer", "打開箱子時自動把有用的東西拿走。");
         d("FastPlace", "加快放方塊的速度。");
-        help("FastPlace", "landing-wait", "連續放兩塊、馬上踩上第二塊時，晚 1～2 tick 才告訴伺服器你踩上去了，讓它先把方塊放好，減少被拉回。Clutch 的方塊也算；開 Scaffold 時不作用。");
+        help("FastPlace", "skip-landing", "往下掉、下一刻就要踩上去時，不把方塊疊在剛放好 1 tick 的方塊上：這種方塊伺服器最常拒絕，拒絕後你會被拉回。你會踩在下面那塊，矮一格。其他時候照樣全速放。");
+        help("FastPlace", "landing-steps", "往前看幾步會不會踩到。1 只擋會被拒絕的；2 連伺服器還沒放好的也擋，比較不會被拉回；數字越大略過越多。");
+        help("FastPlace", "air-delay", "在空中時每塊方塊隔幾 tick。1 最快，跳著往下放可以放最多。");
+        help("FastPlace", "walk-out", "被拉回到方塊裡時先不讓你跳，自動走到旁邊有地板的空位。按著跳會一直被拉回去，所以才會卡住。");
         d("SpeedMine", "加快挖方塊。BreakSpeed：工具原本的挖掘速度乘上 multiplier（1.4 約快 40%）。FinishEarly：挖到一定進度就提早完成，speed 100% 是原版伺服器能接受的最快（原版時間的 70%）。");
 
         d("ESP", "在其他玩家身上畫外框或光暈，隔牆也看得到。");

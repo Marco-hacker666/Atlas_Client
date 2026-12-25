@@ -185,8 +185,6 @@ public class Atlas {
         EventManager.register(new atlas.management.MoveCheck());
 
         EventManager.register(new atlas.management.CombatLog());
-
-        EventManager.register(atlas.management.LandingHold.get());
         moduleManager.modules.put(AntiCheat.class, new AntiCheat());
         moduleManager.modules.put(HitCheck.class, new HitCheck());
         moduleManager.modules.put(FightLog.class, new FightLog());

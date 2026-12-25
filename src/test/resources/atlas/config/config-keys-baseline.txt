@@ -888,12 +888,16 @@ FastBow #name FastBow
 FastBow mode
 FastBow packets
 FastPlace #name FastPlace
+FastPlace air-delay
 FastPlace blocks-only
 FastPlace delay
+FastPlace landing-steps
 FastPlace pause-on-correction
 FastPlace place-fix
 FastPlace skip-interactable
+FastPlace skip-landing
 FastPlace skip-obsidian
+FastPlace walk-out
 FastUse #name FastUse
 FastUse mode
 FastUse packets

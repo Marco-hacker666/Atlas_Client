@@ -575,6 +575,14 @@ public class RenderUtil {
         GlStateManager.enableTexture2D();
     }
 
+    public static void drawPlainRect(float x1, float y1, float x2, float y2, int color) {
+        GlStateManager.disableTexture2D();
+        GlStateManager.enableBlend();
+        GlStateManager.tryBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+        drawRect(x1, y1, x2, y2, color);
+        GlStateManager.enableTexture2D();
+    }
+
     public static void drawRect(float x1, float y1, float x2, float y2, int color) {
         if (color == 0) {
             return;
@@ -745,9 +753,9 @@ public class RenderUtil {
     }
 
     public static void drawRoundedRect(int x, int y, int width, int height, int radius, int color) {
-        drawRect(x + radius, y, x + width - radius, y + height, color);
-        drawRect(x, y + radius, x + radius, y + height - radius, color);
-        drawRect(x + width - radius, y + radius, x + width, y + height - radius, color);
+        drawPlainRect(x + radius, y, x + width - radius, y + height, color);
+        drawPlainRect(x, y + radius, x + radius, y + height - radius, color);
+        drawPlainRect(x + width - radius, y + radius, x + width, y + height - radius, color);
 
         drawCircle(x + radius, y + radius, radius, color);
         drawCircle(x + width - radius, y + radius, radius, color);

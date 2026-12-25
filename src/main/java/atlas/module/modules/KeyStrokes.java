@@ -174,6 +174,7 @@ public class KeyStrokes extends Module {
             drawKey("LMB", 0, cy, MOUSE_W, MOUSE_H, lDown, cps, leftClicks.size());
             drawKey("RMB", MOUSE_W + GAP, cy, MOUSE_W, MOUSE_H, rDown, cps, rightClicks.size());
         }
+        GlStateManager.disableBlend();
         GlStateManager.popMatrix();
     }
 
@@ -188,7 +189,7 @@ public class KeyStrokes extends Module {
         if (jello) {
             jelloKey(x, y, w, h, down);
         } else {
-            RenderUtil.drawRect(x, y, x + w, y + h, down ? 0xDDFFFFFF : 0x66000000);
+            RenderUtil.drawPlainRect(x, y, x + w, y + h, down ? 0xDDFFFFFF : 0x66000000);
         }
         int fg = jello ? (down ? 0xFFD3D3D3 : 0xFFFFFFFF) : (down ? 0xFF222222 : 0xFFFFFFFF);
         int labelY = cpsLine ? y + 3 : y + h / 2 - 4;
@@ -215,11 +216,11 @@ public class KeyStrokes extends Module {
         if (jello) {
             jelloKey(x, y, SPACE_W, SPACE_H, down);
         } else {
-            RenderUtil.drawRect(x, y, x + SPACE_W, y + SPACE_H, down ? 0xDDFFFFFF : 0x66000000);
+            RenderUtil.drawPlainRect(x, y, x + SPACE_W, y + SPACE_H, down ? 0xDDFFFFFF : 0x66000000);
         }
         int fg = jello ? (down ? 0xFFD3D3D3 : 0xFFFFFFFF) : (down ? 0xFF222222 : 0xFFFFFFFF);
         int lineW = 28;
-        RenderUtil.drawRect(x + (SPACE_W - lineW) / 2, y + SPACE_H / 2 - 1,
+        RenderUtil.drawPlainRect(x + (SPACE_W - lineW) / 2, y + SPACE_H / 2 - 1,
                 x + (SPACE_W + lineW) / 2, y + SPACE_H / 2 + 1, fg);
     }
 }

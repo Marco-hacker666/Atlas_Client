@@ -42,6 +42,18 @@ public class Radar extends Module {
         super("Radar", false);
     }
 
+    static boolean cutColors(int fill, int outline, int cross) {
+        return fill == 0xFF8080 && outline == 0xFF4040 && cross == 0xFFC0C0;
+    }
+
+    private void mendColors() {
+        if (cutColors(this.fillColor.getValue(), this.outlineColor.getValue(), this.crossColor.getValue())) {
+            this.fillColor.setValue(this.fillColor.getDefault());
+            this.outlineColor.setValue(this.outlineColor.getDefault());
+            this.crossColor.setValue(this.crossColor.getDefault());
+        }
+    }
+
     private boolean shouldRender(EntityPlayer entityPlayer) {
         if (entityPlayer.deathTime > 0) {
             return false;
@@ -96,6 +108,7 @@ public class Radar extends Module {
     public void onRender(Render2DEvent event) {
         if (!this.isEnabled()) return;
 
+        this.mendColors();
         ScaledResolution sr = new ScaledResolution(mc);
         HUD hud = (HUD) Atlas.moduleManager.modules.get(HUD.class);
 
@@ -129,8 +142,9 @@ public class Radar extends Module {
 
         Color fill = new Color(fillColor.getValue());
         int discColor = new Color(fill.getRed(), fill.getGreen(), fill.getBlue(), 100).getRGB();
-        int rimColor = outlineColor.getValue();
-        int crossLines = crossColor.getValue();
+
+        int rimColor = 0xFF000000 | outlineColor.getValue();
+        int crossLines = 0xFF000000 | crossColor.getValue();
         ThemeStyle widget = ThemeStyle.active(WidgetColors.class);
         if (widget != null) {
             discColor = widget.fill(fill, null, 0).getRGB();

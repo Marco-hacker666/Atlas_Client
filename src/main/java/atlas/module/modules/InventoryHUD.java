@@ -113,7 +113,7 @@ public class InventoryHUD extends Module {
             if (HudPanel.active()) {
                 HudPanel.panel(0, 0, boxW, boxH);
             } else {
-                RenderUtil.drawRect(0, 0, boxW, boxH, new Color(0, 0, 0, 110).getRGB());
+                RenderUtil.drawPlainRect(0, 0, boxW, boxH, new Color(0, 0, 0, 110).getRGB());
             }
         }
         boolean showDura = durability.getValue();
@@ -139,7 +139,7 @@ public class InventoryHUD extends Module {
         if (HudPanel.active()) {
             HudPanel.fill(x, y, x + 16, y + 16, 0x14FFFFFF);
         } else {
-            RenderUtil.drawRect(x, y, x + 16, y + 16, new Color(255, 255, 255, 18).getRGB());
+            RenderUtil.drawPlainRect(x, y, x + 16, y + 16, new Color(255, 255, 255, 18).getRGB());
         }
         if (stack == null) {
             return;

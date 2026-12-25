@@ -146,7 +146,7 @@ public class PotionHUD extends Module {
             if (HudPanel.active()) {
                 HudPanel.panel(0, 0, boxW, blockH);
             } else {
-                RenderUtil.drawRect(0, 0, boxW, blockH, new Color(0, 0, 0, 110).getRGB());
+                RenderUtil.drawPlainRect(0, 0, boxW, blockH, new Color(0, 0, 0, 110).getRGB());
             }
         }
         for (int i = 0; i < lines.size(); i++) {

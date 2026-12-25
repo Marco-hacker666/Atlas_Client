@@ -882,7 +882,8 @@ public class TargetHUD extends Module {
             WorldRenderer worldrenderer = tessellator.getWorldRenderer();
             worldrenderer.begin(GL11.GL_TRIANGLE_FAN, DefaultVertexFormats.POSITION_TEX);
             worldrenderer.pos(circleX, circleY, 0).tex(12.0 / 64.0, 12.0 / 64.0).endVertex();
-            for (int i = 0; i <= segments; i++) {
+
+            for (int i = segments; i >= 0; i--) {
                 double a = Math.toRadians(360.0 * i / segments);
                 double tx = (12.0 + 4.0 * Math.cos(a)) / 64.0;
                 double ty = (12.0 + 4.0 * Math.sin(a)) / 64.0;
@@ -1193,7 +1194,7 @@ public class TargetHUD extends Module {
             GL11.glStencilFunc(GL11.GL_ALWAYS, 1, 0xFF);
             GL11.glStencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_REPLACE);
             GlStateManager.colorMask(false, false, false, false);
-            RenderUtil.drawRect(pos[0], pos[1], pos[0] + width, pos[1] + height, -1);
+            RenderUtil.drawPlainRect(pos[0], pos[1], pos[0] + width, pos[1] + height, -1);
             GlStateManager.colorMask(true, true, true, true);
             GL11.glStencilFunc(GL11.GL_EQUAL, 1, 0xFF);
             GL11.glStencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
@@ -1207,7 +1208,7 @@ public class TargetHUD extends Module {
             GL11.glStencilFunc(GL11.GL_ALWAYS, 1, 0xFF);
             GL11.glStencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_REPLACE);
             GlStateManager.colorMask(false, false, false, false);
-            RenderUtil.drawRect(pos[0], pos[1], pos[0] + width, pos[1] + height, -1);
+            RenderUtil.drawPlainRect(pos[0], pos[1], pos[0] + width, pos[1] + height, -1);
             GlStateManager.colorMask(true, true, true, true);
             GL11.glStencilFunc(GL11.GL_NOTEQUAL, 1, 0xFF);
             GL11.glStencilOp(GL11.GL_KEEP, GL11.GL_KEEP, GL11.GL_KEEP);
@@ -1220,6 +1221,8 @@ public class TargetHUD extends Module {
 
         switch (getAtlasPlusStyle()) {
             case 0:
+            case 6:
+
                 renderAstolfo(pos[0], pos[1], width, height, renderHealth, useShadow);
                 break;
             case 1:
@@ -1279,7 +1282,7 @@ public class TargetHUD extends Module {
             ShadowShader.drawShadow(0, 0, width, height, 6, 6, new Color(0, 0, 0, 100).getRGB());
         }
 
-        RenderUtil.drawRect(0, 0, width, height, new Color(0, 0, 0, bgAlpha.getValue()).getRGB());
+        RenderUtil.drawPlainRect(0, 0, width, height, new Color(0, 0, 0, bgAlpha.getValue()).getRGB());
 
         drawEntityOnScreen(25, 45, renderTarget);
         this.ttfText(FontManager.regular18, renderTarget.getName(), 50, 6, -1, true);
@@ -1291,7 +1294,7 @@ public class TargetHUD extends Module {
 
         float healthPct = MathHelper.clamp_float(health / renderTarget.getMaxHealth(), 0, 1);
         float barWidth = width - 54;
-        RenderUtil.drawRect(48, 42, 48 + barWidth, 49, ColorUtil.darker(getAtlasPlusColor(0), 0.3F).getRGB());
+        RenderUtil.drawPlainRect(48, 42, 48 + barWidth, 49, ColorUtil.darker(getAtlasPlusColor(0), 0.3F).getRGB());
 
         drawHorizontalGradientRect(48, 42, barWidth * healthPct, 7, getAtlasPlusColor(0).getRGB(), getAtlasPlusColor((int) (barWidth * healthPct * 2)).getRGB());
         GlStateManager.popMatrix();
@@ -1316,8 +1319,8 @@ public class TargetHUD extends Module {
         float pct = MathHelper.clamp_float(health / renderTarget.getMaxHealth(), 0, 1);
         Color hpColor = blendColors(new float[]{0.0F, 0.5F, 1.0F}, new Color[]{Color.RED, Color.YELLOW, Color.GREEN}, pct);
 
-        RenderUtil.drawRect(42, 12, width - 8, 16, getExhibitionColor(0, 0));
-        RenderUtil.drawRect(42.5F, 12.5F, 42.5F + (width - 51.0F) * pct, 15.5F, hpColor.getRGB());
+        RenderUtil.drawPlainRect(42, 12, width - 8, 16, getExhibitionColor(0, 0));
+        RenderUtil.drawPlainRect(42.5F, 12.5F, 42.5F + (width - 51.0F) * pct, 15.5F, hpColor.getRGB());
 
         this.ttfText(FontManager.tahomaBold12, "HP: " + (int) health + " | Dist: " + (int) mc.thePlayer.getDistanceToEntity(renderTarget), 46, 19, -1, true);
         GlStateManager.popMatrix();
@@ -1498,6 +1501,7 @@ public class TargetHUD extends Module {
         String name = renderTarget.getName();
         switch (getAtlasPlusStyle()) {
             case 0:
+            case 6:
                 return new float[]{Math.max(130, (float) (this.ttfWidth(FontManager.regular18, name) + 60)), 56};
             case 1:
                 return new float[]{Math.max(120, (float) (this.ttfWidth(FontManager.tahomaBold16, name) + 50)), 40};
@@ -1584,6 +1588,8 @@ public class TargetHUD extends Module {
     private void drawEntityOnScreen(int x, int y, EntityLivingBase entity) {
         try {
             GlStateManager.enableColorMaterial();
+
+            GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
             GlStateManager.pushMatrix();
             GlStateManager.translate(x, y, 50.0F);
             float size = 16.0F / Math.max(entity.height / 1.8F, 1.0F);
@@ -1601,8 +1607,8 @@ public class TargetHUD extends Module {
     }
 
     private void drawExhibitionBorderedRect(float x1, float y1, float x2, float y2, float border, int fill, int out) {
-        RenderUtil.drawRect(x1, y1, x2, y2, out);
-        RenderUtil.drawRect(x1 + border, y1 + border, x2 - border, y2 - border, fill);
+        RenderUtil.drawPlainRect(x1, y1, x2, y2, out);
+        RenderUtil.drawPlainRect(x1 + border, y1 + border, x2 - border, y2 - border, fill);
     }
 
     private int getExhibitionColor(int b) {

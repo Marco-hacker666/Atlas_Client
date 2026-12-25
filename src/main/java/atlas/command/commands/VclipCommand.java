@@ -15,6 +15,8 @@ public class VclipCommand extends Command {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final DecimalFormat df = new DecimalFormat("#.##", new DecimalFormatSymbols(Locale.US));
 
+    private static final int FARTHEST = 512;
+
     public VclipCommand() {
         super(new ArrayList<>(Collections.singletonList("vclip")));
     }
@@ -30,6 +32,10 @@ public class VclipCommand extends Command {
             }
             if (Double.isNaN(distance) || Double.isInfinite(distance)) {
                 ChatUtil.sendFormatted(String.format("%sInvalid distance (&o%s&r)&r", Atlas.clientName, args.get(1)));
+                return;
+            }
+            if (Math.abs(distance) > FARTHEST) {
+                ChatUtil.sendFormatted(String.format("%sToo far: up to %d blocks", Atlas.clientName, FARTHEST));
                 return;
             }
             if (mc.thePlayer == null) {

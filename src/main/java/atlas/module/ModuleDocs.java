@@ -733,6 +733,7 @@ public final class ModuleDocs {
         help("TellyRecorder", "max-file-mb", "檔案到這個大小就自動停止。");
         help("TellyRecorder", "record-combat", "打架時另外存一個 aim-時間.csv：敵人在 combat-range 內時，每個 tick 記錄你的視角、你看得最接近的那個敵人、你的準星離他身體中心差幾度、兩邊的位置、受傷時間，以及你這個 tick 揮了幾下、打到幾下。這是訓練 ML 轉頭用的數據。");
         help("TellyRecorder", "combat-range", "敵人在幾格內才算在打架、開始記錄。");
+        help("TellyRecorder", "record-hand", "另外存一個 hand-時間.csv，給 HumanAura 學你的手：敵人在 combat-range 內時，每個 tick 記錄你看到的敵人位置和你的視角。停止錄製時會說錄到多少、夠不夠。檔案只留在你的電腦。");
         help("TellyRecorder", "clean-recording", "開始錄的時候，自動關掉所有會讓數據不是你自己手的模組（會動視角、改點擊、扣或延遲封包、改戰鬥走位、透視玩家的），停止錄的時候再打開回來。錄的時候如果又開了其中一個，那些 tick 會被標記。");
         d("PingFix", "延遲類功能扣住封包時，Keep-Alive 封包照常立刻送出／處理，Tab 顯示的 ping 維持你的真實 ping，不會跟著暴增。會讓 PingSpoof 和 Disabler 扣不住 Keep-Alive。（來源：Slinky）");
         d("ItemUseFix", "挖方塊時也能使用物品（吃東西、舉劍、丟東西）：原版挖方塊時右鍵會被忽略。（來源：Slinky）");
@@ -822,6 +823,21 @@ public final class ModuleDocs {
         d("TimerBurst", "預測多跑幾個 tick 能讓對手進入攻擊範圍、而對手打不到你時，在一幀內連跑這些 tick，之後凍結到時間還清（balance），伺服器看到的平均速度不變。");
         d("TimerBurstV2", "分階段的計時衝刺：可先凍結數 tick，再一次跑完預定的 tick（考慮擊退後對手打不回來），之後凍結還清時間。");
         d("NoiseAura", "以模擬滑鼠的雜訊瞄準引擎打人：瞄準點由多種點模式混合（最近點、中心、畫圈、Esound、未來俯仰），滑鼠帶加減速、過衝與抖動；含範圍模式、預瞄/預打範圍、三種點擊模式與多種格擋模式。");
+        d("HumanAura", "轉頭像真人的手在動滑鼠的 aura：晚一點才看到目標、一次一個動作轉過去、會轉過頭或差一點再修正，不會一直黏在人身上。只有這個 tick 送出的視角真的打得到人時才出手。Silent Aura、NoiseAura、Scaffold 開著或 Clutch 在救人時它會讓開。");
+        help("HumanAura", "hand", "Mine：你自己的手，用 Recorder 錄到的打架學出來（存在 config/Atlas/hand.txt，不會上傳）；還沒錄夠之前先用 Quick。Quick：很常打的玩家。Average：一般玩家，比較慢、比較容易打空。Fast：反應最快、最少偏掉，打得最多，但 Intave 測試時會覺得太準。");
+        help("HumanAura", "hold-attack", "按住攻擊鍵（或剛點過）才動作。關掉的話附近有敵人就自己打。");
+        help("HumanAura", "weapons-only", "手上拿劍或工具才動作。");
+        help("HumanAura", "aim-range", "敵人在幾格內就開始轉過去。打得到的距離仍然是原版的 3 格。");
+        help("HumanAura", "fov", "只找鏡頭前方這個角度內的敵人（360 = 全部）。");
+        help("HumanAura", "sort-by", "先打誰：離準心最近、離你最近、血最少。正在打的人還打得到時不會換人。");
+        help("HumanAura", "click-style", "Steady：像手指一樣照 CPS 一直點，HitSelect 開著時由它決定哪幾下出手。Timed：算好對手又能受傷的那一下才打，出手少、比較能保持衝刺。");
+        help("HumanAura", "spare-ticks", "Timed：對手無敵結束後多等幾 tick 再打。伺服器的 tick 跟你的不同步，太早會白打；1 等於上一下之後 11 tick。Hitflick 開著時不多等，因為它轉頭要多花 1 tick。");
+        help("HumanAura", "second-try", "Timed：每一下後面 1～3 tick 內再補一下。伺服器的 tick 跟你差一點，第一下可能剛好太早或差一點搆不到。關掉的話出手最少、最保留衝刺，但比較容易落空。");
+        help("HumanAura", "crit-top-up", "Timed：剛打中一下普通攻擊、而你正好在往下掉，就再補一下暴擊。對手還在無敵時，伺服器會補上兩下的差額傷害。");
+        help("HumanAura", "min-cps", "連點最慢的速度。每場打架在這個範圍抽一次。");
+        help("HumanAura", "max-cps", "連點最快的速度。");
+        help("HumanAura", "miss-clicks", "視角剛好偏掉時，手指照樣點的機率（%）：揮空，不送攻擊，也不耗衝刺。完全不揮空不像人，Intave 會因此砍你的傷害。不用開 NoDelay。");
+        help("HumanAura", "move-fix", "Silent：照伺服器收到的視角走，按鍵一起轉，你還是往鏡頭方向走。Strict：直接往那個視角走。Off：照鏡頭走，容易被判定。");
         d("AntiStrike", "直播保護：隱藏聊天、Tab 列表、計分板、名牌、物品名稱、標題、告示牌、書本、地圖與箱子名稱，並把伺服器位址和名稱換成替代文字。");
         d("Denick", "找出使用暱稱的玩家的真實帳號：皮膚簽章、離線 UUID、Mojang 查詢，以及 Atlas 玩家共享的資料庫（share 開啟且在隱私視窗同意後）。真名顯示在名牌和聊天裡；.denick list / who 查看。");
         d("MommyIsHere", "緊急鍵：開著這個模組時，用 panic-key 觸發，立刻把遊戲靜音並藏起來、叫出掩護畫面、關掉指定程式，必要時再睡眠／關機。restore-key（或手機）一鍵還原。.mommy setup 設定掩護和要關的程式、配對手機、測試。");
@@ -1186,6 +1202,10 @@ public final class ModuleDocs {
                 h("對象", "players", "friends", "enemies", "bots", "show-pvp"),
                 h("顏色", "color", "fill-color", "outline-color", "cross-color", "background"),
                 h("位置與大小", "position", "offset-x", "offset-y", "radar-radius", "dot-radius", "scale"));
+        g("HumanAura",
+                h("一般", "hand", "hold-attack", "weapons-only", "aim-range", "move-fix"),
+                h("目標", "fov", "sort-by", "players", "mobs", "teams", "bot-check"),
+                h("點擊", "click-style", "min-cps", "max-cps", "miss-clicks", "spare-ticks", "second-try", "crit-top-up"));
         g("HitSelect",
                 h("作用條件", "only-in-combo", "first-hit", "wait-first", "low-health", "hit-back", "only-jumping",
                         "weapon-only", "more-damage"));

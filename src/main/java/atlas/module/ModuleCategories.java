@@ -16,7 +16,7 @@ public final class ModuleCategories {
         put(Category.COMBAT,
                 AimAssist.class, AutoClicker.class, AutoWeapon.class, BackTrack.class, HitBox.class, HitSelect.class, KnockbackDelay.class, LagRange.class,
                 Piercing.class, Reach.class, SprintReset.class, TimerRange.class, TimerBurst.class, TimerBurstV2.class, Velocity.class, BlockHit.class,
-                KillAura.class, NoiseAura.class, NoDelay.class, JumpReset.class, Wtap.class,
+                KillAura.class, NoiseAura.class, HumanAura.class, NoDelay.class, JumpReset.class, Wtap.class,
                 MoreKB.class, KeepRange.class, Hitflick.class, InvulnTiming.class, InvulnBlink.class, FightBrain.class,
                 SpeedBlocker.class,
                 Humanization.class);

@@ -144,6 +144,7 @@ public class Atlas {
         moduleManager.modules.put(BackTrack.class, new BackTrack());
         moduleManager.modules.put(AntiStrike.class, new AntiStrike());
         moduleManager.modules.put(NoiseAura.class, new NoiseAura());
+        moduleManager.modules.put(HumanAura.class, new HumanAura());
         moduleManager.modules.put(TimerBurst.class, new TimerBurst());
         moduleManager.modules.put(TimerBurstV2.class, new TimerBurstV2());
         moduleManager.modules.put(Hitflick.class, new Hitflick());

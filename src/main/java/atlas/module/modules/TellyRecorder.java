@@ -3,9 +3,13 @@ package atlas.module.modules;
 import atlas.event.EventTarget;
 import atlas.event.types.EventType;
 import atlas.event.types.Priority;
+import atlas.events.LeftClickMouseEvent;
 import atlas.events.LoadWorldEvent;
 import atlas.events.PacketEvent;
 import atlas.events.TickEvent;
+import atlas.hand.Body;
+import atlas.hand.HandTrack;
+import atlas.hand.MyHand;
 import atlas.module.Module;
 import atlas.lb.aiming.AimFeed;
 import atlas.lb.aiming.AimLibrary;
@@ -63,9 +67,11 @@ public class TellyRecorder extends Module {
     public final BooleanProperty onlyWhenClicking = new BooleanProperty("only-when-clicking", true,
             this.recordCombat::getValue);
 
+    public final BooleanProperty recordHand = new BooleanProperty("record-hand", true);
+
     static final String AIM_HEADER = AimLibrary.AIM_HEADER;
 
-    static final String[] NOT_OWN = {"Silent Aura", "AimAssist", "AutoClicker", "FreeLook", "Freecam", "Scaffold",
+    static final String[] NOT_OWN = {"Silent Aura", "NoiseAura", "HumanAura", "AimAssist", "AutoClicker", "FreeLook", "Freecam", "Scaffold",
             "Clutch", "Tower", "AutoRod", "ProjectileAimBot", "AutoHeadHitter", "AutoBedDef", "ThrowAura", "HitSelect",
             "Hitflick", "NoDelay", "Piercing", "Reach", "HitBox", "BackTrack", "LagRange", "FakeLag", "ServerLag",
             "KnockbackDelay", "Blink", "PingFix", "PingSpoof", "Timer", "TimerRange", "TickBase", "KeepRange",
@@ -84,6 +90,14 @@ public class TellyRecorder extends Module {
     private int aimRows;
     private final AtomicInteger swingsSent = new AtomicInteger();
     private final AtomicInteger attacksSent = new AtomicInteger();
+
+    private File handFile;
+    private final List<String> handPending = new ArrayList<String>();
+    private int handTick;
+    private int handRows;
+    private int handOwnRows;
+    private int handClicks;
+    private EntityPlayer handEnemy;
 
     private final Map<Integer, float[]> looks = new ConcurrentHashMap<Integer, float[]>();
     private final ConcurrentLinkedQueue<BlockPos> appeared = new ConcurrentLinkedQueue<BlockPos>();
@@ -127,6 +141,16 @@ public class TellyRecorder extends Module {
         AimFeed.publish(AIM_HEADER);
         this.swingsSent.set(0);
         this.attacksSent.set(0);
+        this.handRows = 0;
+        this.handOwnRows = 0;
+        this.handClicks = 0;
+        this.handEnemy = null;
+        this.handFile = null;
+        if (!this.auraSession && this.recordHand.getValue()) {
+            this.handFile = new File(DIR, this.file.getName().replace("telly-", "hand-"));
+            this.handPending.add(HandTrack.title(mc.gameSettings == null ? 0.5 : mc.gameSettings.mouseSensitivity));
+            this.handPending.add(HandTrack.HEADER);
+        }
         this.switchedOff.clear();
         if (this.auraSession) {
             say("Recording your aim for Silent Aura's Recorded turn; nothing is switched off. It stops with the aura.");
@@ -147,6 +171,9 @@ public class TellyRecorder extends Module {
             }
         }
         say("Recording to &f" + this.file.getPath() + "&7. Turn it off to save.");
+        if (this.handFile != null) {
+            say("Your hand is recorded too: fight as you always do, with nothing helping you.");
+        }
     }
 
     @Override
@@ -157,6 +184,7 @@ public class TellyRecorder extends Module {
             AsyncLog.append(this.aimFile, new ArrayList<String>(this.aimPending));
             this.aimPending.clear();
         }
+        this.closeHand();
         boolean session = this.auraSession;
         this.auraSession = false;
         if (session) {
@@ -274,6 +302,92 @@ public class TellyRecorder extends Module {
             say("The file reached max-file-mb.");
             this.setEnabled(false);
         }
+    }
+
+    private static final int HAND_SCREEN = 32;
+
+    @EventTarget
+    public void onHandClick(LeftClickMouseEvent event) {
+        this.handClicks++;
+    }
+
+    @EventTarget(Priority.HIGHEST)
+    public void onHandTick(TickEvent event) {
+        if (event.getType() != EventType.PRE || this.handFile == null || mc.thePlayer == null || mc.theWorld == null) {
+            return;
+        }
+        this.handTick++;
+        int clicks = this.handClicks;
+        this.handClicks = 0;
+        EntityPlayer enemy = this.handEnemy();
+        this.handEnemy = enemy;
+        if (enemy == null) {
+            return;
+        }
+        double border = enemy.getCollisionBorderSize();
+        Body body = new Body(enemy.posX, enemy.posY - border, enemy.posZ, enemy.width / 2.0 + border, enemy.height + 2.0 * border);
+
+        int flags = this.assisted() & ~ASSIST_EDGE | (mc.currentScreen != null ? HAND_SCREEN : 0)
+                | (mc.thePlayer.canEntityBeSeen(enemy) ? 0 : HandTrack.HIDDEN);
+        String line = HandTrack.row(this.handTick, enemy.getEntityId() + 100000 * this.world, mc.thePlayer.rotationYaw,
+                mc.thePlayer.rotationPitch, mc.thePlayer.posX, mc.thePlayer.posY + mc.thePlayer.getEyeHeight(), mc.thePlayer.posZ,
+                body, clicks, enemy.hurtTime, mc.thePlayer.hurtTime, flags);
+        this.handPending.add(line);
+        this.bytes += line.length() + 1;
+        this.handRows++;
+        this.handOwnRows += flags == 0 ? 1 : 0;
+        if (this.handPending.size() >= 40) {
+            this.flushHand();
+        }
+    }
+
+    private EntityPlayer handEnemy() {
+        EntityPlayer best = null;
+        double bestOff = Double.MAX_VALUE;
+        double keptOff = Double.MAX_VALUE;
+        for (EntityPlayer player : mc.theWorld.playerEntities) {
+            if (player == mc.thePlayer || player.isDead || player.getHealth() <= 0.0F
+                    || player.getDistanceToEntity(mc.thePlayer) > this.combatRange.getValue() || atlas.util.TeamUtil.isFriend(player)
+                    || atlas.util.TeamUtil.isSameTeam(player) || atlas.util.TeamUtil.isBot(player)) {
+                continue;
+            }
+            float[] err = aimError(mc.thePlayer.rotationYaw, mc.thePlayer.rotationPitch, mc.thePlayer.posX,
+                    mc.thePlayer.posY + mc.thePlayer.getEyeHeight(), mc.thePlayer.posZ, player.posX,
+                    player.posY + player.height / 2.0, player.posZ);
+            double off = Math.hypot(err[0], err[1]);
+            if (player == this.handEnemy) {
+                keptOff = off;
+            }
+            if (off < bestOff) {
+                bestOff = off;
+                best = player;
+            }
+        }
+        return keptOff < Double.MAX_VALUE && keptOff <= bestOff * 2.0 + 8.0 ? this.handEnemy : best;
+    }
+
+    private void flushHand() {
+        if (this.handFile != null && !this.handPending.isEmpty()) {
+            AsyncLog.append(this.handFile, new ArrayList<String>(this.handPending));
+        }
+        this.handPending.clear();
+    }
+
+    private void closeHand() {
+        if (this.handFile == null) {
+            return;
+        }
+        this.flushHand();
+        File written = this.handFile;
+        this.handFile = null;
+        this.handEnemy = null;
+        if (this.handRows == 0) {
+            say("No enemy came within combat-range: nothing of your hand was recorded.");
+            return;
+        }
+        say(String.format("Your hand: &f%.1f&7 minutes near an enemy, &f%.1f&7 of them your own (no helper, no screen, in sight), in &f%s",
+                this.handRows / 1200.0, this.handOwnRows / 1200.0, written.getPath()));
+        MyHand.refresh(1500L, text -> mc.addScheduledTask(() -> say(text)));
     }
 
     private void recordSelf(int places) {

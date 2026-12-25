@@ -1064,6 +1064,25 @@ Hitflick void-distance
 Hotbar #name Hotbar
 Hotbar offset-x
 Hotbar offset-y
+HumanAura #name HumanAura
+HumanAura aim-range
+HumanAura bot-check
+HumanAura click-style
+HumanAura crit-top-up
+HumanAura fov
+HumanAura hand
+HumanAura hold-attack
+HumanAura max-cps
+HumanAura min-cps
+HumanAura miss-clicks
+HumanAura mobs
+HumanAura move-fix
+HumanAura players
+HumanAura second-try
+HumanAura sort-by
+HumanAura spare-ticks
+HumanAura teams
+HumanAura weapons-only
 Indicators #name Indicators
 Indicators arrows
 Indicators direction-check

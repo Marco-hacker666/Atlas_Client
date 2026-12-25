@@ -44,6 +44,8 @@ public class SettingNamesTest {
         assertUnique(new KillAura());
         assertUnique(new AutoClicker());
         assertUnique(new Hitflick());
+        assertUnique(new HumanAura());
+        assertUnique(new TellyRecorder());
         assertUnique(new FlagDetector());
         assertUnique(new KeepRange());
     }

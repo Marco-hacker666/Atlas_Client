@@ -62,9 +62,9 @@ public class FlagDetector extends Module {
     public final FloatProperty minDistance = new FloatProperty("min-distance", 0.05F, 0.0F, 2.0F);
     public final FloatProperty teleportDistance = new FloatProperty("teleport-distance", 8.0F, 2.0F, 64.0F);
     public final BooleanProperty showTeleports = new BooleanProperty("show-teleports", false);
-    public final BooleanProperty showContext = new BooleanProperty("context", true);
-    public final BooleanProperty blame = new BooleanProperty("blame", true);
-    public final BooleanProperty groupBursts = new BooleanProperty("group-bursts", true);
+    public final BooleanProperty showContext = new BooleanProperty("context", true).alwaysOn();
+    public final BooleanProperty blame = new BooleanProperty("blame", true).alwaysOn();
+    public final BooleanProperty groupBursts = new BooleanProperty("group-bursts", true).alwaysOn();
     public final FloatProperty burstWindow = new FloatProperty("burst-window", 1.0F, 0.2F, 5.0F);
 
     public final BooleanProperty detectRejects = new BooleanProperty("detect-rejects", true);

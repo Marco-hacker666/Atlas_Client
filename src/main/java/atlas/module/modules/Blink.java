@@ -46,7 +46,7 @@ public class Blink extends Module {
     public final IntProperty latencyBudget = new IntProperty("latency-budget", 900, 200, 4000);
     public final BooleanProperty pingAware = new BooleanProperty("ping-aware", true);
 
-    public final BooleanProperty releaseOnCorrection = new BooleanProperty("release-on-correction", true);
+    public final BooleanProperty releaseOnCorrection = new BooleanProperty("release-on-correction", true).alwaysOn();
 
     public final BooleanProperty autoOff = new BooleanProperty("auto-off", true,
             () -> !this.autoSend.getValue());

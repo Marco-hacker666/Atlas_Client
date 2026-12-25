@@ -75,7 +75,7 @@ public class FakeLag extends Module {
             () -> this.mode.getValue() != LATENCY);
 
     public final BooleanProperty releaseOnAttack = new BooleanProperty("release-on-attack",
-            true, () -> this.mode.getValue() != LATENCY);
+            true, () -> this.mode.getValue() != LATENCY).alwaysOn();
 
     public final IntProperty maxHeld = new IntProperty("max-held", 20, 4, 100);
 

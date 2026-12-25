@@ -32,7 +32,7 @@ public class FastPlace extends Module {
     private long delayMS = 0L;
     public final FloatProperty delay = new FloatProperty("delay", 1.0F, 1.0F, 3.0F);
     public final BooleanProperty blocksOnly = new BooleanProperty("blocks-only", true);
-    public final BooleanProperty placeFix = new BooleanProperty("place-fix", true);
+    public final BooleanProperty placeFix = new BooleanProperty("place-fix", true).alwaysOn();
     public final BooleanProperty skipObsidian = new BooleanProperty("skip-obsidian", true);
     public final BooleanProperty skipInteractable = new BooleanProperty("skip-interactable", true);
 

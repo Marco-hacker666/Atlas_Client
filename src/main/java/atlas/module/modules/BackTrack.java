@@ -177,11 +177,11 @@ public class BackTrack extends Module {
 
         this.cooldown = new IntProperty("cooldown", 250, 0, 2000);
         this.weaponsOnly = new BooleanProperty("weapons-only", false);
-        this.adaptive = new BooleanProperty("adaptive", true);
+        this.adaptive = new BooleanProperty("adaptive", true).alwaysOn();
 
         this.normalDelay = new IntProperty("normal-delay", 100, 50, 1000, () -> !this.adaptive.getValue());
         this.adaptiveDelay = new IntProperty("adaptive-delay", 100, 50, 1000, this.adaptive::getValue);
-        this.releaseOnHit = new BooleanProperty("release-on-hit", true);
+        this.releaseOnHit = new BooleanProperty("release-on-hit", true).alwaysOn();
         this.randomize = new IntProperty("randomize", 25, 0, 200);
         this.hold = new ModeProperty("hold", 1, new String[]{"TARGET", "ALL"});
         this.interruptLagRange = new BooleanProperty("interrupt-lagrange", true);
@@ -191,9 +191,9 @@ public class BackTrack extends Module {
         this.esp = new BooleanProperty("esp", true);
         this.espHead = new BooleanProperty("esp-head", true, this.esp::getValue);
         this.hitStats = new BooleanProperty("hit-stats", false);
-        this.onlyInCombat = new BooleanProperty("only-in-combat", true);
+        this.onlyInCombat = new BooleanProperty("only-in-combat", true).alwaysOn();
         this.requireAttackKey = new BooleanProperty("require-attack-key", false);
-        this.crosshairGate = new BooleanProperty("crosshair-gate", true);
+        this.crosshairGate = new BooleanProperty("crosshair-gate", true).alwaysOn();
         this.modes = new atlas.module.extra.BackTrackModes(this::isValidTarget, this::fightTarget);
 
         java.util.function.BooleanSupplier atlasMode = () -> !this.modes.active();

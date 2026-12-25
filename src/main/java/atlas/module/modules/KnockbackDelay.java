@@ -85,7 +85,7 @@ public class KnockbackDelay extends Module {
     public final FloatProperty maxDivergence = new FloatProperty("MaxDivergence", 3.0F, 0.1F, 3.0F, this.spike);
 
     public final IntProperty latencyBudget = new IntProperty("LatencyBudget", 450, 100, 1200);
-    public final BooleanProperty pingAware = new BooleanProperty("PingAware", true);
+    public final BooleanProperty pingAware = new BooleanProperty("PingAware", true).alwaysOn();
 
     public final BooleanProperty requireTarget = new BooleanProperty("RequireTarget", true);
     public final FloatProperty targetRange = new FloatProperty("TargetRange", 5.0F, 1.0F, 12.0F,

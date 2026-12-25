@@ -14,6 +14,23 @@ public class BooleanProperty extends Property<Boolean> {
         super(name, value, booleanSupplier);
     }
 
+    private boolean alwaysOn;
+
+    public BooleanProperty alwaysOn() {
+        this.alwaysOn = true;
+        return this;
+    }
+
+    @Override
+    public Boolean getValue() {
+        return this.alwaysOn ? Boolean.TRUE : super.getValue();
+    }
+
+    @Override
+    public boolean isVisible() {
+        return !this.alwaysOn && super.isVisible();
+    }
+
     @Override
     public String getValuePrompt() {
         return "true/false";
@@ -42,6 +59,6 @@ public class BooleanProperty extends Property<Boolean> {
 
     @Override
     public void write(JsonObject jsonObject) {
-        jsonObject.addProperty(this.getName(), this.getValue());
+        jsonObject.addProperty(this.getName(), this.getPersistedValue());
     }
 }

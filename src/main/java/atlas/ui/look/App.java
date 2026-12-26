@@ -89,6 +89,8 @@ public final class App {
 
     public String editing, edited = "";
 
+    public boolean retyped;
+
     public float out;
 
     public App() {
@@ -1191,9 +1193,16 @@ public final class App {
         if (!id.equals(this.editing)) {
             return;
         }
+        this.typed(r, this.edited);
+    }
+
+    public void typed(Row r, String text) {
         this.editing = null;
+        if (!this.retyped) {
+            return;
+        }
         try {
-            float v = Float.parseFloat(this.edited);
+            float v = Float.parseFloat(text);
             if (Math.abs(v - r.number()) > 1.0E-4F) {
                 this.slide(r, v);
             }
@@ -1491,6 +1500,9 @@ public final class App {
             this.scriptsRead = scripts;
             if (!first && (this.screen.equals(MODULES) || this.screen.equals(CONFIGS))) {
                 String open = this.module instanceof ScriptHost ? this.module.getName() : null;
+                if (open != null && ("mk" + open).equals(this.listening)) {
+                    this.listening = null;
+                }
                 this.openModules();
                 this.look.listChanged();
                 if (open != null) {

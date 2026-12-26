@@ -336,16 +336,13 @@ class ChartKit {
                     Ui.Field f = u.field(id + "n", x + w - 64, y + 2, 64, 14, mine ? app.edited : s.shown(), 12, true, v -> {
                         app.editing = id;
                         app.edited = v;
+                        app.retyped = true;
                     }, v -> {
-                        app.editing = null;
-                        try {
-                            app.slide(s, Float.parseFloat(v));
-                        } catch (NumberFormatException e) {
-                            app.play("error");
-                        }
+                        app.typed(s, v);
                     }, () -> app.typedAway(s, id));
                     if (f.on && !mine) {
                         app.editing = id;
+                        app.retyped = false;
                         app.edited = u.focus.value = Row.plain(s.number(), s.whole);
                         u.focus.caret = u.focus.value.length();
                     }

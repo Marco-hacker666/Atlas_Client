@@ -400,9 +400,11 @@ class GlassKit {
                     Ui.Field f = u.field(id + "n", rx - vw, y + 4, vw, 19, mine ? app.edited : s.shown(), 12, true, v -> {
                         app.editing = id;
                         app.edited = v;
+                        app.retyped = true;
                     }, v -> this.typedIn(s, v), () -> app.typedAway(s, id));
                     if (f.on && !mine) {
                         app.editing = id;
+                        app.retyped = false;
                         app.edited = u.focus.value = Row.plain(s.number(), s.whole);
                         u.focus.caret = u.focus.value.length();
                     }
@@ -515,12 +517,7 @@ class GlassKit {
     }
 
     private void typedIn(Row s, String v) {
-        this.app.editing = null;
-        try {
-            this.app.slide(s, Float.parseFloat(v));
-        } catch (NumberFormatException e) {
-            this.app.play("error");
-        }
+        this.app.typed(s, v);
     }
 
     private static final String[] MIX = {"Hue", "Saturation", "Brightness"};

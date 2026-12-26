@@ -1612,7 +1612,11 @@ public final class Ui {
         q.set = set;
         q.enter = enter;
         q.left = left;
+        Focus was = this.focus;
         this.focus = q;
+        if (was != null && !was.id.equals(id) && was.left != null) {
+            was.left.run();
+        }
     }
 
     public boolean key(char typed, int code, boolean ctrl) {

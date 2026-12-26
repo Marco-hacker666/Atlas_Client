@@ -178,12 +178,13 @@ public final class Options {
     }
 
     public final List<Group> groups = new ArrayList<Group>();
-    public final Packs packs = new Packs();
+    public final Packs packs;
     private Group packGroup;
     private final Runnable restyled;
 
-    public Options(final Opener opener, Runnable restyled) {
+    public Options(final Opener opener, Runnable restyled, Packs chosen) {
         this.restyled = restyled;
+        this.packs = chosen == null ? new Packs() : chosen;
         final GameSettings g = settings();
         Group look = new Group("interface", "Interface");
         final LookSettings l = LookSettings.get();
@@ -335,7 +336,13 @@ public final class Options {
                 }));
             } else {
                 world.add(Row.choice("Difficulty", "", () -> levels, () -> mc.theWorld.getDifficulty().ordinal(), i -> mc.theWorld.getWorldInfo().setDifficulty(all[i])));
-                world.add(Row.action("Lock the difficulty", "Lock", "It cannot be changed in this world after that.", () -> mc.theWorld.getWorldInfo().setDifficultyLocked(true)));
+                world.add(Row.action("Lock the difficulty", "Lock", "It cannot be changed in this world after that.", () -> atlas.ui.look.Looks.app().ask("Lock the difficulty?",
+                        "It stays at " + levels[mc.theWorld.getDifficulty().ordinal()] + " in this world for good.", "Lock", () -> {
+                            mc.theWorld.getWorldInfo().setDifficultyLocked(true);
+                            if (this.restyled != null) {
+                                this.restyled.run();
+                            }
+                        })));
             }
             this.groups.add(world);
         }

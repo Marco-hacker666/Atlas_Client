@@ -400,7 +400,7 @@ class GlassKit {
                     Ui.Field f = u.field(id + "n", rx - vw, y + 4, vw, 19, mine ? app.edited : s.shown(), 12, true, v -> {
                         app.editing = id;
                         app.edited = v;
-                    }, v -> this.typedIn(s, v), () -> app.editing = null);
+                    }, v -> this.typedIn(s, v), () -> app.typedAway(s, id));
                     if (f.on && !mine) {
                         app.editing = id;
                         app.edited = u.focus.value = Row.plain(s.number(), s.whole);

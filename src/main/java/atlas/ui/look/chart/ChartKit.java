@@ -343,7 +343,7 @@ class ChartKit {
                         } catch (NumberFormatException e) {
                             app.play("error");
                         }
-                    }, () -> app.editing = null);
+                    }, () -> app.typedAway(s, id));
                     if (f.on && !mine) {
                         app.editing = id;
                         app.edited = u.focus.value = Row.plain(s.number(), s.whole);

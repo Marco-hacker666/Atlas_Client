@@ -243,8 +243,9 @@ public final class GlassLook extends Look {
                 this.fly();
                 this.k.island(this.k.newest(), 10, 0, null);
         }
-        this.k.popup();
+
         this.k.dialog();
+        this.k.popup();
         this.k.hints();
     }
 
@@ -1267,10 +1268,11 @@ public final class GlassLook extends Look {
         if (d != null && !d.isEmpty()) {
             yy += u.para(d, px + 4, yy, GlassKit.M, 9.5F, p.sec, pw - 8, 13, 3) + 2;
         }
-        boolean on = "mk".equals(app.listening);
+        final String mk = "mk" + m.getName();
+        boolean on = mk.equals(app.listening);
         String[] text = {on ? "Press a key" : m.getKey() == 0 ? "Set key" : "Key " + atlas.util.KeyBindUtil.getKeyName(m.getKey()), m.isHidden() ? "Hidden in list" : "Shown in list", "Reset"};
         String[] icons = {"key", "eye", "reset"};
-        Runnable[] acts = {() -> app.listen("mk", m::setKey), () -> {
+        Runnable[] acts = {() -> app.listen(mk, m::setKey), () -> {
             m.setHidden(!m.isHidden());
             app.touched();
             app.play(m.isHidden() ? "off" : "on");

@@ -21,6 +21,9 @@ public abstract class Look {
 
     public abstract void draw(App app, String screen);
 
+    public void listChanged() {
+    }
+
     public abstract HudLook hud();
 
     public void busy(Ui u, String text) {

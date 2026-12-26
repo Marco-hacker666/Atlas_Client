@@ -72,6 +72,11 @@ public final class ChartLook extends Look {
     }
 
     @Override
+    public void listChanged() {
+        this.map = null;
+    }
+
+    @Override
     public void enter(App app, String screen, String was) {
         if (screen.equals(App.MODULES) && !was.equals(App.CONFIGS)) {
             this.note = false;
@@ -190,8 +195,8 @@ public final class ChartLook extends Look {
             this.sheets(screen, w, h);
         }
         this.k.notes(app.notes, w - 14 - (screen.equals(App.MODULES) ? this.noteShift : 0), h - (screen.equals(App.MODULES) ? 28 : 66));
-        this.k.popup();
         this.k.dialog();
+        this.k.popup();
         this.k.hints();
     }
 
@@ -1233,8 +1238,9 @@ public final class ChartLook extends Look {
         if (d != null && !d.isEmpty()) {
             yy += u.para(d, ix, yy, I, 10.5F, p.soft, iw, 13, 4) + 4;
         }
-        boolean on = "mk".equals(app.listening);
-        this.k.button("mkey", ix, yy, 92, 18, on ? "press a key" : m.getKey() == 0 ? "Key: none" : "Key: " + atlas.util.KeyBindUtil.getKeyName(m.getKey()), "key", () -> app.listen("mk", m::setKey), on ? ChartKit.MAIN : 0, 9.5F);
+        final String mk = "mk" + m.getName();
+        boolean on = mk.equals(app.listening);
+        this.k.button("mkey", ix, yy, 92, 18, on ? "press a key" : m.getKey() == 0 ? "Key: none" : "Key: " + atlas.util.KeyBindUtil.getKeyName(m.getKey()), "key", () -> app.listen(mk, m::setKey), on ? ChartKit.MAIN : 0, 9.5F);
         this.k.button("mhid", ix + 97, yy, 88, 18, m.isHidden() ? "Not in list" : "In list", "eye", () -> {
             m.setHidden(!m.isHidden());
             app.touched();

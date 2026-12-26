@@ -121,6 +121,7 @@ public final class App {
         this.pop = null;
         this.expand = null;
         this.listening = null;
+        this.keptPacks = null;
         this.editing = null;
         this.tip = "";
         this.u.loose();
@@ -131,6 +132,7 @@ public final class App {
         } else if (id.equals(WORLDS)) {
             this.worlds.open();
             this.world = 0;
+            this.worldsSeen = this.worlds.list;
         } else if (id.equals(ACCOUNTS)) {
             this.accounts.open();
             this.account = clamp(this.account, this.accounts.list().size());
@@ -139,6 +141,9 @@ public final class App {
         } else if (id.equals(SETTINGS)) {
             this.options = null;
             this.group = clamp(this.group, this.options().groups.size());
+        } else if (id.equals(PAUSE)) {
+            this.volumeWas = MC.gameSettings.getSoundLevel(net.minecraft.client.audio.SoundCategory.MASTER);
+            this.fovWas = MC.gameSettings.fovSetting;
         } else if (id.equals(MODULES)) {
             this.openModules();
         } else if (id.equals(CONFIGS)) {
@@ -151,6 +156,8 @@ public final class App {
         }
         this.look.enter(this, id, was);
     }
+
+    private float volumeWas, fovWas;
 
     void left(String id) {
         this.sliding = null;
@@ -167,6 +174,9 @@ public final class App {
             o.leave();
         } else if (id.equals(SETUP)) {
             this.setup.leave();
+        } else if (id.equals(PAUSE) && (this.volumeWas != MC.gameSettings.getSoundLevel(net.minecraft.client.audio.SoundCategory.MASTER)
+                || this.fovWas != MC.gameSettings.fovSetting)) {
+            MC.gameSettings.saveOptions();
         }
         if (this.u.focus != null) {
             this.u.blur();
@@ -175,7 +185,11 @@ public final class App {
 
     public Options options() {
         if (this.options == null) {
-            this.options = new Options(screen -> Looks.show(screen.apply(new LookScreen(SETTINGS))), () -> this.options = null);
+            this.options = new Options(screen -> Looks.show(screen.apply(new LookScreen(SETTINGS))), () -> {
+                this.keptPacks = this.options == null ? null : this.options.packs;
+                this.options = null;
+            }, this.keptPacks);
+            this.keptPacks = null;
         }
         return this.options;
     }
@@ -184,7 +198,14 @@ public final class App {
         return Math.max(0, Math.min(i, n - 1));
     }
 
+    private atlas.ui.look.data.Packs keptPacks;
+
     public void back() {
+        if (this.pop != null) {
+            this.pop = null;
+            this.play("back");
+            return;
+        }
         if (this.dialog != null) {
             Dialog d = this.dialog;
             this.dialog = null;
@@ -192,11 +213,6 @@ public final class App {
             if (d.refuse != null) {
                 d.refuse.run();
             }
-            return;
-        }
-        if (this.pop != null) {
-            this.pop = null;
-            this.play("back");
             return;
         }
         if (this.look.back(this)) {
@@ -362,6 +378,7 @@ public final class App {
         }
         this.u.focus = null;
         this.dialog = null;
+        this.pop = null;
         d.act.accept(d);
     }
 
@@ -548,8 +565,22 @@ public final class App {
         return this.version;
     }
 
+    private List<Worlds.Entry> worldsSeen;
+
     public Worlds.Entry world() {
         List<Worlds.Entry> l = this.worlds.list;
+        if (l != this.worldsSeen) {
+            List<Worlds.Entry> before = this.worldsSeen;
+            this.worldsSeen = l;
+            if (before != null && this.world >= 0 && this.world < before.size()) {
+                for (int i = 0; i < l.size(); i++) {
+                    if (l.get(i).dir.equals(before.get(this.world).dir)) {
+                        this.world = i;
+                        break;
+                    }
+                }
+            }
+        }
         return this.world >= 0 && this.world < l.size() ? l.get(this.world) : null;
     }
 
@@ -805,6 +836,8 @@ public final class App {
         this.module = m;
         this.expand = null;
         this.pop = null;
+
+        this.listening = null;
         Cat c = this.home.get(m);
         if (c != null) {
             this.cat = this.cats.indexOf(c);
@@ -823,13 +856,23 @@ public final class App {
     }
 
     public void resetModule(Module m) {
+        int n = 0;
         for (Row r : this.rows(m)) {
-            if (r.kind != Row.Kind.HEAD && r.changed()) {
-                r.reset();
-            }
+            n += r.kind != Row.Kind.HEAD && r.changed() ? 1 : 0;
         }
-        this.touched();
-        this.play("back");
+        if (n == 0) {
+            this.play("back");
+            return;
+        }
+        this.ask("Reset " + m.getName() + "?", n == 1 ? "One setting goes back to what it was made with." : n + " settings go back to what they were made with.", "Reset", () -> {
+            for (Row r : this.rows(m)) {
+                if (r.kind != Row.Kind.HEAD && r.changed()) {
+                    r.reset();
+                }
+            }
+            this.touched();
+            this.play("back");
+        });
     }
 
     public static final class Found {
@@ -893,8 +936,12 @@ public final class App {
     public List<AtlasProfiles.Info> configs = new ArrayList<AtlasProfiles.Info>();
 
     public void readConfigs() {
+        AtlasProfiles.Info chosen = this.config();
         this.configs = AtlasProfiles.list();
         this.config = clamp(this.config, this.configs.size());
+        if (chosen != null) {
+            this.select(chosen.name);
+        }
         if (this.cats.isEmpty()) {
             this.openModules();
         }
@@ -980,7 +1027,9 @@ public final class App {
             this.readConfigs();
             this.note("Profile " + c.name + " loaded", GOOD);
         };
-        if (save) {
+        if (this.used(c) && (this.dirty || Config.differsFromFile(now))) {
+            this.ask("Load \u201c" + c.name + "\u201d again?", "Changes that are not saved are lost.", "Load again", go);
+        } else if (save) {
             this.ask("Load \u201c" + c.name + "\u201d?", "Changes to \u201c" + now + "\u201d are not saved yet. They are saved first.", "Save and load", go);
         } else {
             go.run();
@@ -1138,6 +1187,21 @@ public final class App {
         });
     }
 
+    public void typedAway(Row r, String id) {
+        if (!id.equals(this.editing)) {
+            return;
+        }
+        this.editing = null;
+        try {
+            float v = Float.parseFloat(this.edited);
+            if (Math.abs(v - r.number()) > 1.0E-4F) {
+                this.slide(r, v);
+            }
+        } catch (NumberFormatException e) {
+            this.play("error");
+        }
+    }
+
     public void act(final Row r) {
         this.play("click");
         this.run(r.busy, r::act);
@@ -1173,6 +1237,10 @@ public final class App {
     }
 
     void heard(int key) {
+        if (this.listening != null && this.listening.startsWith("mk") && (this.module == null || !this.listening.equals("mk" + this.module.getName()))) {
+            this.listening = null;
+            return;
+        }
         this.listening = null;
         this.heard.accept(key);
         this.touched();
@@ -1251,7 +1319,11 @@ public final class App {
             this.play("back");
             return;
         }
-        boolean ctrl = GuiScreen.isCtrlKeyDown();
+
+        boolean ctrl = GuiScreen.isCtrlKeyDown() && !GuiScreen.isAltKeyDown();
+        if (code == org.lwjgl.input.Keyboard.KEY_ESCAPE) {
+            this.editing = null;
+        }
         if (this.u.key(typed, code, ctrl)) {
             return;
         }
@@ -1409,7 +1481,27 @@ public final class App {
         }
     }
 
+    private int scriptsRead = -1;
+
     void tick() {
+        this.world();
+        int scripts = ScriptManager.get().version();
+        if (scripts != this.scriptsRead) {
+            boolean first = this.scriptsRead < 0;
+            this.scriptsRead = scripts;
+            if (!first && (this.screen.equals(MODULES) || this.screen.equals(CONFIGS))) {
+                String open = this.module instanceof ScriptHost ? this.module.getName() : null;
+                this.openModules();
+                this.look.listChanged();
+                if (open != null) {
+                    for (Module m : this.home.keySet()) {
+                        if (m instanceof ScriptHost && m.getName().equals(open)) {
+                            this.module = m;
+                        }
+                    }
+                }
+            }
+        }
         for (int i = this.notes.size() - 1; i >= 0; i--) {
             if (this.notes.get(i).age() > this.notes.get(i).life + 700L) {
                 this.notes.remove(i);

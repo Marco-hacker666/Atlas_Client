@@ -862,7 +862,8 @@ public final class ModuleDocs {
         help("MommyIsHere", "quit-game", "最後直接關閉遊戲。");
         help("MommyIsHere", "delay", "睡眠、關機、關遊戲前等幾秒，期間按還原鍵可取消（防誤觸）。靜音和藏遊戲不受影響，一樣立刻生效。");
         help("MommyIsHere", "phone-remote", "手機遙控：打開就會自動在瀏覽器跳出 QR code，手機（同一個 Wi-Fi）掃描後就有大按鈕可以觸發和還原。只要這個選項開著就能用，模組本身不用開。");
-        d("AutoAuth", "自動輸入伺服器的登入／註冊密碼。");
+        d("AutoAuth", "自動輸入伺服器的登入／註冊密碼。只在剛進伺服器的一分鐘內回答，最多三次，別的玩家打的字不會觸發。");
+        help("AutoAuth", "servers", "只在這些伺服器自動登入，用逗號或空格分開，例如 example.net。留空 = 每個伺服器都會。同一個密碼用在很多伺服器時，建議填上。");
         d("AutoHypixel", "Hypixel 小工具：自動接受規範、自動下一場等。");
         d("BedwarUtils", "Bedwars 輔助：鑽石升級、物品追蹤、隱身提醒、珍珠／接近提醒等 HUD。");
         d("BedTracker", "追蹤床的狀態，敵人靠近自己的床時提醒，可自動發訊息。");

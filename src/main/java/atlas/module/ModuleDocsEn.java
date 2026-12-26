@@ -580,7 +580,8 @@ final class ModuleDocsEn {
         help("MommyIsHere", "quit-game", "Closes the game as the last step.");
         help("MommyIsHere", "delay", "Seconds before sleep, shut down or quitting, during which the restore key cancels it. Muting and hiding never wait.");
         help("MommyIsHere", "phone-remote", "Phone remote: switching it on opens the pairing QR code in the browser; a phone on the same Wi-Fi scans it and gets big buttons to set it off and undo it. Works whenever this is on, even with the module off.");
-        d("AutoAuth", "Types the server's login / register password for you.");
+        d("AutoAuth", "Types the server's login / register password for you. Only within a minute of joining, three times at most, and never because of what another player wrote.");
+        help("AutoAuth", "servers", "Only on these servers, separated by commas or spaces, for example example.net. Empty = on every server. Worth filling in when one password is used in many places.");
         d("AutoHypixel", "Hypixel helpers: accept policies, next game and more.");
         d("BedwarUtils", "Bedwars helpers: diamond upgrades, item tracker, invisibility, pearl and approach alerts.");
         d("BedTracker", "Tracks beds; alerts when enemies near yours and can send a message.");

@@ -216,6 +216,7 @@ AutoArmor smart-swap
 AutoAuth #name AutoAuth
 AutoAuth delay
 AutoAuth password
+AutoAuth servers
 AutoBed #name AutoBed
 AutoBed bed-radius
 AutoBed layout

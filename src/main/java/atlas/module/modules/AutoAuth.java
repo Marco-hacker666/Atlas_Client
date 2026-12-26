@@ -19,6 +19,13 @@ public class AutoAuth extends Module {
     public final TextProperty password = new TextProperty("password", "");
     public final IntProperty delay = new IntProperty("delay", 1000, 100, 5000);
 
+    public final TextProperty servers = new TextProperty("servers", "");
+
+    private static final long ASKED_WITHIN_MS = 60_000L;
+    private static final int MOST_ANSWERS = 3;
+    private volatile long joinedAt;
+    private volatile int answers;
+
     private String queuedCommand;
     private boolean warnedEmpty;
     private long queuedAt;
@@ -29,6 +36,8 @@ public class AutoAuth extends Module {
 
     @Override
     public void onEnabled() {
+        this.joinedAt = System.currentTimeMillis();
+        this.answers = 0;
         clearQueue();
     }
 
@@ -49,6 +58,10 @@ public class AutoAuth extends Module {
         String message = packet.getChatComponent().getUnformattedText();
         AuthPrompt prompt = AuthPrompt.from(message);
         if (prompt == null) {
+            return;
+        }
+        if (this.answers >= MOST_ANSWERS || System.currentTimeMillis() - this.joinedAt > ASKED_WITHIN_MS
+                || !listed(this.servers.getValue(), address()) || writtenByAPlayer(prompt.before(message), names(), ownName())) {
             return;
         }
 
@@ -72,6 +85,7 @@ public class AutoAuth extends Module {
         if (System.currentTimeMillis() - this.queuedAt >= this.delay.getValue()) {
             if (mc.thePlayer != null) {
                 mc.thePlayer.sendChatMessage(this.queuedCommand);
+                this.answers++;
             }
             clearQueue();
         }
@@ -79,7 +93,57 @@ public class AutoAuth extends Module {
 
     @EventTarget(whenDisabled = true)
     public void onWorld(LoadWorldEvent event) {
+        this.joinedAt = System.currentTimeMillis();
+        this.answers = 0;
         clearQueue();
+    }
+
+    private static String address() {
+        net.minecraft.client.multiplayer.ServerData data = mc.getCurrentServerData();
+        return data == null || data.serverIP == null ? "" : data.serverIP;
+    }
+
+    private static String ownName() {
+        return mc.getSession() == null ? "" : mc.getSession().getUsername();
+    }
+
+    private static java.util.List<String> names() {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        if (mc.getNetHandler() != null) {
+            for (net.minecraft.client.network.NetworkPlayerInfo info : mc.getNetHandler().getPlayerInfoMap()) {
+                if (info.getGameProfile() != null && info.getGameProfile().getName() != null) {
+                    out.add(info.getGameProfile().getName());
+                }
+            }
+        }
+        return out;
+    }
+
+    static boolean listed(String servers, String address) {
+        boolean any = false;
+        String at = address.toLowerCase(Locale.ROOT);
+        for (String s : (servers == null ? "" : servers).toLowerCase(Locale.ROOT).split("[,;\\s]+")) {
+            if (s.isEmpty()) {
+                continue;
+            }
+            any = true;
+            String host = at.contains(":") && !s.contains(":") ? at.substring(0, at.lastIndexOf(':')) : at;
+            if (host.equals(s) || host.endsWith("." + s)) {
+                return true;
+            }
+        }
+        return !any;
+    }
+
+    static boolean writtenByAPlayer(String before, java.util.Collection<String> players, String own) {
+        for (String name : players) {
+            if (name.length() >= 3 && !name.equalsIgnoreCase(own) && java.util.regex.Pattern.compile("(?<![A-Za-z0-9_])" + java.util.regex.Pattern.quote(name)
+                    + "(?![A-Za-z0-9_])", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(before).find()) {
+                return true;
+            }
+        }
+        return !own.isEmpty() && java.util.regex.Pattern.compile("(?<![A-Za-z0-9_])" + java.util.regex.Pattern.quote(own) + "\\s*[:>\u00bb\u2192\u279c]",
+                java.util.regex.Pattern.CASE_INSENSITIVE).matcher(before).find();
     }
 
     private void queue(String command) {
@@ -122,6 +186,14 @@ public class AutoAuth extends Module {
                 }
             }
             return null;
+        }
+
+        private String before(String message) {
+            int at = message.toLowerCase(Locale.ROOT).indexOf(this.trigger);
+            if (at < 0) {
+                at = message.toLowerCase(Locale.ROOT).indexOf(SHORT_REGISTER.trigger);
+            }
+            return at < 0 ? message : message.substring(0, at);
         }
 
         private String buildCommand(String password, int repeat) {

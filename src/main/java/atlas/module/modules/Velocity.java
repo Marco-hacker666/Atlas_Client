@@ -255,6 +255,8 @@ public class Velocity extends Module {
 
     private boolean isVelocityPaused() {
         if (mc.thePlayer == null) return true;
+
+        if (atlas.management.Arbiter.carried()) return true;
         if (this.pauseOnS.getValue() && mc.gameSettings.keyBindBack.isKeyDown()) return true;
         if (this.onlyWhileTargeting.getValue()) {
             if (mc.objectMouseOver == null || mc.objectMouseOver.typeOfHit != MovingObjectPosition.MovingObjectType.ENTITY) return true;

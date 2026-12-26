@@ -76,6 +76,10 @@ public final class LagGuard {
         return RULES.capMs(holder);
     }
 
+    public static void pushLetGo(String holder, long ageMs) {
+        RULES.pushLetGo(tick, holder, ageMs);
+    }
+
     public static void noteHeld(String holder) {
         RULES.held(tick, holder, 0L);
     }

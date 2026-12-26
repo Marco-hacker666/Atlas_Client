@@ -942,6 +942,9 @@ public class Clutch extends Module {
         if (scaffoldTelly()) {
             return true;
         }
+        if (Arbiter.carried()) {
+            return false;
+        }
         int mode = this.trigger.getValue();
         if (mode == 1) {
             return holdActive();

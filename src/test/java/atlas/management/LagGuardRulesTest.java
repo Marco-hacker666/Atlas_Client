@@ -199,4 +199,35 @@ public class LagGuardRulesTest {
         rules.stream("Backtrack", false);
         assertEquals("after a correction", rules.deny(103, "Backtrack", true));
     }
+
+    @Test
+    public void aStoreOfPushesLivesInTheKnockbackWindow() {
+        LagGuardRules rules = groundedFor(10);
+        rules.knockback(10);
+        assertNull(rules.deny(10, "Fly", true));
+        assertEquals("only what comes in", "knockback", rules.deny(10, "Fly", false));
+        assertEquals("knockback", rules.deny(10, "Backtrack", true));
+        assertEquals(LagGuardRules.STORE_CAP_MS, rules.capMs("Fly"));
+    }
+
+    @Test
+    public void aStoreIsStruckForWhatItLetGoAndForNothingElse() {
+        LagGuardRules rules = groundedFor(100);
+        java.util.Map<String, Long> holding = new java.util.HashMap<String, Long>();
+        holding.put("Fly", 2000L);
+
+        assertFalse(rules.setback(100, holding).contains("Fly"));
+        assertEquals("but it pauses as all do", "after a correction", rules.deny(110, "Fly", true));
+        assertNull(rules.deny(100 + LagGuardRules.SETBACK_TICKS, "Fly", true));
+
+        rules.pushLetGo(300, "Fly", 4000L);
+        assertTrue(rules.setback(310, new java.util.HashMap<String, Long>()).contains("Fly"));
+        assertEquals(2000L, rules.capMs("Fly"));
+        rules.pushLetGo(500, "Fly", 1500L);
+        assertTrue(rules.setback(505, holding).contains("Fly"));
+        assertEquals("struck out", rules.deny(900, "Fly", true));
+        rules.reset();
+        assertNull(rules.deny(5, "Fly", true));
+        assertEquals(LagGuardRules.STORE_CAP_MS, rules.capMs("Fly"));
+    }
 }

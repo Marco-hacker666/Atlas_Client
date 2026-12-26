@@ -14,4 +14,13 @@ public interface IAccessorEntityPlayerSP {
 
     @Accessor("serverSprintState")
     void setServerSprintState(boolean sprinting);
+
+    @Accessor("lastReportedYaw")
+    void setLastReportedYaw(float yaw);
+
+    @Accessor("lastReportedPitch")
+    void setLastReportedPitch(float pitch);
+
+    @Accessor("positionUpdateTicks")
+    void setPositionUpdateTicks(int ticks);
 }

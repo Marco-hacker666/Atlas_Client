@@ -951,6 +951,8 @@ Fly stop-at-end
 Fly timer-boost
 Fly timer-speed
 Fly vertical-speed
+Fly max-hold
+Fly max-pushes
 FreeLook #name FreeLook
 FreeLook hold-mode
 FreeLook third-person

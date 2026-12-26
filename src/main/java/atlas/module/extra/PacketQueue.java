@@ -56,6 +56,15 @@ public final class PacketQueue {
         return true;
     }
 
+    public void releaseAndStop(Runnable off) {
+        releaseInOrder(OrderedRelease.closing(new Supplier<Held>() {
+            @Override
+            public Held get() {
+                return PacketQueue.this.queue.poll();
+            }
+        }, off), HELD_PACKET, HELD_ORIGIN);
+    }
+
     public void release() {
         if (this.incoming) {
             releaseInOrder(new Supplier<Held>() {

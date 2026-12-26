@@ -25,12 +25,35 @@ public final class LagGuardRules {
     private static final Set<String> UNGUARDED = new HashSet<String>();
     private static final Set<String> KNOCKBACK_TOLERANT = new HashSet<String>();
 
+    private static final Set<String> PUSH_STORES = new HashSet<String>();
+
+    public static final long STORE_CAP_MS = 15000L;
+
     static {
         UNGUARDED.add("AntiVoid");
         UNGUARDED.add("NoFall");
         UNGUARDED.add("Scaffold");
         UNGUARDED.add("Blink");
+
+        UNGUARDED.add("FlyGhost");
         KNOCKBACK_TOLERANT.add("InvulnBlink");
+        PUSH_STORES.add("Fly");
+    }
+
+    public static boolean storesPushes(String holder) {
+        return holder != null && PUSH_STORES.contains(holder);
+    }
+
+    private static long baseCap(String holder) {
+        return storesPushes(holder) ? STORE_CAP_MS : DEFAULT_CAP_MS;
+    }
+
+    private int pushLetGoAt = Integer.MIN_VALUE / 2;
+
+    public synchronized void pushLetGo(int tick, String holder, long ageMs) {
+        this.pushLetGoAt = tick;
+        this.lastHeldAt.put(holder, tick);
+        this.longestRecent.put(holder, ageMs);
     }
 
     public static boolean knockbackTolerant(String holder) {
@@ -138,19 +161,23 @@ public final class LagGuardRules {
         }
         for (Map.Entry<String, Integer> entry : this.lastHeldAt.entrySet()) {
             boolean incomingHolder = incomingNow != null && incomingNow.containsKey(entry.getKey());
+            boolean store = storesPushes(entry.getKey());
+            if (store && tick - this.pushLetGoAt > KB_RECENT_TICKS) {
+                continue;
+            }
             if (incomingHolder && this.streams.contains(entry.getKey()) && !this.kbActive
                     && tick - this.kbAt > KB_RECENT_TICKS) {
                 continue;
             }
-            if (tick - entry.getValue() <= RECENT_TICKS && (incomingHolder || this.outgoing.contains(entry.getKey()))) {
+            if (store || tick - entry.getValue() <= RECENT_TICKS && (incomingHolder || this.outgoing.contains(entry.getKey()))) {
                 String holder = entry.getKey();
                 struck.add(holder);
                 Integer n = this.strikes.get(holder);
                 this.strikes.put(holder, n == null ? 1 : n + 1);
                 Long longest = this.longestRecent.get(holder);
-                long half = Math.max(MIN_CAP_MS, (longest == null ? DEFAULT_CAP_MS : longest) / 2L);
+                long half = Math.max(MIN_CAP_MS, (longest == null ? baseCap(holder) : longest) / 2L);
                 Long cap = this.caps.get(holder);
-                this.caps.put(holder, cap == null ? Math.min(half, DEFAULT_CAP_MS) : Math.min(cap, half));
+                this.caps.put(holder, cap == null ? Math.min(half, baseCap(holder)) : Math.min(cap, half));
             }
         }
         return struck;
@@ -163,7 +190,7 @@ public final class LagGuardRules {
 
     public synchronized long capMs(String holder) {
         Long cap = this.caps.get(holder);
-        return cap == null ? DEFAULT_CAP_MS : cap;
+        return cap == null ? baseCap(holder) : cap;
     }
 
     public synchronized String deny(int tick, String holder, boolean incoming) {
@@ -179,7 +206,7 @@ public final class LagGuardRules {
         if (tick < this.setbackUntil) {
             return "after a correction";
         }
-        if (this.kbActive && !knockbackTolerant(holder)) {
+        if (this.kbActive && !knockbackTolerant(holder) && !(incoming && storesPushes(holder))) {
             return "knockback";
         }
         if (!incoming && tick < this.blockUntil) {
@@ -192,6 +219,7 @@ public final class LagGuardRules {
         this.grounded = 0;
         this.kbActive = false;
         this.kbAt = Integer.MIN_VALUE / 2;
+        this.pushLetGoAt = Integer.MIN_VALUE / 2;
         this.worldTicks = 0;
         this.streams.clear();
         this.blockUntil = Integer.MIN_VALUE / 2;

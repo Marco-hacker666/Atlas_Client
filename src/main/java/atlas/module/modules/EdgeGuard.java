@@ -114,7 +114,8 @@ public class EdgeGuard extends Module {
 
     public static boolean claimsPush() {
         Module module = Atlas.moduleManager == null ? null : Atlas.moduleManager.modules.get(EdgeGuard.class);
-        return module instanceof EdgeGuard && module.isEnabled() && ((EdgeGuard) module).armed;
+        return atlas.management.Arbiter.pushOwned()
+                || module instanceof EdgeGuard && module.isEnabled() && ((EdgeGuard) module).armed;
     }
 
     private int heldCount() {
@@ -163,7 +164,8 @@ public class EdgeGuard extends Module {
             return;
         }
         this.budget = this.budgetNow();
-        this.armed = this.budget > 0 && this.canArm();
+
+        this.armed = this.budget > 0 && !atlas.management.Arbiter.pushOwned() && this.canArm();
         if (this.holding && this.decision != null) {
             this.heldTick();
         }

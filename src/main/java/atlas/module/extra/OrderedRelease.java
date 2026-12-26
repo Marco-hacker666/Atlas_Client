@@ -10,6 +10,23 @@ public final class OrderedRelease {
     private OrderedRelease() {
     }
 
+    public static <T> Supplier<T> closing(final Supplier<T> held, final Runnable off) {
+        return new Supplier<T>() {
+            private boolean done;
+
+            @Override
+            public T get() {
+                T next = held.get();
+                if (next == null && !this.done) {
+                    this.done = true;
+                    off.run();
+                    next = held.get();
+                }
+                return next;
+            }
+        };
+    }
+
     public static <T> int release(Queue<FutureTask<?>> tasks, Supplier<T> source, Function<T, ?> originOf,
                                   final Consumer<T> apply, final Supplier<?> connection, boolean clientThread,
                                   Consumer<FutureTask<?>> runner) {

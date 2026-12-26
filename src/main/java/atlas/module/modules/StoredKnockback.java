@@ -1,0 +1,331 @@
+package atlas.module.modules;
+
+import atlas.event.types.EventType;
+import atlas.events.PacketEvent;
+import atlas.management.Arbiter;
+import atlas.management.LagGuard;
+import atlas.management.PacketHolds;
+import atlas.management.PacketHub;
+import atlas.management.ServerSession;
+import atlas.util.ActionLedger;
+import atlas.module.extra.PacketQueue;
+import atlas.util.PushStore;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.Packet;
+import net.minecraft.network.play.server.S00PacketKeepAlive;
+import net.minecraft.network.play.server.S01PacketJoinGame;
+import net.minecraft.network.play.server.S07PacketRespawn;
+import net.minecraft.network.play.server.S08PacketPlayerPosLook;
+import net.minecraft.network.play.server.S12PacketEntityVelocity;
+import net.minecraft.network.play.server.S27PacketExplosion;
+import net.minecraft.network.play.server.S32PacketConfirmTransaction;
+import net.minecraft.network.play.server.S40PacketDisconnect;
+
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Supplier;
+
+final class StoredKnockback {
+    private static final Minecraft mc = Minecraft.getMinecraft();
+    static final String NAME = "Fly";
+
+    private static final double DROP = 3.0;
+
+    private static final Map<String, Integer> LIMITS = new ConcurrentHashMap<String, Integer>();
+
+    private final Fly fly;
+    private final PushStore<Held> store = new PushStore<Held>();
+
+    private final Object lock = new Object();
+    private volatile boolean on;
+
+    private volatile Held lead;
+    private static final long LEAD_WAIT_MS = 4L;
+    private volatile int selfId = Integer.MIN_VALUE;
+    private double startY;
+    private boolean flown;
+
+    private static final class Held {
+        final Packet<?> packet;
+        final Object origin;
+
+        Held(PacketEvent event) {
+            this.packet = event.getPacket();
+            this.origin = PacketQueue.originOf(event);
+        }
+    }
+
+    StoredKnockback(Fly fly) {
+        this.fly = fly;
+        PacketHub.registerIncoming(NAME, this.store::size, this::letAllGo);
+        PacketHolds.register(() -> {
+            int count = this.store.size();
+            return count == 0 ? null : new PacketHolds.Hold(NAME, PacketHolds.Direction.IN, count, this.store.oldest(),
+                    this.store.pushes() + " own knockback", "one at a time over a drop; at once on a correction");
+        }, new PacketHolds.Lease() {
+            @Override
+            public String owner() {
+                return NAME;
+            }
+
+            @Override
+            public long ceilingMs() {
+                return fly.maxHold.getValue() + PacketHolds.LEASE_MARGIN_MS;
+            }
+
+            @Override
+            public void expire() {
+                letAllGo();
+            }
+        });
+    }
+
+    void start() {
+        this.startY = mc.thePlayer == null ? 0.0 : mc.thePlayer.posY;
+        this.flown = false;
+        this.on = true;
+        Arbiter.setPushOwner(NAME, true);
+    }
+
+    void stop() {
+        if (!this.on && this.store.isEmpty()) {
+            return;
+        }
+
+        if (PacketQueue.insideTaskRun()) {
+            this.letAllGo();
+            this.on = false;
+            this.letAllGo();
+        } else {
+            synchronized (this.lock) {
+                this.letAllGo();
+                this.on = false;
+            }
+        }
+        Arbiter.setCarried(NAME, false);
+        Arbiter.setPushOwner(NAME, false);
+    }
+
+    void newWorld() {
+        this.store.clear();
+        this.lead = null;
+        this.flown = false;
+        Arbiter.setCarried(NAME, false);
+    }
+
+    private int limit() {
+        Integer learnt = LIMITS.get(ServerSession.currentServerKey());
+        return learnt == null ? this.fly.maxPushes.getValue() : Math.min(learnt, this.fly.maxPushes.getValue());
+    }
+
+    String suffix() {
+        return (this.store.pushes() > 0 ? "&c" : "") + this.store.pushes() + "/" + this.limit();
+    }
+
+    void packet(PacketEvent event) {
+        this.keep(event);
+        if (!this.on && (!this.store.isEmpty() || this.lead != null)) {
+            this.letAllGo();
+        }
+    }
+
+    private void keep(PacketEvent event) {
+        if (!this.on || event.getType() != EventType.RECEIVE || event.isCancelled() || mc.thePlayer == null || mc.isSingleplayer()) {
+            return;
+        }
+        Packet<?> packet = event.getPacket();
+        if (packet instanceof S08PacketPlayerPosLook || packet instanceof S07PacketRespawn || packet instanceof S01PacketJoinGame
+                || packet instanceof S40PacketDisconnect) {
+            this.letAllGo();
+            return;
+        }
+        boolean velocity = packet instanceof S12PacketEntityVelocity && ((S12PacketEntityVelocity) packet).getEntityID() == this.selfId;
+        boolean blast = packet instanceof S27PacketExplosion && pushes((S27PacketExplosion) packet);
+        if (packet instanceof S00PacketKeepAlive) {
+            synchronized (this.lock) {
+                if (this.store.isEmpty()) {
+                    this.passLead();
+                    if (PacketHub.take(event, NAME)) {
+                        this.letGo(new Held(event));
+                    }
+                    return;
+                }
+            }
+        }
+        if (!velocity && !blast && !(packet instanceof S32PacketConfirmTransaction) && this.store.isEmpty()) {
+            if (this.lead != null) {
+                synchronized (this.lock) {
+                    this.passLead();
+                }
+            }
+            return;
+        }
+        synchronized (this.lock) {
+            long now = System.currentTimeMillis();
+            if (this.store.isEmpty()) {
+                if (packet instanceof S32PacketConfirmTransaction) {
+                    this.wait(event);
+                    return;
+                }
+                if (velocity) {
+                    S12PacketEntityVelocity v = (S12PacketEntityVelocity) packet;
+                    if (this.store.kindOf(v.getMotionX() / 8000.0, v.getMotionY() / 8000.0, v.getMotionZ() / 8000.0) != PushStore.Kind.PUSH) {
+                        this.passLead();
+                        return;
+                    }
+                }
+                if (Arbiter.catching()) {
+                    this.passLead();
+                    return;
+                }
+            }
+            if (!PacketHub.take(event, NAME)) {
+                if (!event.isCancelled() && !PingFix.exempt(packet)) {
+                    this.letAllGo();
+                }
+                return;
+            }
+            if (this.lead != null) {
+                this.store.behind(this.lead, now);
+                this.lead = null;
+            }
+            Held held = new Held(event);
+            if (blast) {
+                S27PacketExplosion b = (S27PacketExplosion) packet;
+                this.store.blast(held, b.func_149149_c(), b.func_149144_d(), b.func_149147_e(), now);
+            } else if (velocity) {
+                S12PacketEntityVelocity v = (S12PacketEntityVelocity) packet;
+                int before = this.store.velocities();
+                PushStore.Kind kind = this.store.velocity(held, v.getMotionX() / 8000.0, v.getMotionY() / 8000.0, v.getMotionZ() / 8000.0, now);
+                if (kind == PushStore.Kind.SPOILED) {
+                    LIMITS.merge(ServerSession.currentServerKey(), Math.max(1, before), Math::min);
+                }
+            } else {
+                this.store.behind(held, now);
+                return;
+            }
+            ActionLedger.note(NAME, "held-self");
+            while (this.store.pushes() > this.limit()) {
+                this.handOver(this.store::next);
+            }
+        }
+    }
+
+    private void wait(PacketEvent event) {
+        this.passLead();
+        if (Arbiter.catching() || LagGuard.capMs(NAME) <= 0L || !PacketHub.take(event, NAME)) {
+            return;
+        }
+        final Held transaction = new Held(event);
+        this.lead = transaction;
+        mc.getNetHandler().getNetworkManager().channel().eventLoop().schedule(() -> {
+            synchronized (this.lock) {
+                if (this.lead == transaction) {
+                    this.passLead();
+                }
+            }
+        }, LEAD_WAIT_MS, java.util.concurrent.TimeUnit.MILLISECONDS);
+    }
+
+    private void passLead() {
+        Held waited = this.lead;
+        if (waited != null) {
+            this.lead = null;
+            this.letGo(waited);
+        }
+    }
+
+    private static boolean pushes(S27PacketExplosion packet) {
+        return packet.func_149149_c() != 0.0F || packet.func_149144_d() != 0.0F || packet.func_149147_e() != 0.0F;
+    }
+
+    void tick() {
+        this.selfId = mc.thePlayer.getEntityId();
+        if (!this.on) {
+            return;
+        }
+        if (mc.thePlayer.isDead || Arbiter.catching()) {
+            if (Arbiter.catching() && !this.store.isEmpty()) {
+                Arbiter.yielded(NAME);
+            }
+            this.letAllGo();
+            Arbiter.setCarried(NAME, false);
+            return;
+        }
+        if (mc.thePlayer.onGround) {
+            this.startY = mc.thePlayer.posY;
+            Arbiter.setCarried(NAME, false);
+            if (this.flown && this.store.pushes() == 0) {
+                this.flown = false;
+                this.letAllGo();
+                if (this.fly.autoDisable.getValue()) {
+                    this.fly.setEnabled(false);
+                    return;
+                }
+            }
+        } else {
+            boolean over = overDrop();
+            Arbiter.setCarried(NAME, over && this.store.pushes() > 0);
+            if (over && this.store.pushes() > 0 && PushStore.due(mc.thePlayer.posY, mc.thePlayer.motionY, this.startY)) {
+                this.letOneGo();
+                this.flown = true;
+                Arbiter.setCarried(NAME, this.store.pushes() > 0);
+            }
+        }
+        long oldest = this.store.oldest();
+        if (oldest > 0L && System.currentTimeMillis() - oldest > Math.min(this.fly.maxHold.getValue(), LagGuard.capMs(NAME))) {
+            if (this.store.pushes() > 0) {
+                this.letOneGo();
+            } else {
+                this.letAllGo();
+            }
+        }
+    }
+
+    private static boolean overDrop() {
+        return mc.theWorld.getCollidingBoundingBoxes(mc.thePlayer, mc.thePlayer.getEntityBoundingBox().addCoord(0.0, -DROP, 0.0)).isEmpty();
+    }
+
+    private void letOneGo() {
+        synchronized (this.lock) {
+            long oldest = this.store.oldest();
+            LagGuard.pushLetGo(NAME, oldest == 0L ? 0L : System.currentTimeMillis() - oldest);
+            this.handOver(this.store::next);
+        }
+    }
+
+    private void letAllGo() {
+        if (PacketQueue.insideTaskRun()) {
+            this.handOver(this.store::all);
+            this.passLead();
+            return;
+        }
+        synchronized (this.lock) {
+            this.handOver(this.store::all);
+            this.passLead();
+        }
+    }
+
+    private void letGo(Held one) {
+        this.handOver(() -> java.util.Collections.singletonList(one));
+    }
+
+    private void handOver(final Supplier<List<Held>> taken) {
+        int n = PacketQueue.releaseInOrder(new Supplier<Held>() {
+            private Iterator<Held> packets;
+
+            @Override
+            public Held get() {
+                if (this.packets == null) {
+                    this.packets = taken.get().iterator();
+                }
+                return this.packets.hasNext() ? this.packets.next() : null;
+            }
+        }, held -> held.packet, held -> held.origin);
+        if (n > 1) {
+            ActionLedger.note(NAME, "release-self", n);
+        }
+    }
+}

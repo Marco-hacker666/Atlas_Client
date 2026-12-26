@@ -65,7 +65,7 @@ public final class PacketHub {
                     || (holder.incoming ? !incoming : !outgoing) || held(holder) == 0) {
                 continue;
             }
-            if (keepStreams && holder.incoming && LagGuard.isWholeStream(holder.name)) {
+            if (keepStreams && holder.incoming && (LagGuard.isWholeStream(holder.name) || LagGuardRules.storesPushes(holder.name))) {
                 continue;
             }
             try {

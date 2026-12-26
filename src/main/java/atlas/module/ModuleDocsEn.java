@@ -362,7 +362,10 @@ final class ModuleDocsEn {
         d("AutoAnduril", "Switches to the Andúril sword at intervals for its speed effect, then back.");
         d("InventoryClicker", "Clicks quickly over inventory slots while the mouse is held and dragged.");
 
-        d("Fly", "Flight.");
+        d("Fly", "Flight. For Grim use GRIM, STORED_KNOCKBACK or GHOST_BLOCK; the other modes are only for servers without an anticheat.");
+        help("Fly", "mode", "GRIM: hold jump on flat ground, or jump off an edge, and you stand still in the air instead of falling. With a bow in the hotbar and arrows on you, W, A, S and D fly that way (it shoots itself for the push); let go and you stand where you are and lose no health. Punch flies furthest, each arrow costs about half a heart, that is some 10 blocks when flying straight. Auras wait while you fly. Hold jump to climb, sneak to drop (taken off from flat ground, sneak is how you land). A hit or a blast carries you on too. Without a bow, and with nobody hitting you, it only stands still. STORED_KNOCKBACK: take hits to store them, jump off, and they are let go in the air one at a time; other players stand still on your screen while they are kept. GHOST_BLOCK: ONLY where you can NOT place blocks (next to a spawn, above the build height): walks on blocks the server has taken back, up as you go while jump is held; your Scaffold settings are not touched; needs a block in the hotbar, 40 seconds at most, and the world stands still meanwhile. Where you can place blocks use Scaffold.");
+        help("Fly", "max-pushes", "STORED_KNOCKBACK: how many pushes are kept at most; hit again when full, the oldest one is taken first. Some anticheats spoil a push when too many wait; once seen, fewer are kept on that server.");
+        help("Fly", "max-hold", "STORED_KNOCKBACK: how long one push is kept at most, in milliseconds; after that it is simply taken.");
         d("Speed", "Moves faster.");
         d("LongJump", "Jumps further.");
         d("Jesus", "Walk on water.");

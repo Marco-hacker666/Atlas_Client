@@ -47,7 +47,7 @@ public class AntiVoid extends Module {
         if (longJump != null && longJump.isJumping()) {
             return false;
         }
-        if (placing()) {
+        if (placing() || atlas.management.Arbiter.carried()) {
             return false;
         }
         return !this.combatOnly.getValue() || !inCombat();

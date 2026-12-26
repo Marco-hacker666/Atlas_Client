@@ -1,0 +1,137 @@
+package atlas.util;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.List;
+
+public final class PushStore<T> {
+    public enum Kind { PUSH, EMPTY, SPOILED }
+
+    static final long PAIR_MS = 60L;
+
+    static final long LEAD_MS = 10L;
+
+    private static final class Entry<T> {
+        final T item;
+
+        final Kind kind;
+        final long at;
+
+        final boolean joined;
+
+        Entry(T item, Kind kind, long at, boolean joined) {
+            this.item = item;
+            this.kind = kind;
+            this.at = at;
+            this.joined = joined;
+        }
+    }
+
+    private final ArrayDeque<Entry<T>> entries = new ArrayDeque<Entry<T>>();
+    private int pushes;
+    private double lastAcross;
+    private long blastAt = Long.MIN_VALUE / 2;
+
+    public synchronized Kind kindOf(double x, double y, double z) {
+        double across = Math.hypot(x, z);
+        if (this.pushes > 0 && Math.abs(y) < 0.01 && across > 0.01 && across < this.lastAcross * 0.75) {
+            return Kind.SPOILED;
+        }
+        return y > 0.08 || across > 0.15 ? Kind.PUSH : Kind.EMPTY;
+    }
+
+    public synchronized Kind velocity(T item, double x, double y, double z, long now) {
+        boolean joined = !this.entries.isEmpty() && now - this.blastAt <= PAIR_MS;
+        this.blastAt = Long.MIN_VALUE / 2;
+        Kind kind = joined ? Kind.PUSH : this.kindOf(x, y, z);
+        if (kind == Kind.PUSH) {
+            this.lastAcross = Math.hypot(x, z);
+        }
+        this.put(new Entry<T>(item, kind, now, joined));
+        return kind;
+    }
+
+    public synchronized void blast(T item, double x, double y, double z, long now) {
+        this.lastAcross = Math.hypot(x, z);
+        this.blastAt = now;
+        this.put(new Entry<T>(item, Kind.PUSH, now, false));
+    }
+
+    public synchronized void behind(T item, long now) {
+        this.entries.addLast(new Entry<T>(item, null, now, false));
+    }
+
+    private void put(Entry<T> entry) {
+        this.entries.addLast(entry);
+        if (entry.kind == Kind.PUSH && !entry.joined) {
+            this.pushes++;
+        }
+    }
+
+    public synchronized List<T> next() {
+        List<T> out = new ArrayList<T>();
+        boolean taken = false;
+        Entry<T> last = null;
+        while (!this.entries.isEmpty()) {
+            Entry<T> entry = this.entries.peekFirst();
+            if (taken && entry.kind != null && !entry.joined) {
+                if (last.kind == null && entry.at - last.at <= LEAD_MS) {
+                    out.remove(out.size() - 1);
+                    this.entries.addFirst(last);
+                }
+                break;
+            }
+            last = entry;
+            this.entries.pollFirst();
+            if (entry.kind == Kind.PUSH && !entry.joined) {
+                this.pushes--;
+                taken = true;
+            }
+            out.add(entry.item);
+        }
+        return out;
+    }
+
+    public synchronized List<T> all() {
+        List<T> out = new ArrayList<T>();
+        for (Entry<T> entry : this.entries) {
+            out.add(entry.item);
+        }
+        this.clear();
+        return out;
+    }
+
+    public synchronized void clear() {
+        this.entries.clear();
+        this.pushes = 0;
+        this.blastAt = Long.MIN_VALUE / 2;
+    }
+
+    public synchronized int velocities() {
+        int n = 0;
+        for (Entry<T> entry : this.entries) {
+            n += entry.kind != null && !entry.joined ? 1 : 0;
+        }
+        return n;
+    }
+
+    public synchronized int pushes() {
+        return this.pushes;
+    }
+
+    public synchronized int size() {
+        return this.entries.size();
+    }
+
+    public synchronized boolean isEmpty() {
+        return this.entries.isEmpty();
+    }
+
+    public synchronized long oldest() {
+        return this.entries.isEmpty() ? 0L : this.entries.peekFirst().at;
+    }
+
+    public static boolean due(double y, double motionY, double startY) {
+        return motionY < 0.0 && y + motionY < startY;
+    }
+}

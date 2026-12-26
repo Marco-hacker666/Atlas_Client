@@ -311,6 +311,55 @@ public class OrderedReleaseTest {
     }
 
     @Test
+    public void switchedOffInTheMiddleNothingGetsAhead() throws InterruptedException {
+        for (int round = 0; round < 400; round++) {
+            this.applied.clear();
+            final int count = 300;
+            final int offAfter = 20 + round % 200;
+            final Queue<String> held = new ConcurrentLinkedQueue<String>();
+            final java.util.concurrent.atomic.AtomicBoolean on = new java.util.concurrent.atomic.AtomicBoolean(true);
+            Thread network = new Thread(new Runnable() {
+                @Override
+                public void run() {
+                    for (int i = 0; i < count; i++) {
+                        final String packet = String.valueOf(i);
+                        if (on.get()) {
+                            held.add(packet);
+                            if (!on.get()) {
+                                release(held, false);
+                            }
+                        } else {
+                            queue(new Runnable() {
+                                @Override
+                                public void run() {
+                                    OrderedReleaseTest.this.apply.accept(packet);
+                                }
+                            });
+                        }
+                    }
+                }
+            });
+            network.start();
+            while (held.size() < offAfter) {
+                Thread.yield();
+            }
+            OrderedRelease.release(this.tasks, OrderedRelease.closing(poll(held), new Runnable() {
+                @Override
+                public void run() {
+                    on.set(false);
+                }
+            }), this.originOf, this.apply, this.current, true, RUN);
+            network.join();
+            gameLoop();
+            List<String> all = new ArrayList<String>();
+            for (int i = 0; i < count; i++) {
+                all.add(String.valueOf(i));
+            }
+            assertEquals("round " + round, all, this.applied);
+        }
+    }
+
+    @Test
     public void withoutAConnectionNothingIsQueued() {
         this.connection.set(null);
         Queue<String> held = new ConcurrentLinkedQueue<String>(Arrays.asList("1", "2"));

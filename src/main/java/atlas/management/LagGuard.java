@@ -149,11 +149,15 @@ public final class LagGuard {
 
     private static void onKnockback() {
         RULES.knockback(tick);
-        int out = letGoOutgoing();
 
-        int in = PacketHub.letGoGuarded(false, true, true);
+        final int in = PacketHub.letGoGuarded(false, true, true);
         windowWasOpen = true;
-        log("KB     window opens; let go: " + out + " outgoing, " + in + " incoming");
+
+        if (mc.isCallingFromMinecraftThread()) {
+            log("KB     window opens; let go: " + letGoOutgoing() + " outgoing, " + in + " incoming");
+        } else {
+            mc.addScheduledTask(() -> log("KB     window opens; let go: " + letGoOutgoing() + " outgoing, " + in + " incoming"));
+        }
     }
 
     private static int endHolds() {

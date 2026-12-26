@@ -34,6 +34,8 @@ public class BlinkManager {
     public Deque<Packet<?>> blinkedPackets = new ConcurrentLinkedDeque<>();
     private volatile boolean releasing = false;
 
+    private final Object queueLock = new Object();
+
     private volatile long blinkSince;
 
     public BlinkManager() {
@@ -84,17 +86,38 @@ public class BlinkManager {
             return false;
         } else if (packet instanceof C0FPacketConfirmTransaction
                 && (holdTransactions.getAsBoolean() || this.blinkModule == BlinkModules.RHYTHM)) {
-            ActionLedger.note(this.blinkModule.moduleName(), "held-send");
-            this.blinkedPackets.offer(packet);
-            return true;
+            return keep(packet);
         } else if (!"Client thread".equals(Thread.currentThread().getName())) {
             return false;
         } else if (packet instanceof C0FPacketConfirmTransaction) {
             return false;
         } else {
-            ActionLedger.note(this.blinkModule.moduleName(), "held-send");
+            return keep(packet);
+        }
+    }
+
+    private boolean keep(Packet<?> packet) {
+        BlinkModules owner;
+        synchronized (this.queueLock) {
+            owner = this.blinkModule;
+            if (owner == BlinkModules.NONE) {
+                return false;
+            }
             this.blinkedPackets.offer(packet);
-            return true;
+        }
+        ActionLedger.note(owner.moduleName(), "held-send");
+        return true;
+    }
+
+    private java.util.List<Packet<?>> end() {
+        synchronized (this.queueLock) {
+            this.blinking = false;
+            this.blinkModule = BlinkModules.NONE;
+            java.util.List<Packet<?>> held = new java.util.ArrayList<Packet<?>>(this.blinkedPackets.size());
+            for (Packet<?> packet; (packet = this.blinkedPackets.poll()) != null; ) {
+                held.add(packet);
+            }
+            return held;
         }
     }
 
@@ -133,21 +156,18 @@ public class BlinkManager {
 
     private void releaseAll() {
         BlinkModules module = this.blinkModule;
-        this.blinking = false;
 
-        this.blinkModule = BlinkModules.NONE;
+        java.util.List<Packet<?>> held = end();
         if (!connected()) {
-            this.blinkedPackets.clear();
             return;
         }
 
-        if (!this.blinkedPackets.isEmpty()) {
-            ActionLedger.note(module.moduleName(), "release", this.blinkedPackets.size());
+        if (!held.isEmpty()) {
+            ActionLedger.note(module.moduleName(), "release", held.size());
         }
-        for (Packet<?> blinkedPacket : blinkedPackets) {
-            send(blinkedPacket);
+        for (Packet<?> packet : held) {
+            send(packet);
         }
-        this.blinkedPackets.clear();
     }
 
     static boolean outlivesCorrection(Packet<?> packet) {
@@ -163,23 +183,18 @@ public class BlinkManager {
         }
     }
 
-    private void discardAllButReplies() {
-        Packet<?> packet;
-        while ((packet = this.blinkedPackets.poll()) != null) {
-            if (packet instanceof C0FPacketConfirmTransaction && connected()) {
-                release(packet);
-            }
-        }
-    }
-
     public void abortForSetback() {
         if (this.blinkModule == BlinkModules.NONE) {
             return;
         }
-        ActionLedger.note(this.blinkModule.moduleName(), "dropped on a correction", this.blinkedPackets.size());
-        discardHeld();
-        this.blinking = false;
-        this.blinkModule = BlinkModules.NONE;
+        BlinkModules module = this.blinkModule;
+        java.util.List<Packet<?>> held = end();
+        ActionLedger.note(module.moduleName(), "dropped on a correction", held.size());
+        for (Packet<?> packet : held) {
+            if (outlivesCorrection(packet) && connected()) {
+                send(packet);
+            }
+        }
     }
 
     public BlinkModules getBlinkingModule() {
@@ -228,12 +243,10 @@ public class BlinkManager {
     }
 
     public void dropForWorldChange(boolean sendReplies) {
-        this.blinking = false;
-        this.blinkModule = BlinkModules.NONE;
-        if (sendReplies) {
-            discardAllButReplies();
-        } else {
-            this.blinkedPackets.clear();
+        for (Packet<?> packet : end()) {
+            if (sendReplies && packet instanceof C0FPacketConfirmTransaction && connected()) {
+                send(packet);
+            }
         }
     }
 

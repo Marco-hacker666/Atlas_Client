@@ -1,5 +1,6 @@
 package atlas.management;
 
+import java.util.concurrent.atomic.AtomicInteger;
 import atlas.enums.BlinkModules;
 import atlas.util.ActionLedger;
 import net.minecraft.network.INetHandler;
@@ -302,5 +303,41 @@ public class BlinkManagerTest {
         blink.discardHeld();
         assertTrue(blink.sent.isEmpty());
         assertTrue(blink.blinkedPackets.isEmpty());
+    }
+
+    @Test
+    public void nothingIsLostWhenTheBlinkEndsOnAnotherThread() throws Exception {
+        final AtomicInteger sent = new AtomicInteger();
+        final BlinkManager blink = new BlinkManager() {
+            @Override
+            protected boolean connected() {
+                return true;
+            }
+
+            @Override
+            protected void send(Packet<?> packet) {
+                sent.incrementAndGet();
+            }
+        };
+        final AtomicInteger kept = new AtomicInteger();
+        final AtomicBoolean done = new AtomicBoolean();
+        Thread offering = new Thread(() -> {
+            for (int i = 0; i < 400000; i++) {
+                if (blink.offerPacket(new C0FPacketConfirmTransaction(0, (short) i, true))) {
+                    kept.incrementAndGet();
+                }
+            }
+            done.set(true);
+        });
+        offering.start();
+        while (!done.get()) {
+            blink.setBlinkState(true, BlinkModules.RHYTHM);
+            blink.setBlinkState(false, BlinkModules.RHYTHM);
+        }
+        offering.join();
+        blink.setBlinkState(false, blink.getBlinkingModule());
+        assertTrue("some were held", kept.get() > 0);
+        assertEquals(0, blink.blinkedPackets.size());
+        assertEquals(kept.get(), sent.get());
     }
 }

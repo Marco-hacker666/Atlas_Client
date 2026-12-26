@@ -151,7 +151,7 @@ public final class BugReport {
                 json.addProperty("report", log);
                 json.addProperty("config", config);
 
-                com.google.gson.JsonObject who = atlas.management.UsageReporter.reportIdentity();
+                com.google.gson.JsonObject who = "runs".equals(kind) ? null : atlas.management.UsageReporter.reportIdentity();
                 if (who != null) {
                     json.add("usage", who);
                 }

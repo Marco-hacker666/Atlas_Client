@@ -63,4 +63,12 @@ public class DiagReporterTest {
         assertTrue(t.startsWith("["));
         assertEquals("short", DiagReporter.tail("short", 100));
     }
+
+    @Test
+    public void theAccountNameOfTheComputerNeverLeavesIt() {
+        String s = DiagReporter.scrub("at C:\\Users\\Anna Maria\\AppData and C:/Users/Anna Maria/x\nUSERNAME=Anna Maria\nCOMPUTERNAME=ANNA-PC\nOS=Windows_NT\nopened by anna maria",
+                "C:\\Users\\Anna Maria", "Anna Maria");
+        assertFalse(s, s.toLowerCase().contains("anna"));
+        assertTrue(s, s.contains("OS=Windows_NT") && s.contains("\\AppData") && s.contains("USERNAME= [removed]"));
+    }
 }

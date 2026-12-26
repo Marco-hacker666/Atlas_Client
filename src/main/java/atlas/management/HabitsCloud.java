@@ -33,7 +33,9 @@ public final class HabitsCloud {
         t.setDaemon(true);
         return t;
     }, new ThreadPoolExecutor.DiscardPolicy());
-    private static volatile boolean sharing = true;
+    private static final java.io.File THEME_FILE = new java.io.File("./config/Atlas/atlas-theme.json");
+
+    private static volatile Boolean sharing;
 
     private HabitsCloud() {
     }
@@ -47,7 +49,24 @@ public final class HabitsCloud {
     }
 
     public static boolean sharing() {
-        return sharing;
+        Boolean value = sharing;
+        if (value == null) {
+            value = saved(THEME_FILE);
+            sharing = value;
+        }
+        return value;
+    }
+
+    static boolean saved(java.io.File file) {
+        if (!file.isFile()) {
+            return true;
+        }
+        try (java.io.Reader reader = new java.io.FileReader(file)) {
+            JsonObject o = new JsonParser().parse(reader).getAsJsonObject();
+            return !o.has("share-dodge-data") || o.get("share-dodge-data").getAsBoolean();
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public static void ask(String name, boolean cracked) {
@@ -95,7 +114,7 @@ public final class HabitsCloud {
         }
         String key = SharedHabits.key(name, cracked);
         SHARED.saw(key, reaction, way);
-        if (!sharing) {
+        if (!sharing()) {
             return;
         }
         final String base = atlas.util.BugReport.relayBase();

@@ -141,8 +141,39 @@ final class DiagReporter {
         return sb.toString();
     }
 
+    private static final String HOME = property("user.home");
+    private static final String ACCOUNT = property("user.name");
+
+    private static final Pattern OWNER_LINE = Pattern.compile("(?im)^(\\s*(?:USERNAME|USERDOMAIN|USERDOMAIN_ROAMINGPROFILE|USERPROFILE|HOMEPATH|COMPUTERNAME"
+            + "|LOGONSERVER|LOGNAME|USER|HOSTNAME)\\s*=).*$");
+
+    private static String property(String name) {
+        try {
+            String s = System.getProperty(name);
+            return s == null ? "" : s;
+        } catch (SecurityException e) {
+            return "";
+        }
+    }
+
     static String scrub(String text) {
-        String out = USER_DIR.matcher(text).replaceAll("$1~");
+        return scrub(text, HOME, ACCOUNT);
+    }
+
+    static String scrub(String text, String home, String account) {
+        String out = text;
+        if (home.length() > 3) {
+            for (String form : new String[]{home.replace('/', '\\'), home.replace('\\', '/'), home.replace('/', '\\').replace("\\", "\\\\")}) {
+                String up = form.substring(0, Math.max(form.lastIndexOf('/'), form.lastIndexOf('\\')) + 1);
+                out = Pattern.compile(Pattern.quote(form), Pattern.CASE_INSENSITIVE).matcher(out)
+                        .replaceAll(java.util.regex.Matcher.quoteReplacement(up + "~"));
+            }
+        }
+        out = OWNER_LINE.matcher(out).replaceAll("$1 [removed]");
+        out = USER_DIR.matcher(out).replaceAll("$1~");
+        if (account.length() >= 3) {
+            out = Pattern.compile("(?<![A-Za-z0-9_])" + Pattern.quote(account) + "(?![A-Za-z0-9_])", Pattern.CASE_INSENSITIVE).matcher(out).replaceAll("~");
+        }
         return TOKEN.matcher(out).replaceAll("[token removed]");
     }
 
@@ -189,6 +220,9 @@ final class DiagReporter {
     }
 
     private static void send(String sid, String player, String kind, String name, String content) {
+        if (!Boolean.TRUE.equals(UsageReporter.consent())) {
+            return;
+        }
         JsonObject o = new JsonObject();
         o.addProperty("sid", sid);
         o.addProperty("player", player.isEmpty() ? "-" : player);

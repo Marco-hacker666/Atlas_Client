@@ -357,8 +357,10 @@ public final class UsageReporter {
         if (Thread.currentThread().getName().equals("Atlas usage stop")) {
             post(o);
         } else {
-            final String player = sessionPlayer;
-            WORKER.execute(() -> DiagReporter.logs(open, player));
+            if (Boolean.TRUE.equals(consent())) {
+                final String player = sessionPlayer;
+                WORKER.execute(() -> DiagReporter.logs(open, player));
+            }
             send("stop", o);
         }
     }

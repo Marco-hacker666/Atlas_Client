@@ -33,7 +33,7 @@ public class Blink extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
 
     public final ModeProperty direction = new ModeProperty("direction", 0,
-            new String[]{"OUTGOING", "BOTH"});
+            new String[]{"OUTGOING", "BOTH"}, () -> false);
     public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"DEFAULT", "PULSE"});
 
     public final BooleanProperty autoSend = new BooleanProperty("auto-send", false);
@@ -55,7 +55,7 @@ public class Blink extends Module {
             () -> !this.autoSend.getValue() && this.autoOff.getValue());
     private long anchoredAt;
 
-    public final IntProperty releaseRate = new IntProperty("release-per-tick", 2, 1, 20);
+    public final IntProperty releaseRate = new IntProperty("release-per-tick", 2, 2, 20);
 
     public final BooleanProperty holdTransactions = new BooleanProperty("hold-transactions", true);
 

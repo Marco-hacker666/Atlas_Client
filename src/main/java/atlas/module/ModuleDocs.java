@@ -1068,7 +1068,7 @@ public final class ModuleDocs {
                 h("位置與大小", "position-*", "offset-*", "scale"),
                 h("顯示條件", "ka-only", "chat-preview"));
         g("Blink",
-                h("扣住", "direction", "mode", "hold-transactions", "auto-off", "timeout"),
+                h("扣住", "mode", "hold-transactions", "auto-off", "timeout"),
                 h("釋放", "auto-send", "send-threshold", "max-drift", "latency-budget", "ping-aware",
                         "release-on-correction", "release-per-tick", "release-every", "release-on-place",
                         "release-on-attack", "release-on-dig"),

@@ -452,7 +452,6 @@ public class TimerRange extends Module {
       blinked = false;
    }
 
-   @SuppressWarnings("unchecked")
    private void drainReceived() {
       if (packetsReceived.isEmpty()) return;
       Object connection = mc.getNetHandler();

@@ -90,7 +90,7 @@ public class WebSocket {
         try {
             boolean secure = "wss".equalsIgnoreCase(this.uri.getScheme());
             int port = this.uri.getPort() > 0 ? this.uri.getPort() : secure ? 443 : 80;
-            raw = secure ? SSLSocketFactory.getDefault().createSocket() : new Socket();
+            raw = new Socket();
             synchronized (this.openLock) {
                 if (mine != this.attempt) {
                     return;
@@ -98,6 +98,21 @@ public class WebSocket {
                 this.socket = raw;
             }
             raw.connect(new InetSocketAddress(this.uri.getHost(), port), 10000);
+            if (secure) {
+                javax.net.ssl.SSLSocket tls = (javax.net.ssl.SSLSocket) ((SSLSocketFactory) SSLSocketFactory.getDefault())
+                        .createSocket(raw, this.uri.getHost(), port, true);
+                raw = tls;
+                javax.net.ssl.SSLParameters rules = tls.getSSLParameters();
+                rules.setEndpointIdentificationAlgorithm("HTTPS");
+                tls.setSSLParameters(rules);
+                synchronized (this.openLock) {
+                    if (this.closed || mine != this.attempt) {
+                        return;
+                    }
+                    this.socket = raw;
+                }
+                tls.startHandshake();
+            }
             OutputStream stream = raw.getOutputStream();
             synchronized (this.openLock) {
                 if (this.closed || mine != this.attempt) {

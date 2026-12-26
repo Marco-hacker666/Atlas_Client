@@ -79,7 +79,8 @@ public class OnlineConfigApplier {
                     continue;
                 }
                 String label = module.getName() + "." + property.getName();
-                if (property instanceof atlas.property.properties.TextProperty) {
+                if (property instanceof atlas.property.properties.TextProperty
+                        || property instanceof atlas.property.properties.KeyProperty) {
                     result.skipped.add(label);
                     continue;
                 }

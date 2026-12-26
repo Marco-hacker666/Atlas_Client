@@ -274,4 +274,29 @@ public class LagManagerTest {
         assertEquals(Collections.<Packet<?>>singletonList(reply), new ArrayList<Packet<?>>(wire));
         assertTrue(lag.packetQueue.isEmpty());
     }
+
+    @Test
+    public void anAttackAfterReleaseAllGoesAtOnce() {
+        final List<Packet<?>> out = new ArrayList<Packet<?>>();
+        LagManager lag = new LagManager() {
+            @Override
+            protected boolean connected() {
+                return true;
+            }
+
+            @Override
+            protected void send(Packet<?> packet) {
+                out.add(packet);
+            }
+        };
+        lag.setDelay(5);
+        for (int i = 0; i < 5; i++) {
+            assertTrue(lag.handlePacket(new C03PacketPlayer(true)));
+        }
+        lag.setDelay(0);
+        lag.releaseAll();
+        assertEquals("every position first", 5, out.size());
+        assertFalse("the attack is not held", lag.handlePacket(new C02PacketUseEntity()));
+        assertEquals(0, lag.packetQueue.size());
+    }
 }

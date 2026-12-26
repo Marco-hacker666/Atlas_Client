@@ -72,6 +72,10 @@ public final class LagGuard {
         return RULES.streamAllowance(tick, holder);
     }
 
+    public static long capMs(String holder) {
+        return RULES.capMs(holder);
+    }
+
     public static void noteHeld(String holder) {
         RULES.held(tick, holder, 0L);
     }

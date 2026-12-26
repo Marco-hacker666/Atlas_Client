@@ -341,9 +341,13 @@ public class LagRange extends Module {
         return false;
     }
 
+    static int withinCap(int ticks, long capMs) {
+        return (int) Math.max(0L, Math.min(ticks, (capMs - 50L) / 50L));
+    }
+
     private void apply(int wanted, String why) {
         int before = this.applied;
-        int next = nextDelay(before, wanted, this.letOut.getValue() == 0);
+        int next = nextDelay(before, withinCap(wanted, atlas.management.LagGuard.capMs(this.getName())), this.letOut.getValue() == 0);
         if (next == before && next == 0) {
             return;
         }
@@ -383,6 +387,10 @@ public class LagRange extends Module {
                         ravenMode ? 0L : this.recoilTime.getValue());
                 if (packet instanceof C02PacketUseEntity) {
                     approachOver();
+
+                    if (this.getName().equals(Atlas.lagManager.holder())) {
+                        Atlas.lagManager.releaseAll();
+                    }
                 }
                 if (ravenMode) {
                     this.raven.released();

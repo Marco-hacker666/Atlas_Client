@@ -155,7 +155,15 @@ public class FakeLag extends Module {
         if (this.mode.getValue() == PING) {
             return (int) Math.max(0.0, this.pingNow);
         }
-        return budgetedDelay(this.rolledDelay, Ping.own(), this.pingBudget.getValue());
+        return (int) withinCap(budgetedDelay(this.rolledDelay, Ping.own(), this.pingBudget.getValue()), guardCap());
+    }
+
+    private static long guardCap() {
+        return atlas.management.LagGuard.capMs("FakeLag");
+    }
+
+    static double withinCap(double delay, long capMs) {
+        return Math.max(0.0, Math.min(delay, capMs - 50.0));
     }
 
     private int recoilMs() {
@@ -848,7 +856,7 @@ public class FakeLag extends Module {
         if (why != null) {
             d = this.pingCurve.reset(now, c);
         } else {
-            d = this.pingCurve.hold(now, c);
+            d = withinCap(this.pingCurve.hold(now, c), guardCap());
             int budget = this.pingBudget.getValue();
             int own = Ping.own();
             if (budget > 0 && own >= 0) {

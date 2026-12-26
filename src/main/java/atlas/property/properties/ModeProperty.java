@@ -36,6 +36,11 @@ public class ModeProperty extends Property<Integer> {
     }
 
     @Override
+    protected boolean supportsOverride() {
+        return true;
+    }
+
+    @Override
     public boolean override(Source source, String owner, Object object) {
         return inRange(object) && super.override(source, owner, object);
     }
@@ -147,7 +152,8 @@ public class ModeProperty extends Property<Integer> {
 
     @Override
     public void write(JsonObject jsonObject) {
-        jsonObject.addProperty(this.getName(), this.getModeString());
+        int index = this.getPersistedValue();
+        jsonObject.addProperty(this.getName(), index >= 0 && index < this.modes.length ? this.modes[index] : "");
     }
 
     public void nextMode() {

@@ -32,6 +32,11 @@ public class BooleanProperty extends Property<Boolean> {
     }
 
     @Override
+    protected boolean supportsOverride() {
+        return true;
+    }
+
+    @Override
     public String getValuePrompt() {
         return "true/false";
     }

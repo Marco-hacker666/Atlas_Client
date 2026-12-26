@@ -246,7 +246,7 @@ public class Config {
         JsonObject object = new JsonObject();
         for (Module module : Atlas.moduleManager.modules.values()) {
             JsonObject moduleObject = new JsonObject();
-            moduleObject.addProperty("toggled", module.isEnabled());
+            moduleObject.addProperty("toggled", module.isEnabled() && !module.isLent());
             moduleObject.addProperty("key", module.getKey());
             moduleObject.addProperty("hidden", module.isHidden());
 

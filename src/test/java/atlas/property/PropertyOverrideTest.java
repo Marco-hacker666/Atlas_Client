@@ -166,6 +166,6 @@ public class PropertyOverrideTest {
 
     @Test(expected = UnsupportedOperationException.class)
     public void propertiesThatCannotSaveTheirBaseRefuseOverrides() {
-        new BooleanProperty("flag", true).override(Property.Source.TRIAL, "AutoTune", false);
+        new atlas.property.properties.PercentProperty("share", 100).override(Property.Source.TRIAL, "AutoTune", 50);
     }
 }

@@ -1756,7 +1756,7 @@ public class Scaffold extends Module {
         Packet<?> packet = event.getPacket();
         if (packet instanceof S08PacketPlayerPosLook) {
             this.correctionPending = true;
-        } else if (packet instanceof S23PacketBlockChange && !this.placedAt.isEmpty()) {
+        } else if (packet instanceof S23PacketBlockChange && !this.placedAt.isEmpty() && !this.isLent()) {
             S23PacketBlockChange change = (S23PacketBlockChange) packet;
             BlockPos pos = change.getBlockPosition();
             if (pos != null && change.getBlockState() != null

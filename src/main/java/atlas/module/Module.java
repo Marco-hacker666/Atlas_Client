@@ -129,6 +129,16 @@ public abstract class Module {
         this.key = integer;
     }
 
+    private volatile boolean lent;
+
+    public void setLent(boolean lent) {
+        this.lent = lent;
+    }
+
+    public boolean isLent() {
+        return this.lent;
+    }
+
     public boolean isHidden() {
         return this.hidden;
     }

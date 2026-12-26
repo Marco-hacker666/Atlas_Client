@@ -54,10 +54,16 @@ public class AutoAuth extends Module {
             return;
         }
 
-        S02PacketChat packet = (S02PacketChat) event.getPacket();
-        String message = packet.getChatComponent().getUnformattedText();
+        final String message = net.minecraft.util.EnumChatFormatting.getTextWithoutFormattingCodes(
+                ((S02PacketChat) event.getPacket()).getChatComponent().getUnformattedText());
+        if (message != null && AuthPrompt.from(message) != null) {
+            mc.addScheduledTask(() -> this.asked(message));
+        }
+    }
+
+    private void asked(String message) {
         AuthPrompt prompt = AuthPrompt.from(message);
-        if (prompt == null) {
+        if (prompt == null || !this.isEnabled()) {
             return;
         }
         if (this.answers >= MOST_ANSWERS || System.currentTimeMillis() - this.joinedAt > ASKED_WITHIN_MS
@@ -136,6 +142,9 @@ public class AutoAuth extends Module {
     }
 
     static boolean writtenByAPlayer(String before, java.util.Collection<String> players, String own) {
+        if (before.matches("(?s)\\s*(?:\\[[^\\]]{1,30}\\]\\s*)*<[^<>]{1,40}>\\s.*")) {
+            return true;
+        }
         for (String name : players) {
             if (name.length() >= 3 && !name.equalsIgnoreCase(own) && java.util.regex.Pattern.compile("(?<![A-Za-z0-9_])" + java.util.regex.Pattern.quote(name)
                     + "(?![A-Za-z0-9_])", java.util.regex.Pattern.CASE_INSENSITIVE).matcher(before).find()) {

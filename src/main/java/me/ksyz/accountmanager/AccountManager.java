@@ -27,9 +27,8 @@ public class AccountManager {
         if (!file.exists()) {
             try {
                 if (file.getParentFile().exists() || file.getParentFile().mkdirs()) {
-                    if (file.createNewFile()) {
-                        System.out.print("Successfully created atlas.accounts.json!");
-                    }
+                    java.nio.file.Files.write(file.toPath(), "[]".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    System.out.print("Successfully created atlas.accounts.json!");
                 }
             } catch (IOException e) {
                 System.err.print("Couldn't create atlas.accounts.json!");

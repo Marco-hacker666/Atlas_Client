@@ -136,6 +136,125 @@ public class AccountStoreTest {
         assertEquals(1000000000000L, file().lastModified());
     }
 
+    private static List<String> names(List<Account> list) {
+        List<String> out = new ArrayList<String>();
+        for (Account a : list) {
+            out.add(a.getUsername());
+        }
+        return out;
+    }
+
+    private void later() throws Exception {
+        assertTrue(file().setLastModified(file().lastModified() + 5000L));
+    }
+
+    @Test
+    public void twoGamesOnOneFileLoseNothing() throws Exception {
+        AccountStore a = new AccountStore(file()), b = new AccountStore(file());
+        List<Account> inA = new ArrayList<Account>(), inB = new ArrayList<Account>();
+        inA.add(account("One", "refresh-1", "access-1"));
+        inA.add(account("Two", "refresh-2", "access-2"));
+        assertTrue(a.save(inA));
+        b.load(inB);
+        Account signingIn = inB.get(0);
+        inB.add(account("FromB", "refresh-b", "access-b"));
+        assertTrue(b.save(inB));
+        later();
+        inA.add(Account.cracked("FromA"));
+        inA.get(1).setRefreshToken("refresh-2-new");
+        assertTrue(a.save(inA));
+        assertEquals(java.util.Arrays.asList("One", "Two", "FromA", "FromB"), names(inA));
+        assertEquals("refresh-b", inA.get(3).getRefreshToken());
+        later();
+        b.load(inB);
+        assertEquals(4, inB.size());
+        assertSame("a sign-in that is on its way keeps its account", signingIn, inB.get(0));
+        assertEquals("and a token the other one renewed is taken", "refresh-2-new", inB.get(1).getRefreshToken());
+        inB.remove(0);
+        assertTrue(b.save(inB));
+        later();
+        inA.get(2).setUnban(3L);
+        assertTrue(a.save(inA));
+        assertFalse("what the other one removed does not come back", names(inA).contains("One"));
+        assertEquals(3, load(file()).size());
+    }
+
+    @Test
+    public void whatChangedHereWinsOverTheFile() throws Exception {
+        AccountStore a = new AccountStore(file()), b = new AccountStore(file());
+        List<Account> inA = new ArrayList<Account>(), inB = new ArrayList<Account>();
+        inA.add(account("One", "refresh-1", "access-1"));
+        a.save(inA);
+        b.load(inB);
+        inB.get(0).setUnban(9L);
+        b.save(inB);
+        later();
+        inA.get(0).setRefreshToken("signed-in-again");
+        a.save(inA);
+        assertEquals("signed-in-again", load(file()).get(0).getRefreshToken());
+    }
+
+    @Test
+    public void aFileInUseIsNotABrokenOne() throws Exception {
+        org.junit.Assume.assumeTrue(System.getProperty("os.name").startsWith("Windows"));
+        List<Account> list = new ArrayList<Account>();
+        list.add(account("One", "refresh-1", "access-1"));
+        new AccountStore(file()).save(list);
+        AccountStore store = new AccountStore(file());
+        List<Account> late = new ArrayList<Account>();
+        java.io.RandomAccessFile held = new java.io.RandomAccessFile(file(), "rw");
+        held.getChannel().lock();
+        store.load(late);
+        assertTrue(late.isEmpty());
+        late.add(Account.cracked("New"));
+        assertFalse("not saved over a list nobody read", store.save(late));
+        held.close();
+        assertFalse(new File(file().getPath() + ".broken").exists());
+        assertTrue(store.save(late));
+        assertEquals(java.util.Arrays.asList("New", "One"), names(load(file())));
+    }
+
+    @Test
+    public void aRemovedAccountIsNotKeptInTheCopies() throws Exception {
+        AccountStore store = new AccountStore(file());
+        List<Account> list = new ArrayList<Account>();
+        list.add(account("One", "refresh-1", "access-1"));
+        list.add(account("Two", "refresh-2", "access-2"));
+        store.save(list);
+        write(new File(file().getPath() + ".broken"), "refresh-1");
+        list.remove(0);
+        store.save(list);
+        assertFalse(new File(file().getPath() + ".broken").exists());
+        assertFalse(read(new File(file().getPath() + ".bak")).contains("One"));
+        list.clear();
+        store.save(list);
+        write(file(), "");
+        assertTrue("and does not come back from them", load(file()).isEmpty());
+    }
+
+    @Test
+    public void aListThatWasDeletedStaysDeleted() throws Exception {
+        AccountStore store = new AccountStore(file());
+        List<Account> list = new ArrayList<Account>();
+        list.add(account("One", "refresh-1", "access-1"));
+        store.save(list);
+        list.get(0).setUnban(5L);
+        store.save(list);
+        assertTrue(file().delete());
+        assertTrue(load(file()).isEmpty());
+        write(file(), "[]");
+        assertTrue("what the game writes at its start", load(file()).isEmpty());
+    }
+
+    @Test
+    public void aTokenAnOlderAtlasEncryptedAgainIsRead() {
+        assertEquals("token", TokenVault.decrypt(wrapped(TokenVault.encrypt("token", false))));
+    }
+
+    private static String wrapped(String shortForm) {
+        return TokenVault.seal(shortForm, true);
+    }
+
     @Test
     public void theShortKeyWorksAndIsReadByEveryJava() {
         String sealed = TokenVault.encrypt("token", false);

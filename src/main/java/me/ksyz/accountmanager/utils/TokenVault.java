@@ -38,6 +38,10 @@ public final class TokenVault {
         if (plain == null || plain.isEmpty() || isEncrypted(plain)) {
             return plain == null ? "" : plain;
         }
+        return seal(plain, full);
+    }
+
+    static String seal(String plain, boolean full) {
         try {
             byte[] nonce = new byte[NONCE];
             RANDOM.nextBytes(nonce);
@@ -55,9 +59,15 @@ public final class TokenVault {
     }
 
     public static String decrypt(String stored) {
-        if (!isEncrypted(stored)) {
-            return stored == null ? "" : stored;
+        String out = stored == null ? "" : stored;
+
+        for (int i = 0; i < 4 && isEncrypted(out); i++) {
+            out = open(out);
         }
+        return isEncrypted(out) ? "" : out;
+    }
+
+    private static String open(String stored) {
         try {
             byte[] in = Base64.getDecoder().decode(stored.substring(PREFIX.length()));
             if (in.length <= NONCE) {

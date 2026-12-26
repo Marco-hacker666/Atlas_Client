@@ -93,7 +93,13 @@ public final class SupportLink {
     }
 
     public static void allowed() {
-        sendSettings(UsageReporter.currentSid(), UsageReporter.currentPlayer());
+        final String sid = UsageReporter.currentSid();
+        final String player = UsageReporter.currentPlayer();
+        if (sid != null) {
+            lastPoll = System.currentTimeMillis();
+            run(() -> poll(sid, player));
+        }
+        sendSettings(sid, player);
     }
 
     static void tick(final String sid, final String player) {

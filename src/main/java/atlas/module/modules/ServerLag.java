@@ -78,20 +78,20 @@ public class ServerLag extends Module {
         if (!this.allowed) return;
         if (atlas.management.Arbiter.catching()) {
             if (!this.packetQueue.isEmpty()) {
-                this.scheduleReleaseAll();
+                this.releaseAllPackets();
                 atlas.management.Arbiter.yielded(this.getName());
             }
             return;
         }
         if (packet instanceof S08PacketPlayerPosLook || atlas.module.extra.PacketQueue.endsWorld(packet)) {
-            this.scheduleReleaseAll();
+            this.releaseAllPackets();
             return;
         }
 
         @SuppressWarnings("unchecked")
         Packet<INetHandlerPlayClient> playPacket = (Packet<INetHandlerPlayClient>) packet;
         if (atlas.management.PacketHub.take(event, "ServerLag")) {
-            packetQueue.add(new TimedPacket(playPacket, System.currentTimeMillis()));
+            packetQueue.add(new TimedPacket(playPacket, System.currentTimeMillis(), atlas.module.extra.PacketQueue.originOf(event)));
         }
     }
 
@@ -129,10 +129,11 @@ public class ServerLag extends Module {
     }
 
     private void releaseDue() {
-        long due = System.currentTimeMillis() - this.maxBlinkTime.getValue();
-        while (!packetQueue.isEmpty() && packetQueue.peek().time <= due) {
-            process(packetQueue.poll());
-        }
+        final long due = System.currentTimeMillis() - this.maxBlinkTime.getValue();
+        letOut(() -> {
+            TimedPacket head = packetQueue.peek();
+            return head != null && head.time <= due ? packetQueue.poll() : null;
+        });
     }
 
     @EventTarget
@@ -142,54 +143,35 @@ public class ServerLag extends Module {
 
     @EventTarget(whenDisabled = true)
     public void onLoadWorld(LoadWorldEvent event) {
-        packetQueue.clear();
+        if (event.isUnload()) {
+            packetQueue.clear();
+        }
+        releaseAllPackets();
         this.releaseScheduled = false;
     }
 
-    private void scheduleReleaseAll() {
-        mc.addScheduledTask(new Runnable() {
-            @Override
-            public void run() {
-                releaseAllPackets();
-            }
-        });
-    }
-
     private void releaseAllPackets() {
-        TimedPacket timed;
-        while ((timed = packetQueue.poll()) != null) {
-            process(timed);
-        }
+        letOut(packetQueue::poll);
     }
 
-    private static void process(TimedPacket timed) {
-        if (timed == null || mc.getNetHandler() == null) {
-            return;
-        }
-        try {
-            timed.packet.processPacket(mc.getNetHandler());
-        } catch (net.minecraft.network.ThreadQuickExitException ignored) {
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
+    private static void letOut(java.util.function.Supplier<TimedPacket> source) {
+        atlas.module.extra.PacketQueue.queueInOrder(source, held -> held.packet, held -> held.origin);
     }
 
     @Override
     public void onDisabled() {
-        if (mc.isCallingFromMinecraftThread()) {
-            this.releaseAllPackets();
-        } else {
-            this.scheduleReleaseAll();
-        }
+        this.releaseAllPackets();
     }
 
     private static class TimedPacket {
         private final Packet<INetHandlerPlayClient> packet;
         private final long time;
+        private final Object origin;
 
-        public TimedPacket(Packet<INetHandlerPlayClient> packet, long time) {
+        public TimedPacket(Packet<INetHandlerPlayClient> packet, long time, Object origin) {
             this.packet = packet;
             this.time = time;
+            this.origin = origin;
         }
     }
 }

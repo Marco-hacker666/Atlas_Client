@@ -100,6 +100,7 @@ public class DelayManager {
             this.delayedPacket.offer(packet);
             return true;
         } else {
+            this.releaseDelayed();
             this.clearDelayState();
             return false;
         }

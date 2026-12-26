@@ -213,9 +213,12 @@ public class KnockbackDelay extends Module {
 
     @EventTarget(whenDisabled = true)
     public void onLoadWorld(LoadWorldEvent event) {
-        synchronized (this.lock) {
+        if (event.isUnload()) {
             this.line.clear();
             this.leadOnly = false;
+        } else if (!this.line.isEmpty()) {
+            this.flushRequested = true;
+            this.startReleaser();
         }
         this.releaseAt = 0L;
         this.groundedTicks = 0;
@@ -332,13 +335,7 @@ public class KnockbackDelay extends Module {
             return;
         }
         if (!this.isEnabled()) {
-            if (!mc.isCallingFromMinecraftThread()) {
-                synchronized (this.lock) {
-                    if (!this.line.isEmpty()) {
-                        this.drainNow();
-                    }
-                }
-            }
+            this.letHeldGoFirst();
             return;
         }
         Packet<?> packet = event.getPacket();
@@ -352,6 +349,7 @@ public class KnockbackDelay extends Module {
             return;
         }
         if (mc.thePlayer == null || mc.theWorld == null || mc.isSingleplayer() || mc.thePlayer.ticksExisted < 20) {
+            this.letHeldGoFirst();
             return;
         }
         if (Arbiter.catching()) {
@@ -406,6 +404,7 @@ public class KnockbackDelay extends Module {
             return;
         }
         if (mc.thePlayer == null || mc.theWorld == null || mc.isSingleplayer() || mc.thePlayer.ticksExisted < 20) {
+            this.letHeldGoFirst();
             return;
         }
         synchronized (this.lock) {
@@ -526,6 +525,17 @@ public class KnockbackDelay extends Module {
         }
         if (!event.isCancelled()) {
             this.flush();
+        }
+    }
+
+    private void letHeldGoFirst() {
+        if (mc.isCallingFromMinecraftThread()) {
+            return;
+        }
+        synchronized (this.lock) {
+            if (!this.line.isEmpty()) {
+                this.drainNow();
+            }
         }
     }
 

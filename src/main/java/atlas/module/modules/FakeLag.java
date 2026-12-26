@@ -3,6 +3,7 @@ package atlas.module.modules;
 import atlas.util.AsyncLog;
 import atlas.event.EventTarget;
 import atlas.event.types.EventType;
+import atlas.event.types.Priority;
 import atlas.events.PacketEvent;
 import atlas.events.TickEvent;
 import atlas.module.Module;
@@ -268,6 +269,7 @@ public class FakeLag extends Module {
     public void onEnabled() {
         this.queue.clear();
         this.flushRequested = false;
+        this.worldEnds = false;
         this.attackQueued = false;
         this.releasing = false;
         this.lastSent = null;
@@ -299,6 +301,43 @@ public class FakeLag extends Module {
         endEngagement();
         this.lastSent = null;
         this.currentTarget = null;
+    }
+
+    @EventTarget(Priority.HIGHEST)
+    public void onLoadWorld(atlas.events.LoadWorldEvent event) {
+        leaveWorld(!event.isUnload() && mc.getNetHandler() != null);
+    }
+
+    private volatile boolean worldEnds;
+
+    private void leaveWorld(boolean answer) {
+        this.worldEnds = false;
+        java.util.List<Packet<?>> owed = new java.util.ArrayList<Packet<?>>();
+        for (Held held; (held = this.queue.poll()) != null; ) {
+            if (isOwed(held.packet)) {
+                owed.add(held.packet);
+            }
+        }
+        this.heldHit = null;
+        this.heldHitTarget = null;
+        this.attackQueued = false;
+        this.lastSent = null;
+        this.easing = false;
+        this.drainingOut = false;
+        this.holdAllowed = false;
+        this.currentTarget = null;
+        this.engagedWith = null;
+        this.episodeStart = 0L;
+        if (answer) {
+            for (Packet<?> packet : owed) {
+                send(packet);
+            }
+        }
+    }
+
+    static boolean isOwed(Packet<?> packet) {
+        return packet instanceof net.minecraft.network.play.client.C0FPacketConfirmTransaction
+                || packet instanceof net.minecraft.network.play.client.C00PacketKeepAlive;
     }
 
     private static boolean delayable(Packet<?> packet) {
@@ -354,6 +393,11 @@ public class FakeLag extends Module {
 
         if (event.getType() == EventType.RECEIVE) {
             if (packet instanceof S08PacketPlayerPosLook || packet instanceof S07PacketRespawn) {
+                if (packet instanceof S07PacketRespawn && mc.theWorld != null
+                        && ((S07PacketRespawn) packet).getDimensionID() != mc.theWorld.provider.getDimensionId()) {
+                    this.worldEnds = true;
+                }
+
                 this.flushRequested = true;
                 this.recoilUntil = System.currentTimeMillis()
                         + Math.max(recoilMs(), this.flagPause.getValue());
@@ -376,6 +420,9 @@ public class FakeLag extends Module {
 
         if (this.releasing || mc.thePlayer == null || mc.theWorld == null) {
             return;
+        }
+        if (this.worldEnds) {
+            leaveWorld(true);
         }
 
         if (this.flushRequested && packet instanceof C03PacketPlayer.C06PacketPlayerPosLook) {
@@ -591,6 +638,9 @@ public class FakeLag extends Module {
 
             this.episodeStart = 0L;
             return;
+        }
+        if (this.worldEnds) {
+            leaveWorld(true);
         }
 
         closeEpisode("drained");

@@ -14,7 +14,6 @@ import atlas.property.properties.FloatProperty;
 import atlas.property.properties.IntProperty;
 import atlas.property.properties.ModeProperty;
 import atlas.util.client.ChatUtil;
-import atlas.util.PacketUtil;
 import atlas.util.RandomUtil;
 import atlas.util.RenderUtil;
 import net.minecraft.client.Minecraft;
@@ -22,7 +21,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.network.Packet;
-import net.minecraft.network.play.INetHandlerPlayClient;
 import net.minecraft.network.play.client.C07PacketPlayerDigging;
 import net.minecraft.network.play.client.C12PacketUpdateSign;
 import net.minecraft.network.play.client.C19PacketResourcePackStatus;
@@ -150,7 +148,11 @@ public class TimerRange extends Module {
    @EventTarget(whenDisabled = true)
    public void onLoadWorld(LoadWorldEvent event) {
       slinky.reset();
-      packetsReceived.clear();
+
+      if (event.isUnload()) {
+         packetsReceived.clear();
+      }
+      drainReceived();
       blinked = false;
       if (boosting || atlas.util.TimerControl.owner() == this) {
          setTimerSpeed(1f);
@@ -350,6 +352,10 @@ public class TimerRange extends Module {
          }
 
          if (blinked && event.getType() == EventType.RECEIVE) {
+            if (atlas.module.extra.PacketQueue.endsWorld(packet)) {
+               unblink();
+               return;
+            }
             if (packet instanceof S08PacketPlayerPosLook || packet instanceof S27PacketExplosion || packet instanceof S06PacketUpdateHealth) {
                if (packet instanceof S27PacketExplosion) {
                   S27PacketExplosion expl = (S27PacketExplosion) packet;
@@ -448,11 +454,28 @@ public class TimerRange extends Module {
 
    @SuppressWarnings("unchecked")
    private void drainReceived() {
-      for (Packet<?> p; (p = packetsReceived.poll()) != null; ) {
-         try {
-            PacketUtil.handlePacket((Packet<INetHandlerPlayClient>) p);
-         } catch (Exception ignored) {}
-      }
+      if (packetsReceived.isEmpty()) return;
+      Object connection = mc.getNetHandler();
+      atlas.module.extra.PacketQueue.queueInOrder(packetsReceived::poll, held -> held, held -> connection);
+   }
+
+   private int modeBefore = 2;
+
+   @Override
+   public void verifyValue(String name) {
+      if (!"mode".equals(name) || timerBoostMode.getValue() == modeBefore) return;
+      modeBefore = timerBoostMode.getValue();
+      if (!this.isEnabled()) return;
+      slinky.reset();
+      setTimerSpeed(1f);
+      unblink();
+      playerTicks = 0;
+      smartTick = 0;
+      cooldownTick = 0;
+      confirmTick = false;
+      confirmStop = false;
+      confirmAttack = false;
+      shouldReset = false;
    }
 
    public static boolean busy() {

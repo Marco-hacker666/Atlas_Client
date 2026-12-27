@@ -6,16 +6,20 @@ import atlas.event.types.EventType;
 import atlas.event.types.Priority;
 import atlas.events.LivingUpdateEvent;
 import atlas.events.MoveInputEvent;
+import atlas.events.PacketEvent;
 import atlas.events.StrafeEvent;
+import atlas.events.TickEvent;
 import atlas.events.UpdateEvent;
 import atlas.management.RotationState;
 import atlas.mixin.IAccessorEntity;
+import atlas.util.LimitPath;
 import atlas.mixin.IAccessorMinecraft;
 import atlas.module.Module;
 import atlas.util.MoveUtil;
 import atlas.util.RotationUtil;
 import atlas.property.properties.BooleanProperty;
 import atlas.property.properties.FloatProperty;
+import atlas.property.properties.IntProperty;
 import atlas.property.properties.ModeProperty;
 import atlas.property.properties.PercentProperty;
 import net.minecraft.client.Minecraft;
@@ -25,13 +29,14 @@ import net.minecraft.entity.item.EntityArmorStand;
 import net.minecraft.entity.item.EntityBoat;
 import net.minecraft.entity.item.EntityMinecart;
 import net.minecraft.entity.projectile.EntityFishHook;
+import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.potion.Potion;
 import net.minecraft.util.AxisAlignedBB;
 
 public class Speed extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
 
-    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"default", "legit", "polar", "vulcan", "grimac", "intave", "blocksmc", "hypixel", "hypixel-low", "matrix", "strafe", "vanilla"})
+    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"default", "legit", "polar", "vulcan", "grimac", "intave", "blocksmc", "hypixel", "hypixel-low", "matrix", "strafe", "vanilla", "low-ceiling", "own-ceiling", "sneak-pulse", "ncp-limit", "push-hop", "chest-side"})
 
             .hide("vulcan", "blocksmc", "hypixel", "hypixel-low", "matrix");
 
@@ -50,6 +55,10 @@ public class Speed extends Module {
     public final FloatProperty strafeBoost = new FloatProperty("strafe-boost", 1.0F, 0.0F, 3.0F, () -> mode.getValue() == 10);
     public final FloatProperty speedTimer = new FloatProperty("speed-timer", 1.0F, 0.1F, 2.0F, () -> mode.getValue() >= 2);
 
+    public final IntProperty ceilingBlocks = new IntProperty("ceiling-blocks", 128, 16, 512, () -> mode.getValue() == OWN_CEILING);
+
+    public final BooleanProperty ceilingGhost = new BooleanProperty("ceiling-ghost", false, () -> mode.getValue() == OWN_CEILING);
+
     private boolean wasOnGround = false;
     private boolean boosting = false;
     private float cachedSilentYaw = Float.NaN;
@@ -59,6 +68,82 @@ public class Speed extends Module {
     private double blocksmcSpeed = 0.0;
     private boolean blocksmcReset = true;
 
+    private static final int LOW_CEILING = 12;
+
+    private static final int OWN_CEILING = 13;
+    private final OwnCeiling own = new OwnCeiling(this);
+
+    private static final int PULSE = 14;
+
+    private static final int NCP_LIMIT = 15;
+    private static final int PUSH_HOP = 16;
+    private static final int CHEST_SIDE = 17;
+    private final LimitHop limit = new LimitHop(LimitPath.HEAVY, LimitPath.HEAVY);
+    public final BooleanProperty ncpTimer = new BooleanProperty("ncp-timer", true, () -> mode.getValue() == NCP_LIMIT);
+    public final FloatProperty pushSpeed = new FloatProperty("push-speed", 0.7F, 0.3F, 1.0F, () -> mode.getValue() == PUSH_HOP);
+
+    public final IntProperty keepPotion = new IntProperty("keep-potion", 0, 0, 17);
+    private final KeptPotion potion = new KeptPotion(this);
+
+    private boolean limits() {
+        return this.mode.getValue() >= NCP_LIMIT;
+    }
+
+    @EventTarget(Priority.HIGH)
+    public void onKnockback(atlas.events.KnockbackEvent event) {
+        if (mc.thePlayer == null) return;
+        if (this.mode.getValue() == NCP_LIMIT && this.canBoost()) {
+            this.limit.limitPush(event);
+        } else if (this.mode.getValue() == PUSH_HOP) {
+            this.limit.strongPush(event);
+        }
+    }
+
+    @EventTarget
+    public void onStepDone(atlas.events.PlayerUpdateEvent event) {
+        if (this.mode.getValue() == CHEST_SIDE && mc.thePlayer != null) {
+            this.limit.giveBack();
+        }
+    }
+
+    @EventTarget(whenDisabled = true)
+    public void onLoadWorld(atlas.events.LoadWorldEvent event) {
+        this.own.newWorld();
+        this.potion.stop();
+    }
+
+    private void strafeAtLimit(StrafeEvent event) {
+        if (!this.canBoost()) return;
+        if (this.mode.getValue() == NCP_LIMIT) {
+            this.limit.limit(event);
+        } else if (this.mode.getValue() == PUSH_HOP) {
+            this.limit.afterPush(event, this.pushSpeed.getValue());
+        } else {
+            this.limit.besideChest();
+        }
+    }
+    private final PulseHop pulse = new PulseHop();
+
+    public static boolean hidesSneak() {
+        Speed speed = Atlas.moduleManager == null ? null : (Speed) Atlas.moduleManager.modules.get(Speed.class);
+        return speed != null && speed.isEnabled() && speed.mode.getValue() == PULSE && speed.pulse.sneaks();
+    }
+
+    private boolean underLowCeiling() {
+        double yaw = Math.toRadians(MoveUtil.getMoveYaw());
+        double x = -Math.sin(yaw);
+        double z = Math.cos(yaw);
+        AxisAlignedBB box = mc.thePlayer.getEntityBoundingBox();
+        for (int ahead = 0; ahead <= 1; ahead++) {
+            AxisAlignedBB there = box.offset(x * ahead, 0.0, z * ahead);
+            if (!mc.theWorld.getCollidingBoundingBoxes(mc.thePlayer, there.offset(0.0, 0.001, 0.0)).isEmpty()
+                    || mc.theWorld.getCollidingBoundingBoxes(mc.thePlayer, there.offset(0.0, 0.201, 0.0)).isEmpty()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     private boolean canBoost() {
         Scaffold scaffold = (Scaffold) Atlas.moduleManager.modules.get(Scaffold.class);
         return !scaffold.isEnabled() && MoveUtil.isForwardPressed()
@@ -67,6 +152,12 @@ public class Speed extends Module {
                 && !mc.thePlayer.isInWater()
                 && !mc.thePlayer.isInLava()
                 && !((IAccessorEntity) mc.thePlayer).getIsInWeb();
+    }
+
+    private boolean canPulse() {
+        return !Atlas.moduleManager.modules.get(Scaffold.class).isEnabled() && mc.thePlayer.getFoodStats().getFoodLevel() > 6
+                && !atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindSneak.getKeyCode()) && !mc.thePlayer.isInWater()
+                && !mc.thePlayer.isInLava() && !((IAccessorEntity) mc.thePlayer).getIsInWeb();
     }
 
     private boolean canBoostLegit() {
@@ -124,7 +215,7 @@ public class Speed extends Module {
         if (mc.thePlayer == null) return;
         net.minecraft.util.Timer timer = ((IAccessorMinecraft) mc).getTimer();
         if (timer == null) return;
-        if (this.mode.getValue() >= 2 && this.speedTimer.getValue() != 1.0F && canBoost()) {
+        if (this.mode.getValue() >= 2 && this.mode.getValue() < LOW_CEILING && this.speedTimer.getValue() != 1.0F && canBoost()) {
             atlas.util.TimerControl.set(this, this.speedTimer.getValue());
         } else if (timer.timerSpeed != 1.0F) {
             atlas.util.TimerControl.release(this);
@@ -142,7 +233,7 @@ public class Speed extends Module {
         } else {
             speedOffTicks++;
         }
-        if (this.mode.getValue() >= 2) {
+        if (this.mode.getValue() >= 2 && this.mode.getValue() != NCP_LIMIT) {
             applySpeedTimer();
         }
 
@@ -181,9 +272,48 @@ public class Speed extends Module {
         }
     }
 
+    @EventTarget
+    public void onTick(TickEvent event) {
+        if (event.getType() != EventType.PRE || mc.thePlayer == null || mc.theWorld == null || !this.isEnabled()) return;
+        this.potion.tick();
+        if (this.mode.getValue() == OWN_CEILING) {
+            this.own.tick(this.canBoost());
+        } else if (this.mode.getValue() == NCP_LIMIT) {
+            this.limit.timer(this, this.ncpTimer.getValue() && this.canBoost());
+        } else if (this.mode.getValue() == PULSE) {
+            this.pulse.tick(this.canPulse() && mc.currentScreen == null && !mc.thePlayer.isUsingItem());
+        }
+    }
+
+    @EventTarget
+    public void onPacket(PacketEvent event) {
+        if (event.getType() == EventType.RECEIVE && event.getPacket() instanceof S08PacketPlayerPosLook) {
+            this.own.pulledBack();
+        }
+        this.potion.packet(event);
+        this.own.packet(event);
+    }
+
     @EventTarget(Priority.LOW)
     public void onMoveInput(MoveInputEvent event) {
         if (!this.isEnabled()) return;
+        if (this.mode.getValue() == OWN_CEILING) {
+            this.own.input();
+            return;
+        }
+        if (this.mode.getValue() == PULSE) {
+            this.pulse.input();
+            return;
+        }
+        if (this.limits()) {
+            if (this.mode.getValue() == NCP_LIMIT && this.canBoost()) {
+                mc.thePlayer.movementInput.jump = false;
+            } else if (this.canBoost() && mc.thePlayer.onGround && (this.mode.getValue() == CHEST_SIDE || this.limit.isOpen())) {
+                ((atlas.mixin.IAccessorEntityLivingBase) mc.thePlayer).setJumpTicks(0);
+                mc.thePlayer.movementInput.jump = true;
+            }
+            return;
+        }
         if (!this.mode.getModeString().equals("legit")) return;
         if (!canBoostLegit()) return;
         if (mc.thePlayer.onGround) return;
@@ -197,7 +327,11 @@ public class Speed extends Module {
     public void onStrafe(StrafeEvent event) {
         if (!this.isEnabled()) return;
 
-        if (this.mode.getModeString().equals("default") && canBoost()) {
+        if (this.limits()) {
+            this.strafeAtLimit(event);
+        } else if (this.mode.getValue() == PULSE) {
+            this.pulse.strafe();
+        } else if (this.mode.getModeString().equals("default") && canBoost()) {
             runDefault(event);
         } else if (this.mode.getValue() == 2 && canBoost()) {
             runPolar(event);
@@ -230,6 +364,22 @@ public class Speed extends Module {
     public void onLivingUpdate(LivingUpdateEvent event) {
         if (!this.isEnabled()) return;
         if (mc.thePlayer == null) return;
+        if (this.mode.getValue() == OWN_CEILING) {
+            this.own.step();
+            return;
+        }
+        if (this.mode.getValue() == PULSE) {
+            this.pulse.step();
+            return;
+        }
+        if (this.limits()) return;
+        if (this.mode.getValue() == LOW_CEILING) {
+            if (this.canBoost() && mc.thePlayer.onGround && mc.thePlayer.isSprinting() && this.underLowCeiling()) {
+                ((atlas.mixin.IAccessorEntityLivingBase) mc.thePlayer).setJumpTicks(0);
+                mc.thePlayer.movementInput.jump = true;
+            }
+            return;
+        }
 
         if (this.mode.getModeString().equals("default") && canBoost()) {
             mc.thePlayer.movementInput.jump = false;
@@ -423,6 +573,10 @@ public class Speed extends Module {
 
     @Override
     public void onDisabled() {
+        this.own.stop();
+        this.pulse.reset();
+        this.limit.reset(this);
+        this.potion.stop();
         boosting = false;
         wasOnGround = false;
         cachedSilentYaw = Float.NaN;
@@ -440,6 +594,9 @@ public class Speed extends Module {
 
     @Override
     public void verifyValue(String mode) {
+        this.own.stop();
+        this.limit.reset(this);
+        this.pulse.reset();
         if (mc.thePlayer != null) {
             net.minecraft.util.Timer timer = ((IAccessorMinecraft) mc).getTimer();
             if (timer != null && timer.timerSpeed != 1.0F) {

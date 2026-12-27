@@ -41,6 +41,8 @@ public abstract class MixinEntityRenderer {
     private Minecraft mc;
     @Shadow
     private float thirdPersonDistance;
+    @org.spongepowered.asm.mixin.Unique
+    private net.minecraft.util.MovementInput sneakHidden;
 
     @Inject(
             method = {"updateCameraAndRender"},
@@ -79,6 +81,10 @@ public abstract class MixinEntityRenderer {
                 this.useCount = new Box<>(((IAccessorEntityPlayer) this.mc.thePlayer).getItemInUseCount());
                 ((IAccessorEntityPlayer) this.mc.thePlayer).setItemInUseCount(69000);
             }
+            if (atlas.module.modules.Speed.hidesSneak() && this.mc.thePlayer.movementInput.sneak) {
+                this.mc.thePlayer.movementInput.sneak = false;
+                this.sneakHidden = this.mc.thePlayer.movementInput;
+            }
         }
     }
 
@@ -88,6 +94,10 @@ public abstract class MixinEntityRenderer {
     )
     private void postUpdateCameraAndRender(float float1, long long2, CallbackInfo callbackInfo) {
         atlas.util.render.GpuTimer.frameEnd();
+        if (this.sneakHidden != null) {
+            this.sneakHidden.sneak = true;
+            this.sneakHidden = null;
+        }
         if (this.slot != null) {
             this.mc.thePlayer.inventory.currentItem = this.slot.value;
             this.slot = null;

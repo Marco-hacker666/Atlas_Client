@@ -377,6 +377,12 @@ final class ModuleDocsEn {
         help("Fly", "max-pushes", "STORED_KNOCKBACK: how many pushes are kept at most; hit again when full, the oldest one is taken first. Some anticheats spoil a push when too many wait; once seen, fewer are kept on that server.");
         help("Fly", "max-hold", "STORED_KNOCKBACK: how long one push is kept at most, in milliseconds; after that it is simply taken.");
         d("Speed", "Moves faster.");
+        help("Speed", "mode", "own-ceiling: hold forward and it puts blocks over your head as you run and hops under them, about 9 blocks a second; takes a stack or more, 90 to 125 blocks in ten seconds; for Grim and Intave alike. sneak-pulse: only for Intave, about 10 blocks a second without blocks; run straight north, east, south or west (within 8 degrees), otherwise it is plain hopping. low-ceiling: hops by itself in a passage two blocks high, about 9.7 blocks a second. ncp-limit: only for NoCheatPlus, hops right at its limit, about 7.3 blocks a second, 8 with ncp-timer. push-hop: runs fast for some seconds after a strong push by a fireball or TNT, for LightAntiCheat and its kind. chest-side: only for Grim, about 11 blocks a second right beside a row of chests or anvils. strafe: turns at once in the air, only for NoCheatPlus and its kind.");
+        help("Speed", "ceiling-blocks", "own-ceiling: the most blocks one run may use; counted anew once you let go of the keys.");
+        help("Speed", "ceiling-ghost", "own-ceiling: only for Grim. Blocks the server does not see, none are used up; needs a stack and a free slot or a sword; others are about half a second behind.");
+        help("Speed", "ncp-timer", "ncp-limit: the game runs 8.7 percent faster, the most NoCheatPlus takes.");
+        help("Speed", "push-speed", "push-hop: blocks a tick, 0.7 is 14 blocks a second.");
+        help("Speed", "keep-potion", "Keeps a speed potion so many seconds past its end (0 = off). Others do not move on your screen meanwhile, so it is for travelling; it stops when you are hit or have a target. 17 seconds at most on Grim.");
         d("LongJump", "Jumps further.");
         d("Jesus", "Walk on water.");
         d("NoSlow", "No slowdown while using items (blocking, eating, drawing a bow).");

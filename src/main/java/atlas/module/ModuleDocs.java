@@ -665,6 +665,12 @@ public final class ModuleDocs {
         help("Fly", "max-pushes", "STORED_KNOCKBACK：最多存幾下擊退；存滿後再被打，會先吃下最早的那一下。有的反作弊存太多會把後面的作廢，發現後在那個伺服器會自動少存。");
         help("Fly", "max-hold", "STORED_KNOCKBACK：一下擊退最久存幾毫秒，超過就直接吃下去。");
         d("Speed", "加快移動速度。");
+        help("Speed", "mode", "own-ceiling：按住前進跑，自己在頭上放方塊再連跳，每秒約 9 格；要一組以上方塊，10 秒約用 90 到 125 塊，Grim 和 Intave 都能用。sneak-pulse：只給 Intave，每秒約 10 格，不用方塊，要朝東西南北正方向跑（差 8 度以內），偏了就只是普通連跳。low-ceiling：在兩格高的通道裡自動連跳，每秒約 9.7 格。ncp-limit：只給 NoCheatPlus，貼著它的上限連跳，每秒約 7.3 格，開 ncp-timer 約 8 格。push-hop：被火焰彈或 TNT 強推之後快跑幾秒，給 LightAntiCheat 這類。chest-side：只給 Grim，緊貼著一排箱子或鐵砧跑時每秒約 11 格。strafe：在空中可以馬上轉向，只給 NoCheatPlus 這類。");
+        help("Speed", "ceiling-blocks", "own-ceiling：一次最多用幾塊方塊，放開方向鍵後重新計算。");
+        help("Speed", "ceiling-ghost", "own-ceiling：只給 Grim。用伺服器看不到的方塊，不消耗；要一組方塊和一格空格或劍，畫面慢約半秒。");
+        help("Speed", "ncp-timer", "ncp-limit：遊戲加快 8.7%，是 NoCheatPlus 能接受的上限。");
+        help("Speed", "push-speed", "push-hop：每一刻幾格，0.7 = 每秒 14 格。");
+        help("Speed", "keep-potion", "速度藥水快結束時，再多留幾秒（0 = 不用）。這幾秒其他人在畫面上不會動，只適合趕路；被打或鎖定目標時會自動停。Grim 最多 17 秒。");
         d("LongJump", "跳得更遠。");
         d("Jesus", "可以在水面上行走。");
         d("NoSlow", "使用物品（格擋、吃東西、拉弓）時不減速。");

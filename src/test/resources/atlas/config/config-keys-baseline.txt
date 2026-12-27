@@ -1762,15 +1762,20 @@ SmartClicking weapons-only
 Speed #name Speed
 Speed block-placements
 Speed blocksmc-boost
+Speed ceiling-blocks
+Speed ceiling-ghost
 Speed friction
 Speed grim-amount
 Speed grim-autojump
 Speed hypixel-boost
 Speed intave-air
+Speed keep-potion
 Speed matrix-glide
 Speed mode
 Speed multiplier
+Speed ncp-timer
 Speed only-jumping
+Speed push-speed
 Speed speed-timer
 Speed strafe
 Speed strafe-boost

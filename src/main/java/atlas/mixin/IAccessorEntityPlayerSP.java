@@ -23,4 +23,10 @@ public interface IAccessorEntityPlayerSP {
 
     @Accessor("positionUpdateTicks")
     void setPositionUpdateTicks(int ticks);
+
+    @Accessor("sprintToggleTimer")
+    void setSprintToggleTimer(int ticks);
+
+    @Accessor("serverSneakState")
+    boolean getServerSneakState();
 }

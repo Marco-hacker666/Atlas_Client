@@ -51,7 +51,7 @@ public abstract class MixinEntityPlayerSP extends MixinEntityPlayer {
             cancellable = true
     )
     private void onUpdate(CallbackInfo callbackInfo) {
-        if (atlas.module.modules.TickBase.skipPlayerTick) {
+        if (atlas.util.SilentTick.take() || atlas.module.modules.TickBase.skipPlayerTick) {
             callbackInfo.cancel();
             return;
         }

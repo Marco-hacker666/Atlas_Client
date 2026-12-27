@@ -36,6 +36,13 @@ public final class LagGuardRules {
         UNGUARDED.add("Blink");
 
         UNGUARDED.add("FlyGhost");
+
+        UNGUARDED.add("FlyTunnel");
+        UNGUARDED.add("FlyWindow");
+        UNGUARDED.add("FlyGap");
+        UNGUARDED.add("JumpCopy");
+        UNGUARDED.add("SpeedPotion");
+        UNGUARDED.add("SpeedCeiling");
         KNOCKBACK_TOLERANT.add("InvulnBlink");
         PUSH_STORES.add("Fly");
     }

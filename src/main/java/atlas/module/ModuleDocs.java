@@ -666,6 +666,12 @@ public final class ModuleDocs {
         help("NoSlow", "HW Log", "Hit-Window：每次舉劍和每一刀有沒有擋到，寫進 config/Atlas/noslow-*.txt。");
         help("NoSlow", "HW Aura Blocks", "Hit-Window：也接管 aura 或 AutoBlock 舉的劍（Silent Aura 的 AutoBlocking、AutoBlock 模式），不只你自己按右鍵的格擋。");
         help("NoSlow", "HW Priority", "Hit-Window 接管 Silent Aura 的格擋時誰讓誰：Hit = 只有 aura 下一下至少 3 tick 後才舉劍，並在出手前一 tick 放下（不耽誤出手）；Block = 舉劍時 aura 先不出手。");
+        help("NoSlow", "NG Timing", "Reuse／Switch 送封包的時機：PreAndPost＝移動封包前放開、之後再用；Pre／Post＝都在那一邊送。");
+        help("NoSlow", "NG Blink MaxTicks", "Blink 格擋時最多把移動封包扣住幾個 tick，到了就先送出去。");
+        help("NoSlow", "Sword Mode", "格擋時的模式。Grim-Lock：只給 Grim 用，完全不減速。NCP-Hop：只給 NoCheatPlus，舉著劍連跳，每秒約 3.3 格（原版 0.9）。Intave-Resync：只給 Intave 用，按一次右鍵就把劍一直舉著，開頭慢約一次來回延遲，之後全速，可以邊舉邊打、邊跑邊跳。Grim-Alternate（新）：一個 tick 全速、下一個 tick 照原版減速，交替進行，不送任何封包也不扣封包。Grim 只在連續兩個 tick 速度不對才判定 NoSlow，所以交替不會被抓；速度約為正常的 60%（原版只有 20%）。這個模式不吃 Motion 設定：Grim 的 Simulation 只模擬「全速」和「原版減速」兩種，中間值每個 tick 都會被 Simulation 抓。");
+        help("NoSlow", "Guard Hold", "Intave-Resync：最後一次按右鍵、打人或被打之後，隔多久（毫秒）才把劍放下。");
+        help("NoSlow", "Food Mode", "吃東西、喝藥水時的模式。Grim-Lock：同劍的說明。Intave-Resync：只給 Intave 用，開頭慢約一次來回延遲，之後全速。Grim-Alternate：同劍的說明，全速和減速 tick 交替。");
+        help("NoSlow", "Bow Mode", "拉弓時的模式。Grim-Lock：同劍的說明。Intave-Resync：同吃東西的說明。Grim-Alternate：同劍的說明，全速和減速 tick 交替。");
         help("HUD", "hud-theme", "所有 HUD 的外觀。JELLO：LiquidBounce JelloBounce 主題（黑 45%、柔和陰影、圓角卡片、模組清單貼齊）。CLASSIC：各 HUD 原本的畫法。");
 
         help("HUD", "blur", "背景模糊。手機安全模式（Client Settings > Performance > mobile-safe，手機 gl4es / Krypton Wrapper 自動開啟）下不畫。");
@@ -748,11 +754,6 @@ public final class ModuleDocs {
         help("KeepSprint", "hurt-time-max", "同上，範圍的上限。");
         help("KeepSprint", "chance", "KeepSprint 生效的機率；沒生效的那一下就是原版（減速、斷衝刺）。");
         help("KeepSprint", "hit-control", "進階：打中人的那個 tick 額外調整速度與衝刺（下面幾個 Hit 選項）。預設關；舊版這段每個 tick 都在跑，會一直減速、斷衝刺。");
-        help("NoSlow", "NG Timing", "Reuse／Switch 送封包的時機：PreAndPost＝移動封包前放開、之後再用；Pre／Post＝都在那一邊送。");
-        help("NoSlow", "NG Blink MaxTicks", "Blink 格擋時最多把移動封包扣住幾個 tick，到了就先送出去。");
-        help("NoSlow", "Sword Mode", "格擋時的模式。Grim-Alternate（新）：一個 tick 全速、下一個 tick 照原版減速，交替進行，不送任何封包也不扣封包。Grim 只在連續兩個 tick 速度不對才判定 NoSlow，所以交替不會被抓；速度約為正常的 60%（原版只有 20%）。這個模式不吃 Motion 設定：Grim 的 Simulation 只模擬「全速」和「原版減速」兩種，中間值每個 tick 都會被 Simulation 抓。");
-        help("NoSlow", "Food Mode", "吃東西、喝藥水時的模式。Grim-Alternate：同劍的說明，全速和減速 tick 交替。");
-        help("NoSlow", "Bow Mode", "拉弓時的模式。Grim-Alternate：同劍的說明，全速和減速 tick 交替。");
         help("NoItemRelease", "safe-release", "一移動或疾跑，就在該 tick 的移動封包前補送放開封包（避免 Grim NoSlow）；預設關閉，照 Slinky 一直不送。");
         help("NoItemRelease", "mode", "SWORD：只擋劍的放開（預設，同 Slinky）。CONSUMABLE：只擋食物、藥水等。ALL：兩者都擋。弓和釣竿永遠不擋。");
         help("NoItemRelease", "let-module-releases", "開：其他模組刻意送的放開（Silent Aura 打之前放下劍、NoSlow）照常送出，只擋你自己放開右鍵的那個。關：全部都擋，完全照 Slinky。");

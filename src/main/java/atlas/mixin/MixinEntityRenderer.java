@@ -73,7 +73,7 @@ public abstract class MixinEntityRenderer {
                 this.mc.thePlayer.inventory.currentItem = clutchSlot;
             }
             KillAura killAura = (KillAura) Atlas.moduleManager.modules.get(KillAura.class);
-            if (killAura.isEnabled() && killAura.isBlocking()) {
+            if (killAura.isEnabled() && killAura.isBlocking() || atlas.module.modules.NoSlow.holdsGuard()) {
                 this.using = new Box<>(((IAccessorEntityPlayer) this.mc.thePlayer).getItemInUse());
                 ((IAccessorEntityPlayer) this.mc.thePlayer).setItemInUse(this.mc.thePlayer.inventory.getCurrentItem());
                 this.useCount = new Box<>(((IAccessorEntityPlayer) this.mc.thePlayer).getItemInUseCount());

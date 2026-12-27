@@ -1532,6 +1532,7 @@ NoSlow GrimSemi Interval
 NoSlow GrimSemi Swap
 NoSlow GrimTest Buffer
 NoSlow GrimTest MaxTicks
+NoSlow Guard Hold
 NoSlow HW Aura Blocks
 NoSlow HW Guard
 NoSlow HW Hold

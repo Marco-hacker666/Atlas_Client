@@ -378,6 +378,12 @@ final class ModuleDocsEn {
         help("NoSlow", "HW Log", "Hit-Window: each window and whether each hit taken was blocked, in config/Atlas/noslow-*.txt.");
         help("NoSlow", "HW Aura Blocks", "Hit-Window: also steer a block an aura or AutoBlock raises (Silent Aura's AutoBlocking, AutoBlock modes), not only your right button.");
         help("NoSlow", "HW Priority", "Hit-Window with Silent Aura's block: Hit = a window opens only with the aura's next click 3+ ticks away and closes a tick before it (no click waits); Block = the aura holds its click while the sword is up.");
+        help("NoSlow", "NG Timing", "When Reuse and Switch send: PreAndPost lets go before the movement packet and uses again after it; Pre or Post sends both on that side.");
+        help("NoSlow", "NG Blink MaxTicks", "The longest Blink holds movement packets while blocking, in ticks, before sending them.");
+        help("NoSlow", "Sword Mode", "Mode while blocking. Grim-Lock: only for Grim, no slowdown at all. NCP-Hop: only for NoCheatPlus, hops with the sword up, about 3.3 blocks a second (0.9 in the game). Intave-Resync: only for Intave, one right click raises the sword and it stays up; slowed for about one round trip, then you run, jump and hit at full speed behind it. Grim-Alternate (new): one tick at full speed, the next at the vanilla slowdown, alternating; no packets sent, nothing held. Grim flags NoSlow only when two movement ticks in a row miss the slowed prediction, so alternating is not flagged; about 60% of walking speed (vanilla is 20%). The Motion setting is ignored here: Grim's Simulation only tries full speed and the vanilla slowdown, so any factor in between is flagged every tick.");
+        help("NoSlow", "Guard Hold", "Intave-Resync: how long (in milliseconds) after the last right click, hit or hurt the sword is let down.");
+        help("NoSlow", "Food Mode", "Mode while eating or drinking. Grim-Lock: as for swords. Intave-Resync: only for Intave, slowed for about one round trip, then full speed. Grim-Alternate: as for swords, full-speed and slowed ticks alternate.");
+        help("NoSlow", "Bow Mode", "Mode while drawing a bow. Grim-Lock: as for swords. Intave-Resync: as for food. Grim-Alternate: as for swords, full-speed and slowed ticks alternate.");
         help("HUD", "hud-theme", "How every HUD draws. JELLO: LiquidBounce's JelloBounce theme (black at 45%, soft shadow, rounded cards, flush module list). CLASSIC: each HUD's older drawing.");
 
         help("HUD", "blur", "Blurs the background. Not drawn in mobile-safe mode (Client Settings > Performance > mobile-safe; on by itself on phones running gl4es / Krypton Wrapper).");
@@ -460,11 +466,6 @@ final class ModuleDocsEn {
         help("KeepSprint", "hurt-time-max", "The top of the same range.");
         help("KeepSprint", "chance", "How often KeepSprint acts; a hit it skips is a vanilla hit (slowed, sprint dropped).");
         help("KeepSprint", "hit-control", "Advanced: extra speed and sprint handling on the tick of a hit (the Hit options below). Off by default; it used to run on every tick and kept slowing you and dropping the sprint.");
-        help("NoSlow", "NG Timing", "When Reuse and Switch send: PreAndPost lets go before the movement packet and uses again after it; Pre or Post sends both on that side.");
-        help("NoSlow", "NG Blink MaxTicks", "The longest Blink holds movement packets while blocking, in ticks, before sending them.");
-        help("NoSlow", "Sword Mode", "Mode while blocking. Grim-Alternate (new): one tick at full speed, the next at the vanilla slowdown, alternating; no packets sent, nothing held. Grim flags NoSlow only when two movement ticks in a row miss the slowed prediction, so alternating is not flagged; about 60% of walking speed (vanilla is 20%). The Motion setting is ignored here: Grim's Simulation only tries full speed and the vanilla slowdown, so any factor in between is flagged every tick.");
-        help("NoSlow", "Food Mode", "Mode while eating or drinking. Grim-Alternate: as for swords, full-speed and slowed ticks alternate.");
-        help("NoSlow", "Bow Mode", "Mode while drawing a bow. Grim-Alternate: as for swords, full-speed and slowed ticks alternate.");
         help("NoItemRelease", "safe-release", "Send the withheld release before the movement packet of the first tick you move or sprint (avoids Grim NoSlow). Off by default: never sent, as Slinky does.");
         help("NoItemRelease", "mode", "SWORD: only a sword's release is dropped (default, as Slinky). CONSUMABLE: only food, potions and the like. ALL: both. Bows and rods never.");
         help("NoItemRelease", "let-module-releases", "On: releases other modules send on purpose (Silent Aura lowering the sword before a hit, NoSlow) still go out; only your own let-go is dropped. Off: every one is dropped, exactly as Slinky.");

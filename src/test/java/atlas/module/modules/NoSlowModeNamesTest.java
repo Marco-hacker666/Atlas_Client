@@ -22,7 +22,7 @@ public class NoSlowModeNamesTest {
     public void theMenuKeepsTheseAndNoNgPrefix() {
         String prompt = new NoSlow().swordMode.getValuePrompt();
         for (String kept : new String[]{"Reuse", "Switch", "Interact", "Blink", "Grim2364", "Grim2371",
-                "Hit-Window", "Grim-Alternate"}) {
+                "Hit-Window", "Grim-Alternate", "Intave-Resync", "Grim-Lock"}) {
             assertTrue(kept, prompt.contains(kept));
         }
         assertFalse(prompt.contains("NG"));

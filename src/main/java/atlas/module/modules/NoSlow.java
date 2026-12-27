@@ -54,7 +54,7 @@ import java.util.Random;
 public class NoSlow extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
 
-    public final ModeProperty swordMode = new ModeProperty("Sword Mode", 1, new String[]{"None", "Vanilla", "Hypixel", "NCP", "NewNCP", "Watchdog", "Intave", "Grim", "NewGrim", "Verus", "AAC", "Spartan", "OpalWatchdog", "GrimAC", "HypixelNew", "IntaveNew", "OldGrim", "VanillaNew", "Exhi", "GrimTest", "GrimSemi", "Luckyvn", "OldIntave", "Intave14", "IntaveBlink", "OldIntaveV2", "Vulcan", "Grim19", "Reuse", "Switch", "Interact", "Blink", "Grim2364", "Grim2371", "Grim-Alternate", "Hit-Window"})
+    public final ModeProperty swordMode = new ModeProperty("Sword Mode", 1, new String[]{"None", "Vanilla", "Hypixel", "NCP", "NewNCP", "Watchdog", "Intave", "Grim", "NewGrim", "Verus", "AAC", "Spartan", "OpalWatchdog", "GrimAC", "HypixelNew", "IntaveNew", "OldGrim", "VanillaNew", "Exhi", "GrimTest", "GrimSemi", "Luckyvn", "OldIntave", "Intave14", "IntaveBlink", "OldIntaveV2", "Vulcan", "Grim19", "Reuse", "Switch", "Interact", "Blink", "Grim2364", "Grim2371", "Grim-Alternate", "Hit-Window", "Intave-Resync", "Grim-Lock", "NCP-Hop"})
 
             .hide("Hypixel", "NCP", "NewNCP", "Watchdog", "Grim", "NewGrim", "Verus", "AAC", "Spartan", "OpalWatchdog", "HypixelNew", "OldGrim", "VanillaNew", "Exhi", "GrimTest", "GrimSemi", "Luckyvn", "OldIntave", "IntaveBlink", "OldIntaveV2", "Vulcan", "Grim19")
 
@@ -79,17 +79,34 @@ public class NoSlow extends Module {
     public final ModeProperty hwPriority = new ModeProperty("HW Priority", 0, new String[]{"Hit", "Block"},
             () -> hwShown.getAsBoolean() && this.hwAura.getValue());
     private final NoSlowHitWindow hitWindow = new NoSlowHitWindow(this);
+
+    private final NoSlowResync resync = new NoSlowResync(this);
+
+    private final NoSlowGuard guard = new NoSlowGuard(this);
+
+    private final NoSlowHop hop = new NoSlowHop(this);
+
+    private final NoSlowLock lock = new NoSlowLock(this);
+
+    String modeFor(net.minecraft.item.EnumAction action) {
+        ModeProperty mode = action == net.minecraft.item.EnumAction.BLOCK ? this.swordMode
+                : action == net.minecraft.item.EnumAction.BOW ? this.bowMode
+                : action == net.minecraft.item.EnumAction.EAT || action == net.minecraft.item.EnumAction.DRINK ? this.foodMode : null;
+        return mode == null ? "None" : mode.getModeString();
+    }
+
+    public final IntProperty guardHold = new IntProperty("Guard Hold", 1000, 300, 5000, () -> NoSlowResync.MODE.equals(this.swordMode.getModeString()));
     public final IntProperty swapDelay = new IntProperty("Swap Delay", 0, 0, 3, () -> swordMode.getValue() == 2);
     public final BooleanProperty noAttack = new BooleanProperty("No Attack", false, () -> swordMode.getValue() == 2);
     public final PercentProperty swordMotion = new PercentProperty("Sword Motion", 100, () -> this.swordMode.getValue() != 0);
     public final BooleanProperty swordSprint = new BooleanProperty("Sword Sprint", true, () -> this.swordMode.getValue() != 0);
     public final BooleanProperty onlyKillAuraAutoBlock = new BooleanProperty("Only Kill Aura Auto Block", false, () -> this.swordMode.getValue() != 0);
-    public final ModeProperty foodMode = new ModeProperty("Food Mode", 0, new String[]{"None", "Vanilla", "Float", "NCP", "NewNCP", "Watchdog", "Intave", "Grim", "NewGrim", "Verus", "AAC", "Spartan", "OpalWatchdog", "GrimAC", "HypixelNew", "IntaveNew", "OldGrim", "VanillaNew", "Exhi", "GrimTest", "GrimSemi", "Luckyvn", "OldIntave", "Intave14", "IntaveBlink", "OldIntaveV2", "Vulcan", "Grim19", "Grim-Alternate"})
+    public final ModeProperty foodMode = new ModeProperty("Food Mode", 0, new String[]{"None", "Vanilla", "Float", "NCP", "NewNCP", "Watchdog", "Intave", "Grim", "NewGrim", "Verus", "AAC", "Spartan", "OpalWatchdog", "GrimAC", "HypixelNew", "IntaveNew", "OldGrim", "VanillaNew", "Exhi", "GrimTest", "GrimSemi", "Luckyvn", "OldIntave", "Intave14", "IntaveBlink", "OldIntaveV2", "Vulcan", "Grim19", "Grim-Alternate", "Intave-Resync", "Grim-Lock"})
 
             .hide("Float", "NCP", "NewNCP", "Watchdog", "Grim", "NewGrim", "Verus", "AAC", "Spartan", "OpalWatchdog", "HypixelNew", "OldGrim", "VanillaNew", "Exhi", "GrimTest", "GrimSemi", "Luckyvn", "OldIntave", "IntaveBlink", "OldIntaveV2", "Vulcan", "Grim19");
     public final PercentProperty foodMotion = new PercentProperty("Food Motion", 100, () -> this.foodMode.getValue() != 0);
     public final BooleanProperty foodSprint = new BooleanProperty("Food Sprint", true, () -> this.foodMode.getValue() != 0);
-    public final ModeProperty bowMode = new ModeProperty("Bow Mode", 0, new String[]{"None", "Vanilla", "Float", "NCP", "NewNCP", "Watchdog", "Intave", "Grim", "NewGrim", "Verus", "AAC", "Spartan", "OpalWatchdog", "GrimAC", "HypixelNew", "IntaveNew", "OldGrim", "VanillaNew", "Exhi", "GrimTest", "GrimSemi", "Luckyvn", "OldIntave", "Intave14", "IntaveBlink", "OldIntaveV2", "Vulcan", "Grim19", "Grim-Alternate"})
+    public final ModeProperty bowMode = new ModeProperty("Bow Mode", 0, new String[]{"None", "Vanilla", "Float", "NCP", "NewNCP", "Watchdog", "Intave", "Grim", "NewGrim", "Verus", "AAC", "Spartan", "OpalWatchdog", "GrimAC", "HypixelNew", "IntaveNew", "OldGrim", "VanillaNew", "Exhi", "GrimTest", "GrimSemi", "Luckyvn", "OldIntave", "Intave14", "IntaveBlink", "OldIntaveV2", "Vulcan", "Grim19", "Grim-Alternate", "Intave-Resync", "Grim-Lock"})
 
             .hide("Float", "NCP", "NewNCP", "Watchdog", "Grim", "NewGrim", "Verus", "AAC", "Spartan", "OpalWatchdog", "HypixelNew", "OldGrim", "VanillaNew", "Exhi", "GrimTest", "GrimSemi", "Luckyvn", "OldIntave", "IntaveBlink", "OldIntaveV2", "Vulcan", "Grim19");
     public final PercentProperty bowMotion = new PercentProperty("Bow Motion", 100, () -> this.bowMode.getValue() != 0);
@@ -297,6 +314,9 @@ public class NoSlow extends Module {
         }
         NoSlow noSlow = (NoSlow) atlas.Atlas.moduleManager.modules.get(NoSlow.class);
         if (noSlow.isEnabled()) {
+            if (noSlow.guard.managing()) {
+                return noSlow.guard.slows();
+            }
             if (noSlow.isMiauAnyActive()) {
                 return !(counted ? noSlow.shouldCancelMiauSlowdown() : noSlow.wouldCancelMiauSlowdown());
             }
@@ -308,6 +328,12 @@ public class NoSlow extends Module {
     }
 
     public boolean isAnyActive() {
+        if (this.resync.selected()) {
+            return mc.thePlayer.isUsingItem() && this.resync.fast();
+        }
+        if (this.lock.selected()) {
+            return mc.thePlayer.isUsingItem() && this.lock.fast();
+        }
         if (ItemUtil.isHoldingSword() && swordYields()) {
             return false;
         }
@@ -329,12 +355,21 @@ public class NoSlow extends Module {
     }
 
     public boolean canSprint() {
+        if (this.resync.selected()) {
+            return this.resync.fast();
+        }
+        if (this.lock.selected()) {
+            return this.lock.fast();
+        }
         return this.isSwordActive() && this.swordSprint.getValue()
                 || this.isFoodActive() && this.foodSprint.getValue()
                 || this.isBowActive() && this.bowSprint.getValue();
     }
 
     public int getMotionMultiplier() {
+        if (this.resync.selected() || this.lock.selected()) {
+            return 100;
+        }
         if (ItemUtil.isHoldingSword()) {
             return this.swordMotion.getValue();
         } else if (ItemUtil.isEating()) {
@@ -359,6 +394,10 @@ public class NoSlow extends Module {
         }
         if (!this.isEnabled()) return;
         if (mc.thePlayer != null && mc.theWorld != null) {
+            this.resync.update(event.getType() == EventType.PRE);
+            if (event.getType() == EventType.POST) {
+                this.guard.afterStep();
+            }
             this.updateMiau(event);
             if (this.ngIdx(this.swordMode) >= 0) {
                 this.updateNextGen(event);
@@ -421,6 +460,9 @@ public class NoSlow extends Module {
 
     @EventTarget
     public void onLivingUpdate(LivingUpdateEvent event) {
+        if (this.isEnabled() && mc.thePlayer != null && this.lock.walks() && mc.thePlayer.isSprinting()) {
+            mc.thePlayer.setSprinting(false);
+        }
         boolean alternate = this.isEnabled() && mc.thePlayer != null && this.isAlternateActive();
         if (!alternate) {
             this.alternateTick = 0;
@@ -447,6 +489,44 @@ public class NoSlow extends Module {
         }
     }
 
+    @EventTarget
+    public void onTickStart(TickEvent event) {
+        if (event.getType() == EventType.PRE && mc.thePlayer != null && mc.theWorld != null) {
+            this.resync.tick();
+            if (this.isEnabled()) {
+                this.guard.tick();
+            }
+            this.lock.tick();
+        }
+    }
+
+    @EventTarget(Priority.LOWEST)
+    public void onResyncInput(MoveInputEvent event) {
+        if (mc.thePlayer != null) {
+            this.resync.input();
+            this.guard.input();
+        }
+    }
+
+    @EventTarget(Priority.LOWEST)
+    public void onStrafe(atlas.events.StrafeEvent event) {
+        if (mc.thePlayer != null) {
+            this.hop.strafe(event);
+        }
+    }
+
+    @EventTarget
+    public void onAttack(atlas.events.AttackEvent event) {
+        if (this.isEnabled() && mc.thePlayer != null) {
+            this.guard.attack(event);
+        }
+    }
+
+    public static boolean holdsGuard() {
+        NoSlow noSlow = Atlas.moduleManager == null ? null : (NoSlow) Atlas.moduleManager.modules.get(NoSlow.class);
+        return noSlow != null && noSlow.isEnabled() && noSlow.guard.managing();
+    }
+
     @EventTarget(Priority.LOW)
     public void onPlayerUpdate(PlayerUpdateEvent event) {
         if (this.isEnabled() && this.isFloatMode()) {
@@ -460,6 +540,10 @@ public class NoSlow extends Module {
     @EventTarget
     public void onRightClick(RightClickMouseEvent event) {
         if (this.isEnabled()) {
+            if (this.resync.managing()) {
+                event.setCancelled(true);
+                return;
+            }
             if (mc.objectMouseOver != null) {
                 switch (mc.objectMouseOver.typeOfHit) {
                     case BLOCK:
@@ -482,6 +566,9 @@ public class NoSlow extends Module {
                 event.setCancelled(true);
                 mc.thePlayer.motionY = 0.42F;
             }
+            this.guard.rightClick(event);
+            this.resync.rightClick(event);
+            this.lock.rightClick(event);
             int heldMiauMode = this.heldItemMiauMode();
             if (heldMiauMode == MIAU_WATCHDOG) {
                 this.watchdogOnRightClick(event);
@@ -514,6 +601,9 @@ public class NoSlow extends Module {
             return;
         }
         this.hitWindow.onPacket(event);
+        this.resync.packet(event);
+        this.guard.packet(event);
+        this.lock.packet(event);
         if (this.ngIdx(this.swordMode) == NG_BLINK || !this.ngBlinkPackets.isEmpty()) {
             this.ngBlinkOnPacket(event);
         }
@@ -562,6 +652,8 @@ public class NoSlow extends Module {
     public void onLoadWorld(LoadWorldEvent event) {
         this.ngBlinkPackets.clear();
         this.hitWindow.worldChanged();
+        this.lock.forget();
+        this.guard.newWorld();
         this.onDisabled();
     }
 
@@ -601,6 +693,9 @@ public class NoSlow extends Module {
     @Override
     public void onDisabled() {
         this.hitWindow.reset();
+        this.resync.stop();
+        this.guard.stop();
+        this.lock.stop();
         this.ngReset();
         this.newGrimTicks = 0;
         this.ravenHypOffTicks = 0;

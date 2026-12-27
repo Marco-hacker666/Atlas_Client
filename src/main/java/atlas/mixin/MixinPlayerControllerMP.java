@@ -52,6 +52,13 @@ public abstract class MixinPlayerControllerMP {
         }
     }
 
+    @Inject(method = {"clickBlock", "onPlayerDamageBlock"}, at = {@At("HEAD")}, cancellable = true)
+    private void minedByUs(net.minecraft.util.BlockPos pos, net.minecraft.util.EnumFacing side, CallbackInfoReturnable<Boolean> callback) {
+        if (atlas.module.modules.SpeedMine.minesItself(pos)) {
+            callback.setReturnValue(false);
+        }
+    }
+
     @Inject(method = {"syncCurrentPlayItem"}, at = {@At("HEAD")})
     private void beforeSlotPacket(CallbackInfo callbackInfo) {
         atlas.util.EndedUse.beforeSlot((PlayerControllerMP) (Object) this);

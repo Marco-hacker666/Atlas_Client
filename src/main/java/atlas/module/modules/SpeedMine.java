@@ -6,6 +6,7 @@ import atlas.event.types.EventType;
 import atlas.events.TickEvent;
 import atlas.mixin.IAccessorPlayerControllerMP;
 import atlas.module.Module;
+import atlas.module.extra.FastMine;
 import atlas.property.properties.BooleanProperty;
 import atlas.property.properties.FloatProperty;
 import atlas.property.properties.IntProperty;
@@ -29,19 +30,27 @@ import java.util.Date;
 public class SpeedMine extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
 
+    private static final int FAST = 2;
+
     private static final float SERVER_FINISH = 0.7F;
     private static final File LOG_DIR = new File("./config/Atlas/");
     private static final SimpleDateFormat FILE_STAMP = new SimpleDateFormat("yyyyMMdd-HHmmss");
     private static final SimpleDateFormat LINE_STAMP = new SimpleDateFormat("HH:mm:ss");
 
-    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"BreakSpeed", "FinishEarly"});
+    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"BreakSpeed", "FinishEarly", "Intave", "Grim", "NCP"});
     public final FloatProperty multiplier = new FloatProperty("multiplier", 1.4F, 1.0F, 3.0F,
             () -> this.mode.getValue() == 0);
     public final PercentProperty speed = new PercentProperty("speed", 15, () -> this.mode.getValue() == 1);
-    public final IntProperty delay = new IntProperty("delay", 0, 0, 4);
+    public final IntProperty delay = new IntProperty("delay", 0, 0, 4, () -> this.mode.getValue() < FAST);
+
+    public final IntProperty margin = new IntProperty("margin", 1, 0, 3, () -> this.mode.getValue() >= FAST);
     public final BooleanProperty log = new BooleanProperty("log", true);
 
     private int tick;
+    private FastMine fast;
+    private boolean letGo;
+    private Object connection;
+    private BlockPos lastDone;
     private boolean wasHitting;
     private BlockPos digPos;
     private String digBlock;
@@ -75,6 +84,10 @@ public class SpeedMine extends Module {
             return;
         }
         this.tick++;
+        if (this.mode.getValue() >= FAST) {
+            this.mineFast();
+            return;
+        }
         IAccessorPlayerControllerMP controller = (IAccessorPlayerControllerMP) mc.playerController;
         this.watch();
         boolean hitting = controller.getIsHittingBlock();
@@ -110,6 +123,82 @@ public class SpeedMine extends Module {
         }
     }
 
+    private static BlockPos held() {
+        if (mc.currentScreen != null || !mc.gameSettings.keyBindAttack.isKeyDown() || mc.thePlayer.isUsingItem() || mc.objectMouseOver == null
+                || mc.objectMouseOver.typeOfHit != MovingObjectType.BLOCK || mc.playerController.isInCreativeMode()
+                || mc.playerController.getCurrentGameType().isAdventure() || mc.playerController.getCurrentGameType() == net.minecraft.world.WorldSettings.GameType.SPECTATOR) {
+            return null;
+        }
+        BlockPos pos = mc.objectMouseOver.getBlockPos();
+        return mc.theWorld.getBlockState(pos).getBlock().getMaterial() == Material.air ? null : pos;
+    }
+
+    private FastMine fast() {
+        atlas.module.extra.MineRules.Kind kind = atlas.module.extra.MineRules.Kind.values()[this.mode.getValue() - FAST];
+        if (this.fast == null || this.connection != mc.getNetHandler() || this.fast.kind() != kind) {
+            this.connection = mc.getNetHandler();
+            this.lastDone = null;
+            this.fast = new FastMine(kind, new FastMine.Source() {
+                @Override
+                public BlockPos next() {
+                    BlockPos pos = held();
+
+                    return pos != null && pos.equals(SpeedMine.this.lastDone)
+                            && SpeedMine.this.fast.sinceFinish() < Math.max(0, atlas.util.Ping.own()) / 50 + 5 ? null : pos;
+                }
+
+                @Override
+                public net.minecraft.util.EnumFacing side() {
+                    return mc.objectMouseOver.sideHit;
+                }
+
+                @Override
+                public void finished(BlockPos pos, net.minecraft.util.EnumFacing side) {
+                    SpeedMine.this.lastDone = pos;
+                    mc.theWorld.sendBlockBreakProgress(mc.thePlayer.getEntityId(), pos, -1);
+                    mc.playerController.onPlayerDestroyBlock(pos, side);
+
+                    mc.entityRenderer.getMouseOver(1.0F);
+                }
+            });
+        }
+        return this.fast;
+    }
+
+    private void mineFast() {
+        FastMine mine = this.fast();
+        mine.margin = this.margin.getValue();
+        BlockPos pos = held();
+        if (mine.target() != null && !mine.target().equals(pos)) {
+            mc.theWorld.sendBlockBreakProgress(mc.thePlayer.getEntityId(), mine.target(), -1);
+            mine.cancel();
+        }
+        if (pos == null) {
+            mine.idle();
+            return;
+        }
+        mine.tick();
+        if (mine.target() != null) {
+            mc.effectRenderer.addBlockHitEffects(mine.target(), mc.objectMouseOver.sideHit);
+            mc.theWorld.sendBlockBreakProgress(mc.thePlayer.getEntityId(), mine.target(), (int) (mine.progress() * 10.0F) - 1);
+        }
+    }
+
+    public static boolean minesItself(BlockPos pos) {
+        SpeedMine module = atlas.Atlas.moduleManager == null ? null : (SpeedMine) atlas.Atlas.moduleManager.modules.get(SpeedMine.class);
+        return module != null && module.isEnabled() && module.mode.getValue() >= FAST && mc.thePlayer != null && pos != null && pos.equals(held());
+    }
+
+    @EventTarget(whenDisabled = true)
+    public void onTickAnyway(TickEvent event) {
+        if (this.letGo && event.getType() == EventType.PRE) {
+            this.letGo = false;
+            if (!this.isEnabled() && this.fast != null && this.connection == mc.getNetHandler() && mc.thePlayer != null && mc.theWorld != null) {
+                this.fast.cancel();
+            }
+        }
+    }
+
     private void watch() {
         if (this.watchPos == null) {
             return;
@@ -133,6 +222,10 @@ public class SpeedMine extends Module {
 
     @Override
     public void onDisabled() {
+        if (this.fast != null && this.fast.target() != null && mc.thePlayer != null && mc.theWorld != null) {
+            mc.theWorld.sendBlockBreakProgress(mc.thePlayer.getEntityId(), this.fast.target(), -1);
+            this.letGo = true;
+        }
         this.digPos = null;
         this.watchPos = null;
         this.wasHitting = false;
@@ -140,6 +233,9 @@ public class SpeedMine extends Module {
 
     @Override
     public String[] getSuffix() {
+        if (this.mode.getValue() >= FAST) {
+            return new String[]{this.mode.getModeString()};
+        }
         return new String[]{this.mode.getValue() == 0
                 ? String.format("x%.1f", this.multiplier.getValue()) : String.format("%d%%", this.speed.getValue())};
     }

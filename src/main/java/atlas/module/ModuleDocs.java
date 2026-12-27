@@ -816,7 +816,8 @@ public final class ModuleDocs {
         help("FastPlace", "landing-steps", "往前看幾步會不會踩到。1 只擋會被拒絕的；2 連伺服器還沒放好的也擋，比較不會被拉回；數字越大略過越多。");
         help("FastPlace", "air-delay", "在空中時每塊方塊隔幾 tick。1 最快，跳著往下放可以放最多。");
         help("FastPlace", "walk-out", "被拉回到方塊裡時先不讓你跳，自動走到旁邊有地板的空位。按著跳會一直被拉回去，所以才會卡住。");
-        d("SpeedMine", "加快挖方塊。BreakSpeed：工具原本的挖掘速度乘上 multiplier（1.4 約快 40%）。FinishEarly：挖到一定進度就提早完成，speed 100% 是原版伺服器能接受的最快（原版時間的 70%）。");
+        d("SpeedMine", "加快挖方塊。BreakSpeed：工具原本的挖掘速度乘上 multiplier（1.4 約快 40%）。FinishEarly：挖到一定進度就提早完成，speed 100% 是原版伺服器能接受的最快（原版時間的 70%）。Intave、Grim、NCP：照那種反作弊的規則自己挖，按住左鍵對著方塊就好；連續挖一排軟方塊大約快兩倍，只挖一塊最多快 1.4 倍。");
+        help("SpeedMine", "margin", "Intave、Grim、NCP：比最快的時間晚幾刻完成；延遲不穩、方塊常常彈回來時調高。");
 
         d("ESP", "在其他玩家身上畫外框或光暈，隔牆也看得到。");
         d("Chams", "隔牆顯示玩家模型。");

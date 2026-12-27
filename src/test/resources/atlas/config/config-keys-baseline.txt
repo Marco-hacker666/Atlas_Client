@@ -1788,6 +1788,7 @@ Speed vulcan-lowhop
 SpeedMine #name SpeedMine
 SpeedMine delay
 SpeedMine log
+SpeedMine margin
 SpeedMine mode
 SpeedMine multiplier
 SpeedMine speed

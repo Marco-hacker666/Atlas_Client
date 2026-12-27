@@ -517,7 +517,8 @@ final class ModuleDocsEn {
         help("FastPlace", "landing-steps", "How many steps ahead a landing is looked for. 1 leaves out only blocks the server refuses, 2 also those it has not put down yet, for fewer pull-backs. Higher leaves out more.");
         help("FastPlace", "air-delay", "Ticks between two blocks while in the air. 1 is the fastest and places the most in a jump.");
         help("FastPlace", "walk-out", "Pulled back into a block, jumping is held off and you walk to the nearest open side with a floor. Holding jump gets you pulled back again and again.");
-        d("SpeedMine", "Mines faster. BreakSpeed: the tool's own dig speed times multiplier (1.4 is about 40% faster). FinishEarly: ends the dig early; speed 100% is the fastest a vanilla server accepts (70% of vanilla time).");
+        d("SpeedMine", "Mines faster. BreakSpeed: the tool's own dig speed times multiplier (1.4 is about 40% faster). FinishEarly: ends the dig early; speed 100% is the fastest a vanilla server accepts (70% of vanilla time). Intave, Grim, NCP: mines by the rules of that anticheat, just hold the left button on a block; about twice as fast along a row of soft blocks, 1.4 times at most for a single one.");
+        help("SpeedMine", "margin", "Intave, Grim, NCP: ticks later than the soonest; raise it when the connection is uneven and blocks come back.");
 
         d("ESP", "Draws outlines or glow on other players, visible through walls.");
         d("Chams", "Shows player models through walls.");

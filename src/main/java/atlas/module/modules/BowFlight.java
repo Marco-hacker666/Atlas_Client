@@ -1,15 +1,19 @@
 package atlas.module.modules;
 
+import atlas.Atlas;
 import atlas.event.types.EventType;
 import atlas.events.PacketEvent;
 import atlas.events.StrafeEvent;
 import atlas.management.Arbiter;
 import atlas.management.RotationHelper;
 import atlas.mixin.IAccessorEntityPlayerSP;
+import atlas.util.ChatUtil;
 import atlas.util.ForwardShot;
 import atlas.util.HoverClock;
 import atlas.util.KeyBindUtil;
 import net.minecraft.client.Minecraft;
+import net.minecraft.enchantment.Enchantment;
+import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.init.Items;
 import net.minecraft.item.ItemBow;
 import net.minecraft.item.ItemStack;
@@ -60,8 +64,13 @@ final class BowFlight {
 
     private boolean steppedSprint;
 
+    BowFlight(Fly fly) {
+        this.fly = fly;
+    }
+
     void start() {
         this.reset();
+        this.told = false;
         this.missed = 0;
         this.startY = mc.thePlayer.posY;
         this.toldSprint = this.steppedSprint = ((IAccessorEntityPlayerSP) mc.thePlayer).getServerSprintState();
@@ -111,13 +120,21 @@ final class BowFlight {
         if (this.missed >= 3 || !mc.thePlayer.inventory.hasItem(Items.arrow) && !mc.thePlayer.capabilities.isCreativeMode) {
             return -1;
         }
+        int best = -1;
+        int most = -1;
         for (int slot = 0; slot < 9; slot++) {
             ItemStack stack = mc.thePlayer.inventory.getStackInSlot(slot);
-            if (stack != null && stack.getItem() instanceof ItemBow) {
-                return slot;
+            if (stack != null && stack.getItem() instanceof ItemBow && punch(slot) > most) {
+                best = slot;
+                most = punch(slot);
             }
         }
-        return -1;
+        return best;
+    }
+
+    private static int punch(int slot) {
+        ItemStack stack = mc.thePlayer.inventory.getStackInSlot(slot);
+        return stack == null ? 0 : EnchantmentHelper.getEnchantmentLevel(Enchantment.punch.effectId, stack);
     }
 
     private static boolean overDrop() {
@@ -144,7 +161,9 @@ final class BowFlight {
 
     private int lost;
 
+    private final Fly fly;
     private float way;
+    private boolean told;
     private boolean back;
 
     private boolean aloft;
@@ -211,6 +230,13 @@ final class BowFlight {
 
         float way = this.way(climb);
         int bow = Float.isNaN(way) && !this.drawing ? -1 : this.bowSlot();
+        if (bow >= 0 && !climb && !this.drawing && punch(bow) == 0 && this.fly.punchBowOnly.getValue()) {
+            bow = -1;
+            if (!this.told) {
+                this.told = true;
+                ChatUtil.sendFormatted(String.format("%s%s: &ethis bow has no Punch, its arrows push you any way but the one you want. Take a Punch bow, or switch punch-bow-only off&r", Atlas.clientName, StoredKnockback.NAME));
+            }
+        }
         if (!Float.isNaN(way)) {
             this.way = way;
         }

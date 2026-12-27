@@ -650,8 +650,18 @@ public final class ModuleDocs {
         d("AutoAnduril", "定時切到 Andúril 劍拿速度效果，再切回原本的物品。");
         d("InventoryClicker", "在背包畫面按住滑鼠拖過格子時，自動快速點擊。");
 
-        d("Fly", "飛行。Grim 用 GRIM、STORED_KNOCKBACK、GHOST_BLOCK 這三個模式；其他模式只適合沒有反作弊的伺服器。");
-        help("Fly", "mode", "GRIM：開了之後，在平地按住跳躍，或從高處跳出去，就會停在空中不下沉。快捷欄有弓、背包有箭時，按 W、A、S、D 就往那個方向飛（自動射自己來推），放開就停在原地、也不扣血；弓有 Punch 飛得最遠，每一箭約扣半顆心，直飛時約 10 格扣半顆心。飛行中光環會暫停。按住跳躍上升，按住蹲下掉下去（在平地起飛的要按蹲下才會降落）。被打或被炸也會順勢往前飛。沒有弓箭也沒人打你時只能停在空中。STORED_KNOCKBACK：先挨打存擊退，跳出去後在空中一次一次放；存著時別人在畫面上會定格。GHOST_BLOCK：只能在「不能放方塊」的地方用（例如出生點旁、超過建築高度），踩著被伺服器退回的方塊走，按住跳躍邊走邊往上，需要快捷欄有方塊，最久 40 秒，期間畫面會定格；不會動到你的 Scaffold 設定。能放方塊的地方請用 Scaffold。");
+        d("Fly", "飛行。名字有 GRIM、INTAVE、NCP 的只給那種反作弊用；GHOST_BLOCK、STORED_KNOCKBACK 給 Grim；其他舊模式只適合沒有反作弊的伺服器。");
+        help("Fly", "mode", "GRIM_TUNNEL：Grim 最快，每秒約 8 格。站在地上開，按 W 就飛，轉視角可以慢慢轉彎，不耗方塊；要有一組方塊和一格空格或劍，落在真的地面上放開 W 就結束。GRIM：跳起來就停在空中，有 Punch 弓和箭時按 W、A、S、D 自己射自己往前飛，每箭約扣半顆心；按住跳躍上升、蹲下下降。GHOST_BLOCK：走在看不見的方塊上，可以往上爬。STORED_KNOCKBACK：先挨打存擊退，跳出去再用掉。GRIM_RESPAWN：伺服器讓你飛、再收回的那一刻（床戰復活倒數、二段跳），一口氣衝出約 100 到 150 格。INTAVE_RESPAWN：死掉復活後最多 35 秒可以自由飛，W、A、S、D、跳躍、蹲下控制，結束前要先落地；飛行被收回時也能用。INTAVE_GAP：直直跑向 10 格以內的空隙就會自己跨過去，快捷欄要有一格只放 1 塊方塊，另一格放一組。PUSH：被火焰彈、TNT 強推之後飛幾秒，給 LightAntiCheat 這類。HOVER：在空中停住不動。NCP_GLIDE：連跳加慢慢下滑，從高處跳出去用。");
+        help("Fly", "punch-bow-only", "GRIM：開啟 = 只用有 Punch 附魔的弓。關閉 = 什麼弓都射，但沒有 Punch 的箭會往隨機方向推，不能控制方向。");
+        help("Fly", "tunnel-turn", "GRIM_TUNNEL：每一刻最多轉幾度。");
+        help("Fly", "window-step", "GRIM_RESPAWN：每一刻衝幾格；延遲不穩時調成 5。");
+        help("Fly", "window-seconds", "INTAVE_RESPAWN：最多飛幾秒。死亡復活後可到 35 秒，飛行被收回的那種不要超過 25 秒。");
+        help("Fly", "window-speed", "INTAVE_RESPAWN：死亡復活後的飛行速度，每一刻幾格；1.5 = 每秒 30 格，太快會飛出載入的範圍。");
+        help("Fly", "window-kick-safe", "INTAVE_RESPAWN：伺服器會踢「浮空」時保持開啟，會自動慢慢下降。");
+        help("Fly", "push-step", "PUSH：每一刻幾格，1.0 = 每秒 20 格。");
+        help("Fly", "push-ticks", "PUSH：最多飛幾刻，延遲 400 以上用 70。");
+        help("Fly", "hover-for", "HOVER：給哪種反作弊。GRIM 最久 45 秒，INTAVE 38 秒，NCP 4 秒。");
+        help("Fly", "ghost-anywhere", "GHOST_BLOCK：開啟 = 只給 Grim 用，任何地方都能走，畫面慢約一秒，不限時間。關閉 = 之前的做法，只能在「不能放方塊」的地方用，最久 40 秒，期間畫面會定格；在 Intave 約 7 格就會被拉回，那邊請用 INTAVE_GAP。");
         help("Fly", "max-pushes", "STORED_KNOCKBACK：最多存幾下擊退；存滿後再被打，會先吃下最早的那一下。有的反作弊存太多會把後面的作廢，發現後在那個伺服器會自動少存。");
         help("Fly", "max-hold", "STORED_KNOCKBACK：一下擊退最久存幾毫秒，超過就直接吃下去。");
         d("Speed", "加快移動速度。");

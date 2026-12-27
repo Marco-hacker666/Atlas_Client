@@ -36,7 +36,7 @@ public class Fly extends Module {
     private int boostTicks = -1;
     private boolean boostActive = false;
     private boolean timerActive = false;
-    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"VANILLA", "VANILLA2", "AIR_WALK", "AIR_PLACE", "VULCAN", "MATRIX", "MATRIX_BOW", "MATRIX_TNT", "FAKE", "TEST", "CUSTOM", "STORED_KNOCKBACK", "GRIM", "GHOST_BLOCK"})
+    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"VANILLA", "VANILLA2", "AIR_WALK", "AIR_PLACE", "VULCAN", "MATRIX", "MATRIX_BOW", "MATRIX_TNT", "FAKE", "TEST", "CUSTOM", "STORED_KNOCKBACK", "GRIM", "GHOST_BLOCK", "GRIM_TUNNEL", "GRIM_RESPAWN", "INTAVE_RESPAWN", "INTAVE_GAP", "PUSH", "HOVER", "NCP_GLIDE"})
 
             .hide("VANILLA2", "VULCAN", "MATRIX", "MATRIX_BOW", "MATRIX_TNT", "TEST");
 
@@ -46,14 +46,41 @@ public class Fly extends Module {
 
     private static final int GHOST = 13;
 
+    private static final int TUNNEL = 14;
+
+    private static final int GRIM_RESPAWN = 15;
+    private static final int INTAVE_RESPAWN = 16;
+
+    private static final int INTAVE_GAP = 17;
+
+    private static final int PUSH = 18;
+    private static final int HOVER = 19;
+    private static final int NCP_GLIDE = 20;
+
     private boolean real() {
-        return this.mode.getValue() == STORED || this.mode.getValue() == GRIM || this.mode.getValue() == GHOST;
+        return this.mode.getValue() >= STORED;
+    }
+
+    private boolean windowed() {
+        return this.mode.getValue() == GRIM_RESPAWN || this.mode.getValue() == INTAVE_RESPAWN;
     }
 
     public final FloatProperty hSpeed = new FloatProperty("horizontal-speed", 1.0F, 0.0F, 100.0F, () -> !real());
     public final FloatProperty vSpeed = new FloatProperty("vertical-speed", 1.0F, 0.0F, 100.0F, () -> !real());
     public final IntProperty maxPushes = new IntProperty("max-pushes", 3, 1, 8, () -> mode.getValue() == STORED);
     public final IntProperty maxHold = new IntProperty("max-hold", 5000, 500, 12000, () -> mode.getValue() == STORED);
+
+    public final BooleanProperty ghostAnywhere = new BooleanProperty("ghost-anywhere", true, () -> this.mode.getValue() == GHOST);
+
+    public final BooleanProperty punchBowOnly = new BooleanProperty("punch-bow-only", true, () -> this.mode.getValue() == GRIM);
+    public final FloatProperty pushStep = new FloatProperty("push-step", 1.0F, 0.3F, 1.5F, () -> this.mode.getValue() == PUSH);
+    public final IntProperty pushTicks = new IntProperty("push-ticks", 90, 20, 100, () -> this.mode.getValue() == PUSH);
+    public final ModeProperty hoverFor = new ModeProperty("hover-for", 0, new String[]{"GRIM", "INTAVE", "NCP"}, () -> this.mode.getValue() == HOVER);
+    public final FloatProperty tunnelTurn = new FloatProperty("tunnel-turn", 6.0F, 2.0F, 6.0F, () -> this.mode.getValue() == TUNNEL);
+    public final FloatProperty windowStep = new FloatProperty("window-step", 8.0F, 1.0F, 8.0F, () -> this.mode.getValue() == GRIM_RESPAWN);
+    public final FloatProperty windowSeconds = new FloatProperty("window-seconds", 20.0F, 1.0F, 35.0F, () -> this.mode.getValue() == INTAVE_RESPAWN);
+    public final FloatProperty windowSpeed = new FloatProperty("window-speed", 1.5F, 0.3F, 9.0F, () -> this.mode.getValue() == INTAVE_RESPAWN);
+    public final BooleanProperty windowKickSafe = new BooleanProperty("window-kick-safe", true, () -> this.mode.getValue() == INTAVE_RESPAWN);
     public final BooleanProperty groundSpoof = new BooleanProperty("ground-spoof", false, () -> mode.getValue() == 1);
     public final BooleanProperty timerBoost = new BooleanProperty("timer-boost", false, () -> mode.getValue() == 4);
     public final FloatProperty timerSpeed = new FloatProperty("timer-speed", 2.0F, 1.5F, 5.0F, () -> mode.getValue() == 4 && timerBoost.getValue());
@@ -64,10 +91,21 @@ public class Fly extends Module {
     private final StoredKnockback stored;
 
     private boolean storing;
-    private final BowFlight bow = new BowFlight();
+    private final BowFlight bow = new BowFlight(this);
     private boolean bowing;
     private final GhostWalk ghost = new GhostWalk(this);
     private boolean ghosting;
+    private final TunnelWalk tunnel = new TunnelWalk(this);
+    private boolean tunnelling;
+    private final FreeFlight free = new FreeFlight(this);
+
+    private int freeMode;
+    private final GapWalk gap = new GapWalk(this);
+    private boolean gapping;
+    private final WindowFlight window = new WindowFlight(this);
+    private final DeathWindow death = new DeathWindow(this);
+
+    private int windowMode;
 
     public Fly() {
         super("Fly", false, false, "Lets you fly using several bypass and vanilla modes.");
@@ -109,7 +147,115 @@ public class Fly extends Module {
             if (this.ghosting) {
                 this.ghost.tick();
             }
+            this.tunnelling(this.isEnabled() && this.mode.getValue() == TUNNEL);
+            if (this.tunnelling) {
+                this.tunnel.tick();
+            }
+            this.freeing(this.isEnabled() && this.mode.getValue() >= PUSH ? this.mode.getValue() : 0);
+            if (this.freeMode == HOVER) {
+                this.free.hover();
+            }
+            this.gapping(this.isEnabled() && this.mode.getValue() == INTAVE_GAP);
+            if (this.gapping) {
+                this.gap.tick();
+            }
+            this.windowing(this.isEnabled() && this.windowed() ? this.mode.getValue() : 0);
+            if (this.windowMode != 0 && !this.death.isOpen()) {
+                this.window.tick();
+            }
+            this.moving(this.tunnelling && this.tunnel.flying() || this.gapping && this.gap.isCrossing() || this.windowMode != 0 && (this.window.isMoving()
+                    || this.death.isOpen()) || this.freeMode != 0 && this.free.isMoving());
+            this.waitsForPush(this.freeMode == PUSH);
         }
+    }
+
+    private void tunnelling(boolean on) {
+        if (on != this.tunnelling) {
+            this.tunnelling = on;
+            if (on) {
+                this.tunnel.start();
+            } else {
+                this.tunnel.stop();
+            }
+        }
+    }
+
+    private static final String MOVES = "Fly moves";
+    private boolean moving;
+    private boolean waitsForPush;
+
+    private void moving(boolean on) {
+        if (on != this.moving) {
+            this.moving = on;
+            atlas.management.Arbiter.setCarried(MOVES, on);
+            atlas.management.Arbiter.setCatching(MOVES, on);
+        }
+    }
+
+    private void waitsForPush(boolean on) {
+        if (on != this.waitsForPush) {
+            this.waitsForPush = on;
+            atlas.management.Arbiter.setPushOwner(MOVES, on);
+        }
+    }
+
+    private void freeing(int mode) {
+        if (mode != this.freeMode) {
+            if (this.freeMode != 0) {
+                this.free.stop();
+            }
+            this.freeMode = mode;
+            if (mode != 0) {
+                this.free.start(mode == PUSH);
+            }
+        }
+    }
+
+    private void gapping(boolean on) {
+        if (on != this.gapping) {
+            this.gapping = on;
+            if (on) {
+                this.gap.start();
+            } else {
+                this.gap.stop();
+            }
+        }
+    }
+
+    private void windowing(int mode) {
+        if (mode != this.windowMode) {
+            if (this.windowMode != 0) {
+                this.window.stop();
+                this.death.stop();
+            }
+            this.windowMode = mode;
+            if (mode != 0) {
+                this.window.start(mode == GRIM_RESPAWN);
+                if (mode == INTAVE_RESPAWN) {
+                    this.death.start();
+                }
+            }
+        }
+    }
+
+    @EventTarget(Priority.LOWEST)
+    public void onKeys(atlas.events.MoveInputEvent event) {
+        if (mc.thePlayer == null) {
+            return;
+        }
+        if (this.tunnelling) {
+            this.tunnel.input();
+        }
+        if (this.gapping) {
+            this.gap.input();
+        }
+        if (this.freeMode == NCP_GLIDE) {
+            mc.thePlayer.movementInput.jump = false;
+        }
+        if (this.windowMode != 0) {
+            this.window.input();
+        }
+        this.death.input();
     }
 
     private void ghosting(boolean on) {
@@ -128,6 +274,9 @@ public class Fly extends Module {
         if (this.bowing) {
             this.bow.push();
         }
+        if (this.freeMode == PUSH) {
+            this.free.push(event);
+        }
     }
 
     @EventTarget(Priority.HIGHEST)
@@ -137,12 +286,38 @@ public class Fly extends Module {
             this.bow.packet(event);
         }
         this.ghost.packet(event);
+        if (this.tunnelling) {
+            this.tunnel.packet(event);
+        }
+        if (this.gapping) {
+            this.gap.packet(event);
+        }
+        if (this.freeMode != 0 && event.getType() == EventType.RECEIVE && event.getPacket() instanceof S08PacketPlayerPosLook) {
+            this.free.moved();
+        }
+        this.window.packet(event);
+    }
+
+    @EventTarget(value = Priority.HIGHEST, whenDisabled = true)
+    public void onAnswers(PacketEvent event) {
+        this.death.packet(event);
+    }
+
+    @EventTarget(value = Priority.HIGH, whenDisabled = true)
+    public void onTickAnyway(TickEvent event) {
+        if (event.getType() == EventType.PRE && mc.thePlayer != null && mc.theWorld != null) {
+            this.death.tick();
+        }
     }
 
     @EventTarget(whenDisabled = true)
     public void onLoadWorld(LoadWorldEvent event) {
+        this.moving(false);
         this.stored.newWorld();
         this.ghost.newWorld();
+        this.tunnel.newWorld();
+        this.gap.newWorld();
+        this.window.newWorld();
     }
 
     private void placeBlockBelow() {
@@ -197,9 +372,28 @@ public class Fly extends Module {
     }
 
     @EventTarget
+    public void onLiving(atlas.events.LivingUpdateEvent event) {
+        if (this.ghosting && mc.thePlayer != null && this.ghost.walks() && mc.thePlayer.isSprinting()) {
+            mc.thePlayer.setSprinting(false);
+        }
+        if (this.tunnelling && mc.thePlayer != null) {
+            this.tunnel.step();
+        }
+        if (this.gapping && mc.thePlayer != null) {
+            this.gap.step();
+        }
+    }
+
+    @EventTarget
     public void onStrafe(StrafeEvent event) {
         if (this.isEnabled() && this.bowing || this.bow.isResuming()) {
             this.bow.strafe(event);
+        } else if (this.isEnabled() && this.freeMode != 0) {
+            if (this.freeMode == PUSH) {
+                this.free.afterPush(event);
+            } else if (this.freeMode == NCP_GLIDE) {
+                this.free.glide(event);
+            }
         } else if (this.isEnabled() && !this.real()) {
             int m = this.mode.getValue();
 
@@ -353,10 +547,16 @@ public class Fly extends Module {
         this.boostActive = false;
         this.timerActive = false;
         atlas.util.TimerControl.release(this);
-        if (this.storing || this.bowing || this.ghosting) {
+        this.moving(false);
+        this.waitsForPush(false);
+        if (this.storing || this.bowing || this.ghosting || this.tunnelling || this.gapping || this.freeMode != 0 || this.windowMode != 0) {
             this.storing(false);
             this.bowing(false);
             this.ghosting(false);
+            this.tunnelling(false);
+            this.gapping(false);
+            this.freeing(0);
+            this.windowing(0);
             return;
         }
         if (mc.thePlayer != null) {
@@ -387,6 +587,15 @@ public class Fly extends Module {
         }
         if (this.mode.getValue() == GHOST) {
             return new String[]{this.ghost.suffix()};
+        }
+        if (this.mode.getValue() == TUNNEL) {
+            return new String[]{this.tunnel.suffix()};
+        }
+        if (this.mode.getValue() == INTAVE_GAP) {
+            return new String[]{this.gap.suffix()};
+        }
+        if (this.windowed()) {
+            return new String[]{this.death.isOpen() ? this.death.suffix() : this.window.suffix()};
         }
         return new String[]{CaseFormat.UPPER_UNDERSCORE.to(CaseFormat.UPPER_CAMEL, this.mode.getModeString())};
     }

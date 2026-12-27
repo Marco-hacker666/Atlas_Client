@@ -4,20 +4,32 @@ import atlas.Atlas;
 import atlas.event.types.EventType;
 import atlas.events.PacketEvent;
 import atlas.management.PacketHolds;
+import atlas.management.PacketHub;
+import atlas.module.extra.LockedInventory;
 import atlas.module.extra.PacketQueue;
 import atlas.property.Property;
 import atlas.util.ChatUtil;
+import atlas.util.LateArrivals;
 import atlas.util.KeyBindUtil;
+import atlas.util.PacketUtil;
+import atlas.util.Ping;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.Minecraft;
 import net.minecraft.init.Blocks;
+import net.minecraft.item.ItemAxe;
 import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemBow;
+import net.minecraft.item.ItemFood;
+import net.minecraft.item.ItemPickaxe;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.ItemSword;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.client.C08PacketPlayerBlockPlacement;
+import net.minecraft.network.play.client.C09PacketHeldItemChange;
 import net.minecraft.network.play.server.S00PacketKeepAlive;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.network.play.server.S23PacketBlockChange;
+import net.minecraft.network.play.server.S32PacketConfirmTransaction;
 import net.minecraft.util.BlockPos;
 
 import java.util.LinkedHashMap;
@@ -27,14 +39,39 @@ final class GhostWalk {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final String NAME = "FlyGhost";
 
+    private static final long LIFE_MS = 1200L;
+    private static final long LEAST_MS = 100L;
+
     private static final long LONGEST_MS = 40000L;
 
+    private static final int LOCK_WAIT = 50;
+
     private final Fly fly;
-    private final PacketQueue held = new PacketQueue(NAME, true);
+    private static final class Held {
+        final Packet<?> packet;
+        final Object origin;
+
+        Held(Packet<?> packet, Object origin) {
+            this.packet = packet;
+            this.origin = origin;
+        }
+    }
+
+    private final LateArrivals<Held> held = new LateArrivals<Held>(System::currentTimeMillis);
     private volatile boolean on;
 
     private volatile boolean holding;
     private volatile long since;
+
+    private volatile boolean fake;
+    private volatile int other = -1;
+    private int waiting;
+
+    private volatile boolean late = true;
+    private volatile boolean back;
+    private volatile int blocks;
+
+    private final java.util.Set<BlockPos> ghosts = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private volatile BlockPos first;
     private volatile String ending;
@@ -45,10 +82,11 @@ final class GhostWalk {
 
     GhostWalk(Fly fly) {
         this.fly = fly;
+        PacketHub.registerIncoming(NAME, this.held::size, this::letAllGo);
         PacketHolds.register(() -> {
             int count = this.held.size();
-            return count == 0 ? null : new PacketHolds.Hold(NAME, PacketHolds.Direction.IN, count, this.since,
-                    "everything, for the blocks taken back", "when switched off, " + LONGEST_MS / 1000L + "s at most, on a correction");
+            return count == 0 ? null : new PacketHolds.Hold(NAME, PacketHolds.Direction.IN, count, this.held.oldest(),
+                    "everything comes in later, so that the blocks stand", LIFE_MS + "ms behind, less the connection; all on a correction");
         }, new PacketHolds.Lease() {
             @Override
             public String owner() {
@@ -57,14 +95,27 @@ final class GhostWalk {
 
             @Override
             public long ceilingMs() {
-                return LONGEST_MS + PacketHolds.LEASE_MARGIN_MS;
+                return (late ? LIFE_MS : LONGEST_MS) + PacketHolds.LEASE_MARGIN_MS;
             }
 
             @Override
             public void expire() {
-                held.release();
+                letAllGo();
             }
         });
+    }
+
+    private void letAllGo() {
+        this.letGo(0L);
+    }
+
+    private void letGo(final long delay) {
+        this.held.round();
+        PacketQueue.releaseInOrder(() -> this.held.next(delay), one -> one.packet, one -> one.origin);
+    }
+
+    private static long life() {
+        return Math.max(LEAST_MS, LIFE_MS - Math.max(0, Ping.own()));
     }
 
     private static Scaffold scaffold() {
@@ -93,9 +144,21 @@ final class GhostWalk {
             this.ending = "GHOST_BLOCK needs a block in the hotbar";
             return;
         }
-        this.say("GHOST_BLOCK only works where you can NOT place blocks. Where you can, use Scaffold.");
-        Scaffold scaffold = scaffold();
-        this.borrow(scaffold);
+        this.late = this.fly.ghostAnywhere.getValue();
+        this.other = this.late ? other() : -1;
+        this.fake = this.other >= 0;
+        this.ghosts.clear();
+        this.back = false;
+        this.waiting = this.fake ? LOCK_WAIT : 0;
+        if (this.fake) {
+            LockedInventory.want(this, true);
+        } else if (!this.late) {
+            this.say("GHOST_BLOCK, ghost-anywhere off: only where you can NOT place blocks, " + LONGEST_MS / 1000L + " seconds at most");
+            this.borrow(scaffold());
+        } else {
+            this.say("no free hotbar slot, sword or tool to hide the first block with: only works where you can NOT place blocks");
+            this.borrow(scaffold());
+        }
         this.holding = true;
         this.on = true;
     }
@@ -115,7 +178,14 @@ final class GhostWalk {
             }
         }
 
-        this.held.releaseAndStop(() -> this.on = false);
+        this.holding = false;
+        this.letAllGo();
+        this.on = false;
+        this.letAllGo();
+        if (this.back) {
+            this.handBack();
+        }
+        LockedInventory.want(this, false);
         this.realBlocks = false;
     }
 
@@ -163,8 +233,26 @@ final class GhostWalk {
         if (this.borrowed) {
             scaffold().jumpBuildsUp.override(Property.Source.TRIAL, NAME, KeyBindUtil.isKeyDown(mc.gameSettings.keyBindJump.getKeyCode()) && mc.currentScreen == null);
         }
-        if (this.on && this.holding && this.since > 0L && System.currentTimeMillis() - this.since > LONGEST_MS) {
-            this.ending = "GHOST_BLOCK: time is up, the blocks are gone";
+        if (this.on) {
+            if (this.back) {
+                this.handBack();
+            }
+            LockedInventory.tick();
+            if (this.waiting > 0) {
+                if (LockedInventory.isLocked()) {
+                    this.waiting = 0;
+                    this.borrow(scaffold());
+                } else if (--this.waiting == 0) {
+                    this.ending = "GHOST_BLOCK: the server does not answer inventory clicks, try again";
+                }
+            }
+            if (!this.holding) {
+                this.letAllGo();
+            } else if (this.late) {
+                this.letGo(life());
+            } else if (this.since > 0L && System.currentTimeMillis() - this.since > LONGEST_MS) {
+                this.ending = "GHOST_BLOCK: time is up, the blocks are gone";
+            }
         }
         if (this.on && !hasBlocks()) {
             this.ending = "GHOST_BLOCK: no blocks left";
@@ -179,17 +267,71 @@ final class GhostWalk {
         }
     }
 
+    static int other() {
+        int best = -1;
+        for (int slot = 0; slot < 9; slot++) {
+            ItemStack stack = mc.thePlayer.inventory.getStackInSlot(slot);
+            if (stack == null) {
+                return slot;
+            }
+            if (stack.getItem() instanceof ItemSword || stack.getItem() instanceof ItemPickaxe || stack.getItem() instanceof ItemAxe
+                    || stack.getItem() instanceof ItemFood || stack.getItem() instanceof ItemBow) {
+                best = slot;
+            }
+        }
+        return best;
+    }
+
+    private void lay(PacketEvent event, C08PacketPlayerBlockPlacement place) {
+        if (this.realBlocks) {
+            return;
+        }
+        BlockPos laid = place.getPosition().offset(net.minecraft.util.EnumFacing.getFront(place.getPlacedBlockDirection()));
+        if (this.since == 0L) {
+            this.since = System.currentTimeMillis();
+            this.first = this.fake ? null : laid;
+        }
+        if (this.fake && !this.ghosts.contains(place.getPosition())) {
+            event.setCancelled(true);
+            if (!LockedInventory.isLocked() || this.back) {
+                return;
+            }
+            this.layHidden(place);
+        }
+        this.ghosts.add(laid);
+    }
+
+    private void layHidden(C08PacketPlayerBlockPlacement place) {
+        int blocks = mc.thePlayer.inventory.currentItem;
+        PacketUtil.sendPacketNoEvent(new C09PacketHeldItemChange(this.other));
+        LockedInventory.swap(36 + blocks, this.other);
+        PacketUtil.sendPacketNoEvent(place);
+        this.blocks = blocks;
+        this.back = true;
+    }
+
+    private void handBack() {
+        this.back = false;
+        LockedInventory.swap(36 + this.blocks, this.other);
+        LockedInventory.close();
+        PacketUtil.sendPacketNoEvent(new C09PacketHeldItemChange(this.blocks));
+    }
+
+    boolean walks() {
+        return this.on && LockedInventory.walks() && !LockedInventory.sprintTold();
+    }
+
     void packet(PacketEvent event) {
+        if (this.on) {
+            LockedInventory.packet(event);
+        }
         if (!this.on || event.isCancelled()) {
             return;
         }
         Packet<?> packet = event.getPacket();
         if (event.getType() == EventType.SEND) {
-            if (this.since == 0L && packet instanceof C08PacketPlayerBlockPlacement
-                    && ((C08PacketPlayerBlockPlacement) packet).getPlacedBlockDirection() != 255) {
-                C08PacketPlayerBlockPlacement place = (C08PacketPlayerBlockPlacement) packet;
-                this.first = place.getPosition().offset(net.minecraft.util.EnumFacing.getFront(place.getPlacedBlockDirection()));
-                this.since = System.currentTimeMillis();
+            if (packet instanceof C08PacketPlayerBlockPlacement && ((C08PacketPlayerBlockPlacement) packet).getPlacedBlockDirection() != 255) {
+                this.lay(event, (C08PacketPlayerBlockPlacement) packet);
             }
             return;
         }
@@ -197,8 +339,8 @@ final class GhostWalk {
             return;
         }
         if (packet instanceof S08PacketPlayerPosLook || PacketQueue.endsWorld(packet)) {
-            this.on = false;
-            this.held.release();
+            this.holding = false;
+            this.letAllGo();
             this.ending = packet instanceof S08PacketPlayerPosLook ? "GHOST_BLOCK: the server put you back" : "";
             return;
         }
@@ -210,23 +352,26 @@ final class GhostWalk {
             this.first = null;
             if (now != null && now.getBlock() != Blocks.air) {
                 this.realBlocks = true;
-                this.held.releaseAndStop(() -> this.holding = false);
+                this.holding = false;
+                this.letAllGo();
                 ChatUtil.sendFormatted(String.format("%s%s: &eblocks stay here, so this is plain bridging, nothing is held back&r", Atlas.clientName, this.fly.getName()));
                 return;
             }
         }
-        if (!this.held.hold(event) && !event.isCancelled()) {
-            this.held.release();
-            this.ending = "GHOST_BLOCK: too much to hold back";
-        } else if (!this.on || !this.holding) {
-            this.held.release();
+        if (this.held.size() >= 4000 || !PacketHub.take(event, NAME)) {
+            if (!event.isCancelled()) {
+                this.letAllGo();
+            }
+            return;
+        }
+        this.held.add(new Held(packet, PacketQueue.originOf(event)), packet instanceof S32PacketConfirmTransaction);
+        if (!this.on || !this.holding) {
+            this.letAllGo();
         }
     }
 
     String suffix() {
-        if (!this.on || this.since == 0L || !this.holding) {
-            return this.realBlocks ? "Ghost: real blocks" : "Ghost";
-        }
-        return "&cGhost " + Math.max(0L, (LONGEST_MS - (System.currentTimeMillis() - this.since)) / 1000L) + "s";
+        return this.realBlocks ? "Ghost: real blocks" : this.waiting > 0 ? "Ghost ..." : !this.on || this.since == 0L ? "Ghost"
+                : this.late ? "&cGhost" : "&cGhost " + Math.max(0L, (LONGEST_MS - (System.currentTimeMillis() - this.since)) / 1000L) + "s";
     }
 }

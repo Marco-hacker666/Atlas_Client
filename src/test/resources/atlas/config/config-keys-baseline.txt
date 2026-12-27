@@ -944,16 +944,26 @@ FlagResponder window-seconds
 Fly #name Fly
 Fly auto-disable
 Fly boost
+Fly ghost-anywhere
 Fly ground-spoof
 Fly horizontal-speed
+Fly hover-for
+Fly max-hold
+Fly max-pushes
 Fly mode
 Fly motion-cap
+Fly punch-bow-only
+Fly push-step
+Fly push-ticks
 Fly stop-at-end
 Fly timer-boost
 Fly timer-speed
+Fly tunnel-turn
 Fly vertical-speed
-Fly max-hold
-Fly max-pushes
+Fly window-kick-safe
+Fly window-seconds
+Fly window-speed
+Fly window-step
 FreeLook #name FreeLook
 FreeLook hold-mode
 FreeLook third-person

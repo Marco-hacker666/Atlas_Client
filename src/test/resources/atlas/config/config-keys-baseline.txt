@@ -1421,8 +1421,13 @@ Logs #name Logs
 Logs keep-days
 LongJump #name LongJump
 LongJump AutoLag
+LongJump air-jumps
+LongJump bow-min-health
+LongJump bow-shots
+LongJump copies
 LongJump mode
 LongJump motion
+LongJump run-up
 LongJump speed-motion
 LongJump strafe
 LongJump yaw

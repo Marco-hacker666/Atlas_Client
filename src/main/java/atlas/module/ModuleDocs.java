@@ -672,6 +672,12 @@ public final class ModuleDocs {
         help("Speed", "push-speed", "push-hop：每一刻幾格，0.7 = 每秒 14 格。");
         help("Speed", "keep-potion", "速度藥水快結束時，再多留幾秒（0 = 不用）。這幾秒其他人在畫面上不會動，只適合趕路；被打或鎖定目標時會自動停。Grim 最多 17 秒。");
         d("LongJump", "跳得更遠。");
+        help("LongJump", "mode", "GRIM_FIREBALL：只給 Grim，丟一顆火焰彈，把推力重複用好幾次，約 25 到 45 格；太高會自動少用幾次，落地仍可能扣 6 顆心，血量不夠就不會起飛，窄橋上不要用。GRIM_COPY：只給 Grim，不用道具，跑起來再開，約 11 格。INTAVE_JUMP：只給 Intave，不用道具，跑著開，會先助跑再跳約 10 格，約 33 秒才能再跳滿。INTAVE_FIREBALL：只給 Intave，火焰彈加上面那招，約 23 格。FIREBALL_PLAIN：往身後丟火焰彈順勢飛，不改移動，什麼反作弊都能用。FIREBALL_DRAG：同樣丟火焰彈，速度掉得比較慢，約 18 格，給 NoCheatPlus、LightAntiCheat 這類。NCP_FIREBALL：只給舊版 NoCheatPlus，跑到邊緣自己回頭丟火焰彈起跳，約 26 格。NCP_JUMP：NoCheatPlus，不用道具，比原版多跳約 1 格。NCP_BOW：只給舊版 NoCheatPlus，站著對自己射幾箭，再一次飛出去，8 箭約 48 格。");
+        help("LongJump", "copies", "GRIM_FIREBALL、GRIM_COPY：重複幾次，越多越遠。會踢浮空的伺服器不要超過 6。");
+        help("LongJump", "run-up", "INTAVE_JUMP：先助跑三跳再起跳，要朝東西南北正方向。關閉 = 馬上跳，約 8 格。");
+        help("LongJump", "air-jumps", "INTAVE_JUMP、INTAVE_FIREBALL：在空中再跳幾次，6 次約 47 到 51 格。每次會在 Intave 留一筆小紀錄，所以預設 0。");
+        help("LongJump", "bow-shots", "NCP_BOW：射幾箭，越多越遠，也扣越多血。");
+        help("LongJump", "bow-min-health", "NCP_BOW：血量低於這個值就停止射，直接起飛。");
         d("Jesus", "可以在水面上行走。");
         d("NoSlow", "使用物品（格擋、吃東西、拉弓）時不減速。");
         help("NoSlow", "HW Open Hurt", "Hit-Window：在來回延遲之外再提前幾個 hurtTime 舉劍；舉劍時機 = 這個值 + ping 換算的 tick，讓下一刀能打到時劍剛好舉著。");

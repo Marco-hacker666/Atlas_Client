@@ -12,6 +12,7 @@ import atlas.module.Module;
 import atlas.property.properties.BooleanProperty;
 import atlas.util.*;
 import atlas.property.properties.FloatProperty;
+import atlas.property.properties.IntProperty;
 import atlas.property.properties.PercentProperty;
 import atlas.property.properties.ModeProperty;
 import net.minecraft.client.Minecraft;
@@ -30,12 +31,37 @@ public class LongJump extends Module {
     private boolean readyToUseFireball = false;
     private boolean fireballLaunched = false;
     private int savedHotbarSlot = -1;
-    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"FIREBALL", "FIREBALL_MANUAL", "FIREBALL_HIGH", "FIREBALL_FLAT"});
+    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"FIREBALL", "FIREBALL_MANUAL", "FIREBALL_HIGH", "FIREBALL_FLAT", "FIREBALL_PLAIN", "INTAVE_JUMP", "INTAVE_FIREBALL", "GRIM_FIREBALL", "GRIM_COPY", "FIREBALL_DRAG", "NCP_FIREBALL", "NCP_JUMP", "NCP_BOW"});
     public final FloatProperty motion = new FloatProperty("motion", 1.0F, 1.0F, 20.0F);
     public final FloatProperty speedMotion = new FloatProperty("speed-motion", 1.0F, 1.0F, 20.0F);
     public final PercentProperty strafe = new PercentProperty("strafe", 0);
     public final BooleanProperty onyaw = new BooleanProperty("yaw", false);
     public final BooleanProperty autolag = new BooleanProperty("AutoLag", false);
+
+    private final PlainJump plain = new PlainJump(this);
+
+    private static final int GRIM_FIREBALL = 7;
+    private final PushCopy copy = new PushCopy(this);
+    public final IntProperty copies = new IntProperty("copies", 6, 1, 8, () -> this.copies());
+    public final BooleanProperty runUp = new BooleanProperty("run-up", true, () -> this.mode.getValue() == 5);
+    public final IntProperty airJumps = new IntProperty("air-jumps", 0, 0, 6, () -> this.mode.getValue() == 5 || this.mode.getValue() == 6);
+
+    private static final int LIMIT = 9;
+    private final LimitJump limit = new LimitJump(this);
+    public final IntProperty bowShots = new IntProperty("bow-shots", 8, 1, 10, () -> this.mode.getValue() == LIMIT + 3);
+    public final IntProperty bowHealth = new IntProperty("bow-min-health", 8, 2, 20, () -> this.mode.getValue() == LIMIT + 3);
+
+    private boolean limits() {
+        return this.mode.getValue() >= LIMIT;
+    }
+
+    private boolean copies() {
+        return this.mode.getValue() >= GRIM_FIREBALL && !this.limits();
+    }
+
+    private boolean isPlain() {
+        return this.mode.getValue() >= 4 && this.mode.getValue() < GRIM_FIREBALL;
+    }
 
     private int findFireballInHotbar() {
         if (mc.thePlayer == null) {
@@ -83,6 +109,14 @@ public class LongJump extends Module {
 
     @EventTarget(Priority.HIGHEST)
     public void onKnockback(KnockbackEvent event) {
+        if (this.isEnabled() && this.limits()) {
+            this.limit.push(event);
+            return;
+        }
+        if (this.isEnabled() && this.isPlain()) {
+            this.plain.push();
+            return;
+        }
         if (this.isEnabled() && !event.isCancelled()) {
             if ((this.isManualMode() || this.isAutoMode()) && this.canStartJump()) {
                 event.setCancelled(true);
@@ -93,7 +127,63 @@ public class LongJump extends Module {
     }
 
     @EventTarget(Priority.HIGHEST)
+    public void onIncoming(PacketEvent event) {
+        this.copy.packet(event);
+    }
+
+    @EventTarget(Priority.LOWEST)
+    public void onKeys(MoveInputEvent event) {
+        if (this.isEnabled() && this.copies()) {
+            this.copy.input();
+        } else if (this.isEnabled() && this.limits()) {
+            this.limit.input();
+        } else if (this.isEnabled() && this.isPlain()) {
+            this.plain.input();
+        }
+    }
+
+    @EventTarget(Priority.LOW)
+    public void onLiving(LivingUpdateEvent event) {
+        if (this.isEnabled() && this.isPlain()) {
+            this.plain.step();
+        }
+    }
+
+    private static final String MOVES = "LongJump moves";
+    private boolean moving;
+
+    private void moving() {
+        boolean on = this.isEnabled() && (this.isPlain() && this.plain.running() || this.copies() && this.copy.running() || this.limits() && this.limit.running());
+        if (on != this.moving) {
+            this.moving = on;
+            atlas.management.Arbiter.setCarried(MOVES, on);
+            atlas.management.Arbiter.setCatching(MOVES, on);
+        }
+    }
+
+    @EventTarget(Priority.HIGHEST)
     public void onTick(TickEvent event) {
+        if (this.isEnabled() && this.limits()) {
+            if (event.getType() == EventType.PRE && mc.thePlayer != null && mc.theWorld != null) {
+                this.limit.tick();
+                this.moving();
+            }
+            return;
+        }
+        if (this.isEnabled() && this.copies()) {
+            if (event.getType() == EventType.PRE && mc.thePlayer != null && mc.theWorld != null) {
+                this.copy.tick();
+                this.moving();
+            }
+            return;
+        }
+        if (this.isEnabled() && this.isPlain()) {
+            if (event.getType() == EventType.PRE && mc.thePlayer != null) {
+                this.plain.tick();
+                this.moving();
+            }
+            return;
+        }
         if (this.isEnabled()) {
             switch (event.getType()) {
                 case PRE:
@@ -119,7 +209,19 @@ public class LongJump extends Module {
     }
 
     @EventTarget
+    public void onLoadWorld(LoadWorldEvent event) {
+        this.plain.world();
+        this.copy.newWorld();
+    }
+
+    @EventTarget
     public void onUpdate(UpdateEvent event) {
+        if (this.isEnabled() && this.isPlain()) {
+            if (event.getType() == EventType.PRE) {
+                this.plain.before();
+            }
+            return;
+        }
         if (this.isEnabled() && event.getType() == EventType.PRE) {
             if (this.isLongJumpMode() && this.isJumping) {
                 this.tickCounter++;
@@ -189,6 +291,12 @@ public class LongJump extends Module {
 
     @EventTarget
     public void onMoveInput(MoveInputEvent event) {
+        if (this.isEnabled() && this.isPlain()) {
+            if (this.plain.jumps()) {
+                mc.thePlayer.movementInput.jump = true;
+            }
+            return;
+        }
         if (this.isEnabled()) {
             if (RotationState.isActived()
                     && RotationState.getPriority() == 4.0F
@@ -200,6 +308,14 @@ public class LongJump extends Module {
 
     @EventTarget
     public void onStrafe(StrafeEvent event) {
+        if (this.isEnabled() && this.limits()) {
+            this.limit.strafe(event);
+            return;
+        }
+        if (this.isEnabled() && this.isPlain()) {
+            this.plain.strafe();
+            return;
+        }
         if (this.isEnabled()) {
             if (this.isLongJumpMode()
                     && this.isJumping
@@ -232,11 +348,13 @@ public class LongJump extends Module {
     @EventTarget(value = Priority.HIGH, whenDisabled = true)
     public void onPacket(PacketEvent event) {
         if (event.getType() == EventType.RECEIVE && !event.isCancelled()) {
-            if (event.getPacket() instanceof S08PacketPlayerPosLook) {
+            if (event.getPacket() instanceof net.minecraft.network.play.server.S01PacketJoinGame) {
+                this.plain.joined();
+            } else if (event.getPacket() instanceof S08PacketPlayerPosLook) {
                 this.isJumping = false;
                 this.tickCounter = 0;
                 this.jumpModeStage = 0;
-                if (this.isAutoMode()) {
+                if (this.isAutoMode() || (this.isPlain() || this.limits()) && this.isEnabled()) {
                     this.setEnabled(false);
                 }
             }
@@ -248,6 +366,24 @@ public class LongJump extends Module {
     @Override
     public void onEnabled() {
         this.jumpTimer.reset();
+        if (this.isPlain()) {
+            if (mc.thePlayer != null) {
+                this.plain.start(this.mode.getValue() != 5);
+            }
+            return;
+        }
+        if (this.limits()) {
+            if (mc.thePlayer != null) {
+                this.limit.start(LimitJump.Kind.values()[this.mode.getValue() - LIMIT]);
+            }
+            return;
+        }
+        if (this.copies()) {
+            if (mc.thePlayer != null) {
+                this.copy.start(this.mode.getValue() == GRIM_FIREBALL);
+            }
+            return;
+        }
         if (this.isAutoMode() && this.findFireballInHotbar() == -1) {
             this.setEnabled(false);
             ChatUtil.sendFormatted(String.format("%s%s: &cNo fireball found in your hotbar!&r", Atlas.clientName, this.getName()));
@@ -266,6 +402,10 @@ public class LongJump extends Module {
             mc.thePlayer.inventory.currentItem = this.savedHotbarSlot;
         }
         this.savedHotbarSlot = -1;
+        this.plain.end();
+        this.copy.end();
+        this.limit.end();
+        this.moving();
         if (this.startedServerLag) {
             this.startedServerLag = false;
             Atlas.moduleManager.modules.get(ServerLag.class).setEnabled(false);
@@ -280,6 +420,6 @@ public class LongJump extends Module {
     @Override
     public String[] getSuffix() {
         String mode = this.mode.getModeString();
-        return mode.contains("FIREBALL") ? new String[]{"Fireball"} : new String[]{CaseFormat.UPPER_UNDERSCORE.to(CaseFormat.UPPER_CAMEL, mode)};
+        return mode.startsWith("FIREBALL") ? new String[]{"Fireball"} : new String[]{CaseFormat.UPPER_UNDERSCORE.to(CaseFormat.UPPER_CAMEL, mode)};
     }
 }

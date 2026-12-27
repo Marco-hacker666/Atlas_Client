@@ -18,11 +18,13 @@ import atlas.util.MoveUtil;
 import atlas.util.PacketUtil;
 import atlas.util.Ping;
 import atlas.util.RunningCeiling;
+import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.network.play.client.C08PacketPlayerBlockPlacement;
 import net.minecraft.network.play.client.C0APacketAnimation;
+import net.minecraft.network.play.server.S23PacketBlockChange;
 import net.minecraft.potion.Potion;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
@@ -47,6 +49,13 @@ final class OwnCeiling implements RunningCeiling.World {
     private int sinceBlock;
     private int used;
     private boolean told;
+
+    private static final long ANSWER_MOST = 2500L;
+    private static final long REFUSED_PAUSE = 4000L;
+    private static final long PULLED_PAUSE = 1500L;
+    private final java.util.Map<BlockPos, Long> laid = new java.util.concurrent.ConcurrentHashMap<BlockPos, Long>();
+    private volatile boolean refused;
+    private long pausedUntil;
 
     private static final int FIRST_LIFE = 1050;
     private static final int LIFE = 430;
@@ -98,6 +107,13 @@ final class OwnCeiling implements RunningCeiling.World {
             LockedInventory.packet(event);
         }
         if (event.getType() == EventType.RECEIVE) {
+            if (event.getPacket() instanceof S23PacketBlockChange) {
+                S23PacketBlockChange told = (S23PacketBlockChange) event.getPacket();
+                Long at = this.laid.isEmpty() ? null : this.laid.remove(told.getBlockPosition());
+                if (at != null && System.currentTimeMillis() - at < ANSWER_MOST && told.getBlockState().getBlock().getMaterial() == Material.air) {
+                    this.refused = true;
+                }
+            }
             this.hold.offer(event);
         }
     }
@@ -176,12 +192,23 @@ final class OwnCeiling implements RunningCeiling.World {
         if (this.pulls != this.seen) {
             this.seen = this.pulls;
             this.run.pulledBack();
+            this.pausedUntil = System.currentTimeMillis() + PULLED_PAUSE;
+        }
+        if (this.refused) {
+            this.refused = false;
+            this.laid.clear();
+            this.run.pulledBack();
+            this.pausedUntil = System.currentTimeMillis() + REFUSED_PAUSE;
         }
         int stock = ghosts ? ready ? 99 : 0 : Math.min(this.stock(), this.module.ceilingBlocks.getValue() - this.used);
+        boolean paused = System.currentTimeMillis() < this.pausedUntil;
+        if (paused) {
+            stock = 0;
+        }
         if (ghosts && (this.blocks < 0 || this.other < 0) && !this.told) {
             this.told = true;
             ChatUtil.sendFormatted(String.format("%s%s: &e%s&r", Atlas.clientName, this.module.getName(), this.blocks < 0 ? "a stack of full blocks in the hotbar is needed" : "a free hotbar slot, a sword or a tool is needed too"));
-        } else if (!ghosts && stock <= 5 && !this.told) {
+        } else if (!ghosts && !paused && stock <= 5 && !this.told) {
             this.told = true;
             ChatUtil.sendFormatted(String.format("%s%s: &e%s&r", Atlas.clientName, this.module.getName(), this.used > 0 ? "out of blocks for the ceiling" : "a stack of blocks in the hotbar is needed for the ceiling"));
         }
@@ -247,6 +274,10 @@ final class OwnCeiling implements RunningCeiling.World {
         }
         mc.thePlayer.swingItem();
         this.sinceBlock = 0;
+        if (this.laid.size() > 200) {
+            this.laid.clear();
+        }
+        this.laid.put(at.offset(face), System.currentTimeMillis());
         this.used++;
         return true;
     }

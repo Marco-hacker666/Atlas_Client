@@ -651,7 +651,7 @@ public final class ModuleDocs {
         d("InventoryClicker", "在背包畫面按住滑鼠拖過格子時，自動快速點擊。");
 
         d("Fly", "飛行。名字有 GRIM、INTAVE、NCP 的只給那種反作弊用；GHOST_BLOCK、STORED_KNOCKBACK 給 Grim；其他舊模式只適合沒有反作弊的伺服器。");
-        help("Fly", "mode", "GRIM_TUNNEL：Grim 最快，每秒約 8 格。站在地上開，按 W 就飛，轉視角可以慢慢轉彎，不耗方塊；要有一組方塊和一格空格或劍，落在真的地面上放開 W 就結束。GRIM：跳起來就停在空中，有 Punch 弓和箭時按 W、A、S、D 自己射自己往前飛，每箭約扣半顆心；按住跳躍上升、蹲下下降。GHOST_BLOCK：走在看不見的方塊上，可以往上爬。STORED_KNOCKBACK：先挨打存擊退，跳出去再用掉。GRIM_RESPAWN：伺服器讓你飛、再收回的那一刻（床戰復活倒數、二段跳），一口氣衝出約 100 到 150 格。INTAVE_RESPAWN：死掉復活後最多 35 秒可以自由飛，W、A、S、D、跳躍、蹲下控制，結束前要先落地；飛行被收回時也能用。INTAVE_GAP：直直跑向 10 格以內的空隙就會自己跨過去，快捷欄要有一格只放 1 塊方塊，另一格放一組。PUSH：被火焰彈、TNT 強推之後飛幾秒，給 LightAntiCheat 這類。HOVER：在空中停住不動。NCP_GLIDE：連跳加慢慢下滑，從高處跳出去用。");
+        help("Fly", "mode", "GRIM_TUNNEL：Grim 最快，每秒約 8 格。站在地上開，按 W 就飛，轉視角可以慢慢轉彎，不耗方塊；要有一組方塊和一格空格或劍，落在真的地面上放開 W 就結束，前面有東西擋住也會自己結束。GRIM：跳起來就停在空中，有 Punch 弓和箭時按 W、A、S、D 自己射自己往前飛，每箭約扣半顆心；按住跳躍上升、蹲下下降。GHOST_BLOCK：走在看不見的方塊上，可以往上爬。STORED_KNOCKBACK：先挨打存擊退，跳出去再用掉。GRIM_RESPAWN：伺服器讓你飛、再收回的那一刻（床戰復活倒數、二段跳），一口氣衝出約 100 到 150 格。INTAVE_RESPAWN：死掉復活後最多 35 秒可以自由飛，W、A、S、D、跳躍、蹲下控制，結束前要先落地；飛行被收回時也能用。INTAVE_GAP：直直跑向 10 格以內的空隙就會自己跨過去，快捷欄要有一格只放 1 塊方塊，另一格放一組。PUSH：被火焰彈、TNT 強推之後飛幾秒，給 LightAntiCheat 這類。HOVER：在空中停住不動。NCP_GLIDE（實驗）：只給 2022 年左右的舊版 NoCheatPlus，較新的會馬上拉回；連跳加慢慢下滑，從高處跳出去用。");
         help("Fly", "punch-bow-only", "GRIM：開啟 = 只用有 Punch 附魔的弓。關閉 = 什麼弓都射，但沒有 Punch 的箭會往隨機方向推，不能控制方向。");
         help("Fly", "tunnel-turn", "GRIM_TUNNEL：每一刻最多轉幾度。");
         help("Fly", "window-step", "GRIM_RESPAWN：每一刻衝幾格；延遲不穩時調成 5。");
@@ -665,14 +665,14 @@ public final class ModuleDocs {
         help("Fly", "max-pushes", "STORED_KNOCKBACK：最多存幾下擊退；存滿後再被打，會先吃下最早的那一下。有的反作弊存太多會把後面的作廢，發現後在那個伺服器會自動少存。");
         help("Fly", "max-hold", "STORED_KNOCKBACK：一下擊退最久存幾毫秒，超過就直接吃下去。");
         d("Speed", "加快移動速度。");
-        help("Speed", "mode", "own-ceiling：按住前進跑，自己在頭上放方塊再連跳，每秒約 9 格；要一組以上方塊，10 秒約用 90 到 125 塊，Grim 和 Intave 都能用。sneak-pulse：只給 Intave，每秒約 10 格，不用方塊，要朝東西南北正方向跑（差 8 度以內），偏了就只是普通連跳。low-ceiling：在兩格高的通道裡自動連跳，每秒約 9.7 格。ncp-limit：只給 NoCheatPlus，貼著它的上限連跳，每秒約 7.3 格，開 ncp-timer 約 8 格。push-hop：被火焰彈或 TNT 強推之後快跑幾秒，給 LightAntiCheat 這類。chest-side：只給 Grim，緊貼著一排箱子或鐵砧跑時每秒約 11 格。strafe：在空中可以馬上轉向，只給 NoCheatPlus 這類。");
+        help("Speed", "mode", "own-ceiling：按住前進跑，自己在頭上放方塊再連跳，每秒約 9 格；要一組以上方塊，10 秒約用 90 到 125 塊，Grim 和 Intave 都能用。sneak-pulse：只給 Intave，每秒約 10 格，不用方塊，要朝東西南北正方向跑（差 8 度以內），偏了就只是普通連跳。low-ceiling：在兩格高的通道裡自動連跳，每秒約 9.7 格。ncp-limit（實驗）：只給 2022 年左右的舊版 NoCheatPlus，較新的會馬上拉回；貼著它的上限連跳，每秒約 7.3 格，開 ncp-timer 約 8 格。push-hop：被火焰彈或 TNT 強推之後快跑幾秒，給 LightAntiCheat 這類。chest-side：只給 Grim，緊貼著一排箱子或鐵砧跑時每秒約 11 格。strafe：在空中可以馬上轉向，只給 NoCheatPlus 這類。");
         help("Speed", "ceiling-blocks", "own-ceiling：一次最多用幾塊方塊，放開方向鍵後重新計算。");
         help("Speed", "ceiling-ghost", "own-ceiling：只給 Grim。用伺服器看不到的方塊，不消耗；要一組方塊和一格空格或劍，畫面慢約半秒。");
         help("Speed", "ncp-timer", "ncp-limit：遊戲加快 8.7%，是 NoCheatPlus 能接受的上限。");
         help("Speed", "push-speed", "push-hop：每一刻幾格，0.7 = 每秒 14 格。");
         help("Speed", "keep-potion", "速度藥水快結束時，再多留幾秒（0 = 不用）。這幾秒其他人在畫面上不會動，只適合趕路；被打或鎖定目標時會自動停。Grim 最多 17 秒。");
         d("LongJump", "跳得更遠。");
-        help("LongJump", "mode", "GRIM_FIREBALL：只給 Grim，丟一顆火焰彈，把推力重複用好幾次，約 25 到 45 格；太高會自動少用幾次，落地仍可能扣 6 顆心，血量不夠就不會起飛，窄橋上不要用。GRIM_COPY：只給 Grim，不用道具，跑起來再開，約 11 格。INTAVE_JUMP：只給 Intave，不用道具，跑著開，會先助跑再跳約 10 格，約 33 秒才能再跳滿。INTAVE_FIREBALL：只給 Intave，火焰彈加上面那招，約 23 格。FIREBALL_PLAIN：往身後丟火焰彈順勢飛，不改移動，什麼反作弊都能用。FIREBALL_DRAG：同樣丟火焰彈，速度掉得比較慢，約 18 格，給 NoCheatPlus、LightAntiCheat 這類。NCP_FIREBALL：只給舊版 NoCheatPlus，跑到邊緣自己回頭丟火焰彈起跳，約 26 格。NCP_JUMP：NoCheatPlus，不用道具，比原版多跳約 1 格。NCP_BOW：只給舊版 NoCheatPlus，站著對自己射幾箭，再一次飛出去，8 箭約 48 格。");
+        help("LongJump", "mode", "GRIM_FIREBALL：只給 Grim，丟一顆火焰彈，把推力重複用好幾次，約 25 到 45 格；太高會自動少用幾次，落地仍可能扣 6 顆心，血量不夠就不會起飛，窄橋上不要用。GRIM_COPY：只給 Grim，不用道具，跑起來再開，約 11 格。INTAVE_JUMP：只給 Intave，不用道具，跑著開，會先助跑再跳約 10 格，約 33 秒才能再跳滿。INTAVE_FIREBALL：只給 Intave，火焰彈加上面那招，約 23 格。FIREBALL_PLAIN：往身後丟火焰彈順勢飛，不改移動，什麼反作弊都能用。FIREBALL_DRAG：同樣丟火焰彈，速度掉得比較慢，約 18 格，給 NoCheatPlus、LightAntiCheat 這類。NCP_FIREBALL：只給舊版 NoCheatPlus，跑到邊緣自己回頭丟火焰彈起跳，約 26 格。NCP_JUMP（實驗）：舊版 NoCheatPlus，不用道具，比原版多跳約 1 格。NCP_BOW：只給舊版 NoCheatPlus，站著對自己射幾箭，再一次飛出去，8 箭約 48 格。");
         help("LongJump", "copies", "GRIM_FIREBALL、GRIM_COPY：重複幾次，越多越遠。會踢浮空的伺服器不要超過 6。");
         help("LongJump", "run-up", "INTAVE_JUMP：先助跑三跳再起跳，要朝東西南北正方向。關閉 = 馬上跳，約 8 格。");
         help("LongJump", "air-jumps", "INTAVE_JUMP、INTAVE_FIREBALL：在空中再跳幾次，6 次約 47 到 51 格。每次會在 Intave 留一筆小紀錄，所以預設 0。");
@@ -690,7 +690,7 @@ public final class ModuleDocs {
         help("NoSlow", "HW Priority", "Hit-Window 接管 Silent Aura 的格擋時誰讓誰：Hit = 只有 aura 下一下至少 3 tick 後才舉劍，並在出手前一 tick 放下（不耽誤出手）；Block = 舉劍時 aura 先不出手。");
         help("NoSlow", "NG Timing", "Reuse／Switch 送封包的時機：PreAndPost＝移動封包前放開、之後再用；Pre／Post＝都在那一邊送。");
         help("NoSlow", "NG Blink MaxTicks", "Blink 格擋時最多把移動封包扣住幾個 tick，到了就先送出去。");
-        help("NoSlow", "Sword Mode", "格擋時的模式。Grim-Lock：只給 Grim 用，完全不減速。NCP-Hop：只給 NoCheatPlus，舉著劍連跳，每秒約 3.3 格（原版 0.9）。Intave-Resync：只給 Intave 用，按一次右鍵就把劍一直舉著，開頭慢約一次來回延遲，之後全速，可以邊舉邊打、邊跑邊跳。Grim-Alternate（新）：一個 tick 全速、下一個 tick 照原版減速，交替進行，不送任何封包也不扣封包。Grim 只在連續兩個 tick 速度不對才判定 NoSlow，所以交替不會被抓；速度約為正常的 60%（原版只有 20%）。這個模式不吃 Motion 設定：Grim 的 Simulation 只模擬「全速」和「原版減速」兩種，中間值每個 tick 都會被 Simulation 抓。");
+        help("NoSlow", "Sword Mode", "格擋時的模式。Grim-Lock：只給 Grim 用，完全不減速。NCP-Hop（實驗）：只給舊版 NoCheatPlus，舉著劍連跳，每秒約 3.3 格（原版 0.9）。Intave-Resync：只給 Intave 用，按一次右鍵就把劍一直舉著，開頭慢約一次來回延遲，之後全速，可以邊舉邊打、邊跑邊跳。Grim-Alternate（新）：一個 tick 全速、下一個 tick 照原版減速，交替進行，不送任何封包也不扣封包。Grim 只在連續兩個 tick 速度不對才判定 NoSlow，所以交替不會被抓；速度約為正常的 60%（原版只有 20%）。這個模式不吃 Motion 設定：Grim 的 Simulation 只模擬「全速」和「原版減速」兩種，中間值每個 tick 都會被 Simulation 抓。");
         help("NoSlow", "Guard Hold", "Intave-Resync：最後一次按右鍵、打人或被打之後，隔多久（毫秒）才把劍放下。");
         help("NoSlow", "Food Mode", "吃東西、喝藥水時的模式。Grim-Lock：同劍的說明。Intave-Resync：只給 Intave 用，開頭慢約一次來回延遲，之後全速。Grim-Alternate：同劍的說明，全速和減速 tick 交替。");
         help("NoSlow", "Bow Mode", "拉弓時的模式。Grim-Lock：同劍的說明。Intave-Resync：同吃東西的說明。Grim-Alternate：同劍的說明，全速和減速 tick 交替。");

@@ -40,6 +40,9 @@ final class TunnelWalk implements TunnelFlight.Blocks {
 
     private static final int COUNTED_WARN = 70;
 
+    private static final double FAR_ENOUGH = 3.5;
+    private static final double NEAR = 1.0;
+
     private enum Stage { OFF, LOCK, STILL, POST, FLY }
 
     private final Fly fly;
@@ -342,6 +345,22 @@ final class TunnelWalk implements TunnelFlight.Blocks {
         return false;
     }
 
+    private double wall() {
+        double x = Math.sin(Math.toRadians(this.dir));
+        double z = Math.cos(Math.toRadians(this.dir));
+        for (double far = 0.5; far <= FAR_ENOUGH; far += 0.25) {
+            for (int side = -1; side <= 1; side++) {
+                for (int up = 1; up <= 2; up++) {
+                    BlockPos at = new BlockPos(mc.thePlayer.posX + x * far + z * 0.3 * side, this.floor + up, mc.thePlayer.posZ + z * far - x * 0.3 * side);
+                    if (!this.ghosts.contains(at) && mc.theWorld.getBlockState(at).getBlock().getMaterial().blocksMovement()) {
+                        return far;
+                    }
+                }
+            }
+        }
+        return Double.MAX_VALUE;
+    }
+
     private void go() {
         double x = mc.thePlayer.posX;
         double y = mc.thePlayer.posY;
@@ -362,6 +381,11 @@ final class TunnelWalk implements TunnelFlight.Blocks {
         }
         if (this.landed()) {
             this.giveUp(String.format("%.0f blocks", Math.hypot(x - this.fromX, z - this.fromZ)));
+            return;
+        }
+        double wall = this.wall();
+        if (wall < NEAR || wall < FAR_ENOUGH && mc.thePlayer.onGround) {
+            this.giveUp("something is in the way");
             return;
         }
         if (this.counted > COUNTED_WARN && !this.warned) {

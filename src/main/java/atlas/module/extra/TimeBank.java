@@ -27,7 +27,12 @@ public final class TimeBank {
 
     /** At the start of a tick in flight: runs faster while there is something left. */
     public void spend() {
-        if (this.saved < 1.0 || this.speed <= 1.0F) {
+        this.spend(0);
+    }
+
+    /** @param keep ticks that are not used up, for a server that counts closely */
+    public void spend(int keep) {
+        if (this.saved < 1.0 + keep || this.speed <= 1.0F) {
             this.normal();
             return;
         }

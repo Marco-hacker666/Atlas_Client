@@ -56,6 +56,11 @@ public final class WaterLanding {
         return -1;
     }
 
+    /** Looks down, or holds the bucket still. */
+    public boolean busy() {
+        return this.slotBefore >= 0;
+    }
+
     /** At the start of a tick. @param comingDown nothing will catch him any more */
     public void tick(boolean comingDown) {
         if (mc.thePlayer == null) {

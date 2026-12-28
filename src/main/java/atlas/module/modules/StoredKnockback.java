@@ -122,6 +122,11 @@ final class StoredKnockback {
         return learnt == null ? this.fly.mostPushes() : Math.min(learnt, this.fly.mostPushes());
     }
 
+    /** Another module saves him; the steps that are built to collect pushes are no reason to let them go. */
+    private boolean othersCatch() {
+        return Arbiter.catching() && !this.fly.building();
+    }
+
     /** A kept push has been used and he has not landed since. */
     boolean flown() {
         return this.flown;
@@ -207,7 +212,7 @@ final class StoredKnockback {
                         return;
                     }
                 }
-                if (Arbiter.catching()) {
+                if (this.othersCatch()) {
                     this.passLead();
                     return;
                 }
@@ -246,7 +251,7 @@ final class StoredKnockback {
 
     private void wait(PacketEvent event) {
         this.passLead();
-        if (Arbiter.catching() || LagGuard.capMs(NAME) <= 0L || !PacketHub.take(event, NAME)) {
+        if (this.othersCatch() || LagGuard.capMs(NAME) <= 0L || !PacketHub.take(event, NAME)) {
             return;
         }
         final Held transaction = new Held(event);
@@ -294,8 +299,8 @@ final class StoredKnockback {
         if (!this.on) {
             return;
         }
-        if (mc.thePlayer.isDead || Arbiter.catching()) {
-            if (Arbiter.catching() && !this.store.isEmpty()) {
+        if (mc.thePlayer.isDead || this.othersCatch()) {
+            if (this.othersCatch() && !this.store.isEmpty()) {
                 Arbiter.yielded(NAME);
             }
             this.letAllGo();

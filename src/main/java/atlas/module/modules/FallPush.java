@@ -16,6 +16,9 @@ final class FallPush {
     private static final Minecraft mc = Minecraft.getMinecraft();
     /** What a plain server lets a player fall before it hurts. */
     private static final double HARMLESS = 3.0;
+    /** Landing and jump go out together; what follows waits a little, or it might come in the same server tick and take from the jump. */
+    private static final int JUMPED = 2;
+    private static final int ROOM = 3;
 
     private final Deque<Packet<?>> held = new ArrayDeque<Packet<?>>();
     private Thread sending;
@@ -51,7 +54,7 @@ final class FallPush {
     }
 
     boolean jumpNow() {
-        return this.holding && mc.thePlayer.onGround;
+        return this.holding && this.since < JUMPED && mc.thePlayer.onGround;
     }
 
     /** @return true = kept for a tick */
@@ -65,13 +68,23 @@ final class FallPush {
 
     /** End of every tick. */
     synchronized void tickEnd() {
-        if (this.holding && ++this.since >= 2) {
+        if (!this.holding) {
+            return;
+        }
+        this.since++;
+        if (this.since == JUMPED) {
+            this.letOut();
+        } else if (this.since >= JUMPED + ROOM) {
             this.flush();
         }
     }
 
     synchronized void flush() {
         this.holding = false;
+        this.letOut();
+    }
+
+    private void letOut() {
         this.sending = Thread.currentThread();
         try {
             for (Packet<?> packet; (packet = this.held.pollFirst()) != null; ) {

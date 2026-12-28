@@ -73,8 +73,12 @@ public class Fly extends Module {
     public final IntProperty maxHold = new IntProperty("max-hold", 5000, 500, 12000, () -> mode.getValue() == STORED);
 
     public final IntProperty fallMost = new IntProperty("fall-pushes", 8, 1, 8, () -> this.mode.getValue() == FALL);
+    /** How many pushes are collected by itself, with three blocks each; 0 = only by hand. */
+    public final IntProperty fallBuild = new IntProperty("fall-build", 3, 0, 4, () -> this.mode.getValue() == FALL);
     public final IntProperty fallHold = new IntProperty("fall-max-hold", 14000, 2000, 14000, () -> this.mode.getValue() == FALL);
     private final FallPush fallPush = new FallPush();
+    private final FallBuild build = new FallBuild(this);
+    private boolean built;
 
     /** STORED_KNOCKBACK, FALL_PUSH: pushes are kept and used over a drop. */
     private boolean keepsPushes() {
@@ -87,6 +91,10 @@ public class Fly extends Module {
 
     long pushHoldMs() {
         return this.mode.getValue() == FALL ? this.fallHold.getValue() : this.maxHold.getValue();
+    }
+
+    boolean building() {
+        return this.build.busy();
     }
 
     /** How far down there must be nothing before a push is used. Jumping down to collect one must not use one up. */
@@ -227,6 +235,16 @@ public class Fly extends Module {
         if (event.getType() == EventType.PRE && mc.thePlayer != null && mc.theWorld != null) {
             this.storing(this.isEnabled() && (this.keepsPushes() || this.mode.getValue() == CHAIN));
             this.chaining();
+            if (this.fallPushing() && !this.built) {
+                this.built = true;
+                this.build.start(this.fallBuild.getValue());
+            }
+            if (this.build.busy() && !this.fallPushing()) {
+                this.build.stop(null);
+            }
+            this.build.tick();
+            // before the pushes are looked at: with the last round done nothing else may seem to catch him
+            this.buildingMarks(this.build.busy());
             this.stored.tick();
             this.bowing(this.isEnabled() && this.mode.getValue() == GRIM);
             if (this.bowing) {
@@ -270,6 +288,7 @@ public class Fly extends Module {
     }
 
     private static final String MOVES = "Fly moves";
+    private static final String BUILDS = "Fly steps";
     private boolean moving;
     private boolean waitsForPush;
 
@@ -278,6 +297,16 @@ public class Fly extends Module {
             this.moving = on;
             atlas.management.Arbiter.setCarried(MOVES, on);
             atlas.management.Arbiter.setCatching(MOVES, on);
+        }
+    }
+
+    private boolean buildMarks;
+
+    private void buildingMarks(boolean on) {
+        if (on != this.buildMarks) {
+            this.buildMarks = on;
+            atlas.management.Arbiter.setCarried(BUILDS, on);
+            atlas.management.Arbiter.setCatching(BUILDS, on);
         }
     }
 
@@ -344,6 +373,7 @@ public class Fly extends Module {
         if (this.fallPushing() && this.fallPush.jumpNow()) {
             mc.thePlayer.movementInput.jump = true;
         }
+        this.build.input();
         if (this.gapping) {
             this.gap.input();
         }
@@ -367,9 +397,9 @@ public class Fly extends Module {
         }
     }
 
-    /** While the chain throws, the view for the server is not the player's: his clicks and slot changes would go to the wrong place. */
+    /** While the chain throws or the steps are built, the view for the server is not the player's: his clicks and slot changes would go to the wrong place. */
     private boolean loadingChain() {
-        return this.isEnabled() && this.mode.getValue() == CHAIN && this.stored.chain != null && this.stored.chain.loading();
+        return this.build.busy() || this.isEnabled() && this.mode.getValue() == CHAIN && this.stored.chain != null && this.stored.chain.loading();
     }
 
     @EventTarget(Priority.HIGHEST)
@@ -429,6 +459,9 @@ public class Fly extends Module {
         if (this.gapping) {
             this.gap.packet(event);
         }
+        if (this.build.busy() && event.getType() == EventType.RECEIVE && event.getPacket() instanceof S08PacketPlayerPosLook) {
+            mc.addScheduledTask(() -> this.build.stop("the server put you back"));
+        }
         if (this.freeMode != 0 && event.getType() == EventType.RECEIVE && event.getPacket() instanceof S08PacketPlayerPosLook) {
             this.free.moved();
         }
@@ -454,6 +487,7 @@ public class Fly extends Module {
         this.ghost.newWorld();
         this.tunnel.newWorld();
         this.gap.newWorld();
+        this.build.stop(null);
         this.window.newWorld();
     }
 
@@ -518,6 +552,9 @@ public class Fly extends Module {
         }
         if (this.gapping && mc.thePlayer != null) {
             this.gap.step();
+        }
+        if (mc.thePlayer != null) {
+            this.build.step();
         }
     }
 
@@ -671,6 +708,7 @@ public class Fly extends Module {
         this.timerActive = false;
         this.storing((this.keepsPushes() || this.mode.getValue() == CHAIN) && mc.thePlayer != null);
         this.chained = false;
+        this.built = false;
         if (mc.thePlayer != null && !this.real()) {
             this.startY = (int) mc.thePlayer.posY;
             mc.thePlayer.motionY = 0.0;
@@ -679,6 +717,8 @@ public class Fly extends Module {
 
     @Override
     public void onDisabled() {
+        this.build.stop(null);
+        this.buildingMarks(false);
         this.fallPush.flush();
         this.verticalMotion = 0.0;
         this.flyTicks = 0;
@@ -718,6 +758,9 @@ public class Fly extends Module {
 
     @Override
     public String[] getSuffix() {
+        if (this.build.busy()) {
+            return new String[]{this.build.suffix()};
+        }
         if (this.keepsPushes()) {
             return new String[]{(this.mode.getValue() == FALL ? "Fall " : "Stored ") + this.stored.suffix()};
         }

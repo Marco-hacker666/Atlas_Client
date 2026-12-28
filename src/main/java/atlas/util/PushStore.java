@@ -148,6 +148,7 @@ public final class PushStore<T> {
         this.entries.clear();
         this.pushes = 0;
         this.blastAt = Long.MIN_VALUE / 2;
+        this.pairedWith = null;
     }
 
     public synchronized int velocities() {

@@ -49,7 +49,7 @@ final class TunnelWalk implements TunnelFlight.Blocks {
     private static final long LONGEST = 8000L;
     private boolean held;
     private boolean laidNow;
-    private boolean ending;
+    private volatile boolean ending;
 
     private final Fly fly;
     private final HeldArrivals hold = new HeldArrivals("FlyTunnel", "Fly", LONGEST, "everything comes in later, so that the tunnel stands");
@@ -120,6 +120,15 @@ final class TunnelWalk implements TunnelFlight.Blocks {
         this.ending = true;
         if (!this.laidNow) {
             this.finish();
+        } else {
+            this.hold.closing();
+        }
+    }
+
+    /** Until {@link #finish()} whatever comes in stays behind what waits already. */
+    void arrives(PacketEvent event) {
+        if (this.ending && event.getType() == atlas.event.types.EventType.RECEIVE) {
+            this.hold.offer(event);
         }
     }
 

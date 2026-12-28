@@ -323,6 +323,7 @@ final class StoredKnockback {
             return;
         }
         if (mc.thePlayer.isDead || this.othersCatch()) {
+            this.fly.bank.close();
             if (this.othersCatch() && !this.store.isEmpty()) {
                 Arbiter.yielded(NAME);
             }

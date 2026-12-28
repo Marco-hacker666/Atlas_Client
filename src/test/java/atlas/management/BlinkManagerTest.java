@@ -497,4 +497,28 @@ public class BlinkManagerTest {
         assertFalse(blink.isBlinking());
         assertEquals(BlinkModules.NONE, blink.getBlinkingModule());
     }
+
+    @Test
+    public void whoeverNeedsTheHoldGetsItFromADrainThatIsLeft() throws Exception {
+        final List<Packet<?>> out = new ArrayList<Packet<?>>();
+        final BlinkManager blink = new BlinkManager() {
+            @Override
+            protected boolean connected() {
+                return true;
+            }
+
+            @Override
+            protected void send(Packet<?> packet) {
+                out.add(packet);
+            }
+        };
+        blink.setBlinkState(true, BlinkModules.BLINK);
+        offerOnClientThread(blink, new Numbered(1));
+        offerOnClientThread(blink, new Numbered(2));
+        assertFalse("while the module is on nobody gets it", blink.setBlinkState(true, BlinkModules.ANTI_VOID));
+        assertTrue(blink.drain(BlinkModules.BLINK, 0, 1));
+        assertTrue(blink.setBlinkState(true, BlinkModules.ANTI_VOID));
+        assertEquals("the rest went out first", 2, out.size());
+        assertEquals(BlinkModules.ANTI_VOID, blink.getBlinkingModule());
+    }
 }

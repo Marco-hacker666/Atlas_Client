@@ -35,6 +35,7 @@ public final class HeldArrivals {
     private final String name;
     private final LateArrivals<Held> line = new LateArrivals<Held>(System::currentTimeMillis);
     private volatile boolean on;
+    private volatile boolean closing;
     private volatile long delay;
 
     public HeldArrivals(String name, final String module, final long ceilingMs, final String what) {
@@ -47,7 +48,8 @@ public final class HeldArrivals {
         }, new PacketHolds.Lease() {
             @Override
             public String owner() {
-                return module;
+                // the module may be off for the rest of the tick in which the hold is brought to its end
+                return closing ? null : module;
             }
 
             @Override
@@ -65,6 +67,11 @@ public final class HeldArrivals {
     public void begin(long delay) {
         this.delay = delay;
         this.on = true;
+    }
+
+    /** The module is off, but {@link #end()} comes only with the next tick. */
+    public void closing() {
+        this.closing = true;
     }
 
     public void delay(long delay) {
@@ -114,6 +121,7 @@ public final class HeldArrivals {
     }
 
     public void end() {
+        this.closing = false;
         this.letAllGo();
         this.on = false;
         this.letAllGo();
@@ -121,6 +129,7 @@ public final class HeldArrivals {
     }
 
     public void forget() {
+        this.closing = false;
         this.on = false;
         this.line.clear();
     }

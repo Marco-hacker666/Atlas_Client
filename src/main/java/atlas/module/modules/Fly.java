@@ -115,6 +115,19 @@ public class Fly extends Module {
     private boolean omniLeaping;
     private boolean intaveLeaping;
 
+    private int lastMode = -1;
+
+    /** Ends what the mode before was doing before the new one begins, so that it does not stand in its way. */
+    private void modeChanged() {
+        int now = this.isEnabled() ? this.mode.getValue() : -1;
+        if (now != this.lastMode) {
+            this.lastMode = now;
+            this.leaping(false, false);
+            this.tunnelling(false);
+            this.moving(false);
+        }
+    }
+
     private void leaping(boolean omni, boolean intave) {
         if (omni != this.omniLeaping) {
             this.omniLeaping = omni;
@@ -303,7 +316,8 @@ public class Fly extends Module {
     }
 
     @EventTarget(value = Priority.HIGHEST, whenDisabled = true)
-    public void onJoin(PacketEvent event) {
+    public void onAnyPacket(PacketEvent event) {
+        this.tunnel.arrives(event);
         if (event.getType() == EventType.RECEIVE && event.getPacket() instanceof net.minecraft.network.play.server.S01PacketJoinGame) {
             this.intaveLeap.joined();
             this.omniLeap.joined();
@@ -328,7 +342,9 @@ public class Fly extends Module {
     public void onTick(TickEvent event) {
         if (event.getType() == EventType.PRE && mc.thePlayer != null && mc.theWorld != null) {
             this.storing(this.isEnabled() && (this.keepsPushes() || this.mode.getValue() == CHAIN));
-            this.bank.most = this.timeBank.getValue();
+            this.modeChanged();
+            // at normal speed nothing would ever use it up
+            this.bank.most = this.flightSpeed.getValue() > 1.0F ? this.timeBank.getValue() : 0;
             this.bank.speed = this.flightSpeed.getValue();
             this.chaining();
             if (!this.fallPushing()) {

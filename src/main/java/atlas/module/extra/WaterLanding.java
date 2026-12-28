@@ -23,14 +23,18 @@ import net.minecraft.util.Vec3;
 public final class WaterLanding {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final int PRIORITY = 95;
-    private static final float FULL_TURN = 180.0F;
+    /** Yaw and pitch together can be more than half a circle. */
+    private static final float FULL_TURN = 360.0F;
     /** A fall up to here costs at most half a heart. */
     private static final double HARMLESS = 4.0;
     private static final int SOON = 3;
     private static final int LATEST = 2;
     /** The server looks for five blocks. */
     private static final double REACH = 4.8;
+    /** One step before the ground there is no better chance to come. */
+    private static final double LAST_REACH = 4.95;
     private static final int BACK_AFTER = 3;
+    private static final double SERVER_REACH = 5.0;
 
     private BlockPos ground;
     private Vec3 aim;
@@ -62,12 +66,15 @@ public final class WaterLanding {
             this.since++;
         }
         if (this.aim != null) {
-            if (comingDown && mc.currentScreen == null) {
-                this.pour();
-                this.aim = null;
+            boolean wanted = comingDown && mc.currentScreen == null;
+            boolean done = wanted && this.pour();
+            this.aim = null;
+            if (done) {
                 return;
             }
-            this.close();
+            if (!wanted) {
+                this.close();
+            }
         }
         if (this.slotBefore >= 0 && this.since > BACK_AFTER && (mc.thePlayer.onGround || !comingDown || this.since > 20)) {
             this.close();
@@ -104,7 +111,7 @@ public final class WaterLanding {
             }
             if (sim.onGround) {
                 if (n >= LATEST && fallen >= HARMLESS) {
-                    this.choose(bucket, eye, sim.x(), sim.y(), sim.z());
+                    this.choose(bucket, eye, sim.x(), sim.y(), sim.z(), n == LATEST ? LAST_REACH : REACH);
                 }
                 return;
             }
@@ -112,7 +119,7 @@ public final class WaterLanding {
     }
 
     /** The block he comes down on, or one beside it that he touches as well, if that one is air. */
-    private void choose(int bucket, Vec3 eye, double x, double top, double z) {
+    private void choose(int bucket, Vec3 eye, double x, double top, double z, double reach) {
         int floor = MathHelper.floor_double(top - 0.01);
         double[][] corners = {{0.0, 0.0}, {0.25, 0.25}, {0.25, -0.25}, {-0.25, 0.25}, {-0.25, -0.25}};
         for (double[] corner : corners) {
@@ -124,7 +131,7 @@ public final class WaterLanding {
             double dz = MathHelper.clamp_double(z + corner[1], at.getZ() + 0.12, at.getZ() + 0.88);
             Vec3 target = new Vec3(dx, floor + 1.0, dz);
             Vec3 way = target.subtract(eye);
-            if (way.lengthVector() > REACH) {
+            if (way.lengthVector() > reach) {
                 continue;
             }
             MovingObjectPosition hit = mc.theWorld.rayTraceBlocks(eye, eye.addVector(way.xCoord * 1.05, way.yCoord * 1.05, way.zCoord * 1.05), true, false, false);
@@ -137,18 +144,32 @@ public final class WaterLanding {
             this.ground = at;
             this.aim = target;
             this.slot = bucket;
-            this.slotBefore = mc.thePlayer.inventory.currentItem;
+            if (this.slotBefore < 0) {
+                this.slotBefore = mc.thePlayer.inventory.currentItem;
+            }
             this.since = 0;
             hand(bucket);
             return;
         }
     }
 
-    private void pour() {
+    /** The server looks along the look it was told last, which another module or a step that was too long may have changed. */
+    private boolean aimed() {
+        double yaw = Math.toRadians(RotationHelper.serverYaw());
+        double pitch = Math.toRadians(RotationHelper.serverPitch());
+        double across = Math.cos(pitch) * SERVER_REACH;
+        Vec3 eye = mc.thePlayer.getPositionEyes(1.0F);
+        MovingObjectPosition hit = mc.theWorld.rayTraceBlocks(eye, eye.addVector(-Math.sin(yaw) * across, -Math.sin(pitch) * SERVER_REACH, Math.cos(yaw) * across),
+                true, false, false);
+        return hit != null && this.ground.equals(hit.getBlockPos()) && hit.sideHit == EnumFacing.UP;
+    }
+
+    private boolean pour() {
         Vec3 target = this.aim;
         ItemStack stack = mc.thePlayer.inventory.getStackInSlot(this.slot);
-        if (stack == null || stack.getItem() != Items.water_bucket || mc.thePlayer.inventory.currentItem != this.slot || !RotationHelper.isApplied(this)) {
-            return;
+        if (stack == null || stack.getItem() != Items.water_bucket || mc.thePlayer.inventory.currentItem != this.slot || !RotationHelper.isApplied(this)
+                || !this.aimed()) {
+            return false;
         }
         // what a click with a bucket is: first on the block, which does nothing, then with the item
         PacketUtil.sendPacket(new C08PacketPlayerBlockPlacement(this.ground, EnumFacing.UP.getIndex(), stack, (float) (target.xCoord - this.ground.getX()),
@@ -161,6 +182,7 @@ public final class WaterLanding {
         SimPlayer.Snapshot now = SimPlayer.snapshot(mc.thePlayer, PlayerSim.Stage.START);
         now.sim.tick(now.world, now.input);
         this.ask(target.subtract(new Vec3(now.sim.x(), now.sim.y() + mc.thePlayer.getEyeHeight(), now.sim.z())));
+        return true;
     }
 
     private boolean ask(Vec3 way) {

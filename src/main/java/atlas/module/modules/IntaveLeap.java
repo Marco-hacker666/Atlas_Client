@@ -140,6 +140,7 @@ final class IntaveLeap implements PlainJump.Host {
 
     void newWorld() {
         this.stage = Stage.OFF;
+        this.away = false;
         this.jump.end();
         this.hold.forget();
     }

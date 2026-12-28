@@ -176,6 +176,10 @@ public class BlinkManager {
                 Arbiter.yielded(module.name());
                 return false;
             }
+            if (this.draining && this.blinkModule != module) {
+                // its module is off already: what is left goes at once, whoever needs the hold now must not be turned away for it
+                releaseAll();
+            }
             if (this.blinkModule != BlinkModules.NONE && this.blinkModule != module) {
                 this.refusals++;
                 this.lastRefusal = module.name() + " refused, " + this.blinkModule.name() + " holds";

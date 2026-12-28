@@ -674,7 +674,7 @@ public final class ModuleDocs {
         help("WallClimb", "lean", "身體壓進牆裡多少（萬分之一格）。");
         help("WallClimb", "only-after-falling", "平常不作用，掉下去之後才抓牆。");
         help("WallClimb", "fall-first", "掉多少格之後才抓。");
-        help("Fly", "water-landing", "FIREBALL_CHAIN、FALL_PUSH、STORED_KNOCKBACK：快捷欄有水桶時，快落地前自動算好落點倒水，落地不扣血。沒有水桶的話，一般伺服器上 2 顆火焰彈落地扣 9 顆心，3 顆會摔死。地獄不能用。");
+        help("Fly", "water-landing", "FIREBALL_CHAIN、FALL_PUSH、STORED_KNOCKBACK：快捷欄有水桶時，快落地前自動算好落點倒水，落地不扣血。不保證一定成功：開著畫面（背包、聊天）時、落點不是完整方塊時倒不了水。沒有水桶的話，一般伺服器上 2 顆火焰彈落地扣 9 顆心，3 顆會摔死。地獄不能用。");
         help("Fly", "fall-safe", "先算血量夠不夠，落地會死的話就少疊幾次。快捷欄有水桶就不算落地的傷害。");
         help("Fly", "leap-speed", "OMNI_LEAP：被設定的那一刻走幾格。Omni 上 1.5 是上限，1.6 就會被拉回。別的伺服器可以從 0.4 慢慢往上試。");
         help("Fly", "leap-every", "OMNI_LEAP：隔幾刻加速一次，中間都是正常的跳躍。");

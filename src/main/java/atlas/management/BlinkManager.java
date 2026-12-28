@@ -133,16 +133,32 @@ public class BlinkManager {
         return true;
     }
 
-    private java.util.List<Packet<?>> end() {
+    private void end() {
+        this.end(packet -> false);
+    }
+
+    /**
+     * Sends what may still go, in order, and drops the rest. The hold ends only after that, so that an answer given on the thread of
+     * the network meanwhile stays behind them. @return how many there were
+     */
+    private int end(java.util.function.Predicate<Packet<?>> goes) {
         synchronized (this.queueLock) {
-            this.blinking = false;
-            this.draining = false;
-            this.blinkModule = BlinkModules.NONE;
-            java.util.List<Packet<?>> held = new java.util.ArrayList<Packet<?>>(this.blinkedPackets.size());
-            for (Packet<?> packet; (packet = this.blinkedPackets.poll()) != null; ) {
-                held.add(packet);
+            int count = 0;
+            Thread before = this.releasing;
+            this.releasing = Thread.currentThread();
+            try {
+                for (Packet<?> packet; (packet = this.blinkedPackets.poll()) != null; count++) {
+                    if (goes.test(packet) && connected()) {
+                        send(packet);
+                    }
+                }
+            } finally {
+                this.releasing = before;
+                this.blinking = false;
+                this.draining = false;
+                this.blinkModule = BlinkModules.NONE;
             }
-            return held;
+            return count;
         }
     }
 
@@ -293,13 +309,7 @@ public class BlinkManager {
             return;
         }
         BlinkModules module = this.blinkModule;
-        java.util.List<Packet<?>> held = end();
-        ActionLedger.note(module.moduleName(), "dropped on a correction", held.size());
-        for (Packet<?> packet : held) {
-            if (outlivesCorrection(packet) && connected()) {
-                send(packet);
-            }
-        }
+        ActionLedger.note(module.moduleName(), "dropped on a correction", this.end(packet -> outlivesCorrection(packet)));
     }
 
     public BlinkModules getBlinkingModule() {
@@ -365,11 +375,7 @@ public class BlinkManager {
     }
 
     public void dropForWorldChange(boolean sendReplies) {
-        for (Packet<?> packet : end()) {
-            if (sendReplies && (packet instanceof C0FPacketConfirmTransaction || packet instanceof C00PacketKeepAlive) && connected()) {
-                send(packet);
-            }
-        }
+        this.end(packet -> sendReplies && (packet instanceof C0FPacketConfirmTransaction || packet instanceof C00PacketKeepAlive));
     }
 
     @EventTarget

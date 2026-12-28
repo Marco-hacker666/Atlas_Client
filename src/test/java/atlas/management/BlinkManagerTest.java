@@ -473,4 +473,28 @@ public class BlinkManagerTest {
             ConfirmOrder.joined();
         }
     }
+
+    @Test
+    public void theHoldLastsUntilTheRepliesAreOut() throws Exception {
+        final List<Boolean> held = new ArrayList<Boolean>();
+        final BlinkManager blink = new BlinkManager() {
+            @Override
+            protected boolean connected() {
+                return true;
+            }
+
+            @Override
+            protected void send(Packet<?> packet) {
+                held.add(this.isBlinking());
+            }
+        };
+        BlinkManager.holdTransactions = () -> true;
+        blink.setBlinkState(true, BlinkModules.BLINK);
+        offerOnClientThread(blink, new C0FPacketConfirmTransaction(0, (short) 1, true));
+        offerOnClientThread(blink, new C0FPacketConfirmTransaction(0, (short) 2, true));
+        blink.dropForWorldChange(true);
+        assertEquals("still the owner while they go out", Arrays.asList(true, true), held);
+        assertFalse(blink.isBlinking());
+        assertEquals(BlinkModules.NONE, blink.getBlinkingModule());
+    }
 }

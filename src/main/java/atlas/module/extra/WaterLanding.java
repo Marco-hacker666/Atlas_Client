@@ -62,9 +62,12 @@ public final class WaterLanding {
             this.since++;
         }
         if (this.aim != null) {
-            this.pour();
-            this.aim = null;
-            return;
+            if (comingDown && mc.currentScreen == null) {
+                this.pour();
+                this.aim = null;
+                return;
+            }
+            this.close();
         }
         if (this.slotBefore >= 0 && this.since > BACK_AFTER && (mc.thePlayer.onGround || !comingDown || this.since > 20)) {
             this.close();

@@ -103,6 +103,7 @@ final class StoredKnockback {
                 this.on = false;
             }
         }
+        this.fly.bank.close();
         Arbiter.setCarried(NAME, false);
         Arbiter.setPushOwner(NAME, false);
     }

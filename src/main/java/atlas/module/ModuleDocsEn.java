@@ -386,7 +386,7 @@ final class ModuleDocsEn {
         d("AutoAnduril", "Switches to the Andúril sword at intervals for its speed effect, then back.");
         d("InventoryClicker", "Clicks quickly over inventory slots while the mouse is held and dragged.");
 
-        help("Fly", "water-landing", "FIREBALL_CHAIN, FALL_PUSH, STORED_KNOCKBACK: with a water bucket in the hotbar it works out where you come down and empties the bucket there just before, so that landing costs no health. Without one, landing after two fireballs costs nine hearts on an ordinary server and after three it kills. Not in the Nether.");
+        help("Fly", "water-landing", "FIREBALL_CHAIN, FALL_PUSH, STORED_KNOCKBACK: with a water bucket in the hotbar it works out where you come down and empties the bucket there just before, so that landing costs no health. That is no promise: with a screen open, or where there is no full block to land on, it cannot place any. Without one, landing after two fireballs costs nine hearts on an ordinary server and after three it kills. Not in the Nether.");
         help("Fly", "fall-safe", "Fewer rounds if the landing would kill you. With a water bucket in the hotbar the landing is not counted.");
         help("Fly", "leap-speed", "OMNI_LEAP: blocks in a step whose speed is set. 1.5 is the limit on Omni, 1.6 is put back. To try another server start at 0.4 and go up.");
         help("Fly", "leap-every", "OMNI_LEAP: ticks from one fast step to the next; everything in between is an ordinary jump.");

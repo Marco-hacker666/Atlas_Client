@@ -98,7 +98,7 @@ public final class FireballChain {
 
     /** Most fall damage to accept when landing at the same height, in health points; a plain 1.8 server adds up every fall of the flight. 0 = do not care. */
     public double mostDamage = 0;
-    /** Landing costs nothing, however far he falls. */
+    /** There is a bucket for the landing; only for what the display says, since water cannot be placed everywhere. */
     public boolean softLanding;
 
     public String why = "";
@@ -190,7 +190,7 @@ public final class FireballChain {
         int n = this.kickSafe ? Math.min(this.want, 76 / Math.max(1, arc[1])) : this.want;
         double each = atlas.util.PushForecast.of(have.subList(0, 1), this.way).blocks;
         if (each > 1) n = Math.min(n, 1 + (int) (Math.max(0, this.loadedAhead() - 8 - (this.bank.most > 0 ? each : 0)) / each));
-        if (this.mostDamage > 0 && !this.softLanding)
+        if (this.mostDamage > 0)
             n = Math.min(n, (int) ((this.mostDamage + 3) / Math.max(0.1, climb(have.get(0)[2]))));
         return Math.max(1, n);
     }

@@ -32,7 +32,7 @@ public final class PushStore<T> {
     private int pushes;
     private double lastAcross;
     private long blastAt = Long.MIN_VALUE / 2;
-    private long pairedWith;
+    private Entry<T> pairedWith;
 
     public synchronized Kind kindOf(double x, double y, double z) {
         double across = Math.hypot(x, z);
@@ -54,13 +54,9 @@ public final class PushStore<T> {
         made.y = y;
         made.z = z;
         if (joined) {
-            for (Entry<T> before : this.entries) {
-                if (before.kind == Kind.PUSH && !before.joined && before.at == this.pairedWith) {
-                    before.x = x;
-                    before.y = y;
-                    before.z = z;
-                }
-            }
+            this.pairedWith.x = x;
+            this.pairedWith.y = y;
+            this.pairedWith.z = z;
         }
         this.put(made);
         return kind;
@@ -68,8 +64,9 @@ public final class PushStore<T> {
 
     public synchronized void blast(T item, double x, double y, double z, long now) {
         this.lastAcross = Math.hypot(x, z);
-        this.blastAt = this.pairedWith = now;
+        this.blastAt = now;
         Entry<T> made = new Entry<T>(item, Kind.PUSH, now, false);
+        this.pairedWith = made;
         made.x = x;
         made.y = y;
         made.z = z;

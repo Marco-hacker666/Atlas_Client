@@ -143,7 +143,7 @@ final class FallBuild {
 
     /** How many rounds fit into the time that the first push may be kept. */
     private int inTime(int rounds) {
-        while (rounds > 1 && (rounds - 1) * this.roundMs() + this.tailMs(rounds) > this.fly.pushHoldMs()) {
+        while (rounds > 0 && (rounds - 1) * this.roundMs() + this.tailMs(rounds) > this.fly.pushHoldMs()) {
             rounds--;
         }
         return rounds;
@@ -183,14 +183,14 @@ final class FallBuild {
         return count;
     }
 
-    /** Half a heart or a heart for each round, and the server adds up every fall of the flight; a little comes back meanwhile. */
+    /** Half a heart or a heart for each round, and the server adds up every fall of the flight. What heals meanwhile is not counted: it may be switched off. */
     private int affordable(int rounds, boolean inRow) {
         if (!this.fly.fallSafe.getValue()) {
             return rounds;
         }
         for (; rounds > 0; rounds--) {
             boolean tall = inRow && rounds >= CHEAP_FROM;
-            double building = rounds * (tall ? 1.0 : 2.0) - rounds * 0.5;
+            double building = rounds * (tall ? 1.0 : 2.0);
             double landing = Math.ceil(rounds * FALL_EACH + (inRow ? tall ? TALL : LOW : 0) - 3.0);
             if (mc.thePlayer.getHealth() - building - (this.fly.landsInWater() ? 0.0 : Math.max(0.0, landing)) >= 3.0) {
                 break;

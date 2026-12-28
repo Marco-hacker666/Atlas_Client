@@ -144,4 +144,16 @@ public class PushStoreTest {
         store.behind("c4", 1140L);
         assertEquals(Arrays.asList("blast", "c1", "velocity", "c2", "c3"), store.next(item -> item.startsWith("c")));
     }
+
+    @Test
+    public void aPairChangesOnlyItsOwnBlast() {
+        PushStore<String> store = new PushStore<String>();
+        store.velocity("older", 0.0, 1.005, 0.0, 1000L);
+        store.blast("blast", 0.0, 0.0, 0.0, 1000L);
+        store.velocity("its velocity", 0.0, 0.2, 0.5, 1000L);
+        assertEquals(2, store.pushes());
+        assertEquals(1.005, store.list().get(0)[2], 0.0);
+        assertEquals(0.2, store.list().get(1)[2], 0.0);
+        assertEquals(0.5, store.list().get(1)[3], 0.0);
+    }
 }

@@ -140,10 +140,10 @@ public final class FireballChain {
     }
 
     private void giveBack() {
-        if (this.slotBefore >= 0) {
+        if (this.slotBefore >= 0 && mc.thePlayer != null) {
             mc.thePlayer.inventory.currentItem = this.slotBefore;
-            this.slotBefore = -1;
         }
+        this.slotBefore = -1;
     }
 
     private static int slot() {
@@ -225,7 +225,9 @@ public final class FireballChain {
     }
 
     private void load() {
-        int now = this.store.pushes();
+        // one look at the store: the network thread may let everything go at any moment
+        List<double[]> have = this.store.list();
+        int now = have.size();
         if (now > this.seen) {
             this.seen = now;
             this.empty = 0;
@@ -235,7 +237,6 @@ public final class FireballChain {
         // trust the throws.
         boolean silent = now > 0 && this.store.quiet() > 260;
         if (silent) this.silentThrows = Math.max(this.silentThrows, this.thrown - this.seen);
-        List<double[]> have = this.store.list();
         boolean flying =
                 this.thrown > this.seen && this.sinceThrow <= (silent ? 5 : this.ping() / 50 + 9);
         int count = silent ? this.thrown : now;
@@ -280,7 +281,7 @@ public final class FireballChain {
         if (!this.throwing) {
             if (now > 0
                     && this.store.quiet() > 0
-                    && System.currentTimeMillis() - (long) have.get(now - 1)[0] > 700) this.go();
+                    && System.currentTimeMillis() - (long) have.get(now - 1)[0] > this.lastOne()) this.go();
             else if (this.ticks > 400) this.stop("no push came");
             return;
         }
@@ -290,6 +291,11 @@ public final class FireballChain {
                 && this.thrown < this.most()
                 && this.sinceThrow >= this.gap
                 && this.waitLeft() <= 0) this.throwOne();
+    }
+
+    /** Pushes from elsewhere: nothing new for this long means that there are no more. Fireballs thrown by hand cannot come faster than the cooldown. */
+    private long lastOne() {
+        return 700L + (this.knownCooldown ? atlas.management.FireballCooldown.length : 0);
     }
 
     /** What the flight that has just begun should reach. */
@@ -411,6 +417,11 @@ public final class FireballChain {
         if (this.ticks > 3 && (low || old || hurry)) {
             this.let();
         } else if (this.ticks > 3 && mc.thePlayer.onGround) this.let();
+    }
+
+    /** Throws by itself just now, so that keys and clicks of the player would spoil it. */
+    public boolean throwsNow() {
+        return this.throwing && this.loading();
     }
 
     public boolean loading() {

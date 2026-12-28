@@ -68,7 +68,8 @@ public abstract class MixinBlock {
                     target = "Lnet/minecraft/block/Block;getCollisionBoundingBox(Lnet/minecraft/world/World;Lnet/minecraft/util/BlockPos;Lnet/minecraft/block/state/IBlockState;)Lnet/minecraft/util/AxisAlignedBB;"
             )
     )
-    private AxisAlignedBB atlas$velocityBox(Block block, World world, BlockPos pos, IBlockState state) {
-        return atlas.module.modules.WallClimb.shape(atlas.module.modules.VelocityPorts.blockBox(block, pos, block.getCollisionBoundingBox(world, pos, state)));
+    private AxisAlignedBB atlas$velocityBox(Block block, World world, BlockPos pos, IBlockState state,
+                                             World inWorld, BlockPos at, IBlockState of, AxisAlignedBB mask, java.util.List<AxisAlignedBB> boxes, net.minecraft.entity.Entity who) {
+        return atlas.module.modules.WallClimb.shape(world, who, atlas.module.modules.VelocityPorts.blockBox(block, pos, block.getCollisionBoundingBox(world, pos, state)));
     }
 }

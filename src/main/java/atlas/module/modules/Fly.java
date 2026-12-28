@@ -78,6 +78,8 @@ public class Fly extends Module {
     public final IntProperty fallHold = new IntProperty("fall-max-hold", 14000, 2000, 14000, () -> this.mode.getValue() == FALL);
     private final FallPush fallPush = new FallPush();
     private final FallBuild build = new FallBuild(this);
+    private boolean collecting;
+    /** Once each time the mode is switched on. A new world does not start it again: he may stand in a lobby by then. */
     private boolean built;
 
     /** STORED_KNOCKBACK, FALL_PUSH: pushes are kept and used over a drop. */
@@ -91,10 +93,6 @@ public class Fly extends Module {
 
     long pushHoldMs() {
         return this.mode.getValue() == FALL ? this.fallHold.getValue() : this.maxHold.getValue();
-    }
-
-    boolean building() {
-        return this.build.busy();
     }
 
     /** How far down there must be nothing before a push is used. Jumping down to collect one must not use one up. */
@@ -177,6 +175,7 @@ public class Fly extends Module {
 
     private void chaining() {
         if (!this.isEnabled() || this.mode.getValue() != CHAIN) {
+            this.endChain();
             return;
         }
         FireballChain chain = this.chain();
@@ -199,6 +198,14 @@ public class Fly extends Module {
                 atlas.util.ChatUtil.sendFormatted(String.format("%s%s: &e%s&r", atlas.Atlas.clientName, this.getName(), chain.why));
             }
             this.setEnabled(false);
+        }
+    }
+
+    /** Switched off or to another mode in the middle: no more throws, the slot he had, and what was kept goes on. */
+    private void endChain() {
+        this.chained = false;
+        if (this.stored.chain != null && this.stored.chain.stage() != FireballChain.Stage.OFF) {
+            this.stored.chain.stop("stopped");
         }
     }
 
@@ -235,6 +242,12 @@ public class Fly extends Module {
         if (event.getType() == EventType.PRE && mc.thePlayer != null && mc.theWorld != null) {
             this.storing(this.isEnabled() && (this.keepsPushes() || this.mode.getValue() == CHAIN));
             this.chaining();
+            if (!this.fallPushing()) {
+                this.collecting = this.built = false;
+            } else if (!this.collecting) {
+                this.collecting = true;
+                this.fallPush.begin();
+            }
             if (this.fallPushing() && !this.built) {
                 this.built = true;
                 this.build.start(this.fallBuild.getValue());
@@ -288,7 +301,7 @@ public class Fly extends Module {
     }
 
     private static final String MOVES = "Fly moves";
-    private static final String BUILDS = "Fly steps";
+    static final String BUILDS = "Fly steps";
     private boolean moving;
     private boolean waitsForPush;
 
@@ -364,7 +377,7 @@ public class Fly extends Module {
         if (this.tunnelling) {
             this.tunnel.input();
         }
-        if (this.isEnabled() && this.mode.getValue() == CHAIN && this.chain().loading()) {
+        if (this.isEnabled() && this.mode.getValue() == CHAIN && this.chain().throwsNow()) {
             // stay where the blasts are meant for
             mc.thePlayer.movementInput.moveForward = 0.0F;
             mc.thePlayer.movementInput.moveStrafe = 0.0F;
@@ -399,7 +412,7 @@ public class Fly extends Module {
 
     /** While the chain throws or the steps are built, the view for the server is not the player's: his clicks and slot changes would go to the wrong place. */
     private boolean loadingChain() {
-        return this.build.busy() || this.isEnabled() && this.mode.getValue() == CHAIN && this.stored.chain != null && this.stored.chain.loading();
+        return this.build.busy() || this.isEnabled() && this.mode.getValue() == CHAIN && this.stored.chain != null && this.stored.chain.throwsNow();
     }
 
     @EventTarget(Priority.HIGHEST)
@@ -484,10 +497,15 @@ public class Fly extends Module {
     public void onLoadWorld(LoadWorldEvent event) {
         this.moving(false);
         this.stored.newWorld();
+        // it stays marked as begun, so that Fly switches itself off instead of throwing again in the new world
+        if (this.stored.chain != null && this.stored.chain.stage() != FireballChain.Stage.OFF) {
+            this.stored.chain.stop("a new world");
+        }
         this.ghost.newWorld();
         this.tunnel.newWorld();
         this.gap.newWorld();
         this.build.stop(null);
+        this.fallPush.newWorld(event.getWorld() != null);
         this.window.newWorld();
     }
 
@@ -708,7 +726,7 @@ public class Fly extends Module {
         this.timerActive = false;
         this.storing((this.keepsPushes() || this.mode.getValue() == CHAIN) && mc.thePlayer != null);
         this.chained = false;
-        this.built = false;
+        this.collecting = this.built = false;
         if (mc.thePlayer != null && !this.real()) {
             this.startY = (int) mc.thePlayer.posY;
             mc.thePlayer.motionY = 0.0;
@@ -717,6 +735,7 @@ public class Fly extends Module {
 
     @Override
     public void onDisabled() {
+        this.endChain();
         this.build.stop(null);
         this.buildingMarks(false);
         this.fallPush.flush();

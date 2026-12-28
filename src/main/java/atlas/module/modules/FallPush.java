@@ -3,6 +3,8 @@ package atlas.module.modules;
 import atlas.util.PacketUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.Packet;
+import net.minecraft.network.play.client.C00PacketKeepAlive;
+import net.minecraft.network.play.client.C0FPacketConfirmTransaction;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -77,6 +79,24 @@ final class FallPush {
         } else if (this.since >= JUMPED + ROOM) {
             this.flush();
         }
+    }
+
+    /** Switched on: a fall from before then is none of ours. */
+    synchronized void begin() {
+        this.flush();
+        this.fallen = 0.0;
+        this.groundBefore = true;
+        this.landings = 0;
+    }
+
+    /**
+     * Steps of the old world mean nothing in a new one.
+     *
+     * @param sameServer whether the answers it still waits for go out
+     */
+    synchronized void newWorld(boolean sameServer) {
+        this.held.removeIf(packet -> !sameServer || !(packet instanceof C0FPacketConfirmTransaction || packet instanceof C00PacketKeepAlive));
+        this.begin();
     }
 
     synchronized void flush() {

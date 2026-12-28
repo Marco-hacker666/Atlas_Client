@@ -19,6 +19,8 @@ import net.minecraft.network.play.client.C01PacketChatMessage;
 import net.minecraft.network.play.client.C02PacketUseEntity;
 import net.minecraft.network.play.client.C03PacketPlayer;
 import net.minecraft.network.play.client.C09PacketHeldItemChange;
+import net.minecraft.network.play.client.C0DPacketCloseWindow;
+import net.minecraft.network.play.client.C0EPacketClickWindow;
 import net.minecraft.network.play.client.C0FPacketConfirmTransaction;
 import net.minecraft.network.status.client.C00PacketServerQuery;
 import net.minecraft.network.status.client.C01PacketPing;
@@ -45,6 +47,7 @@ public class BlinkManager {
     private boolean movedThisTick;
     private LastSent holdStart;
     private boolean holdSprint;
+    private boolean holdSneak;
     private volatile double[] pushed;
     private volatile boolean draining;
     private int drainPerTick;
@@ -165,6 +168,7 @@ public class BlinkManager {
             if (this.blinkModule != module) {
                 this.holdStart = this.movedThisTick || this.tickStart == null ? LastSent.now() : this.tickStart;
                 this.holdSprint = mc != null && mc.thePlayer != null && ((atlas.mixin.IAccessorEntityPlayerSP) mc.thePlayer).getServerSprintState();
+                this.holdSneak = mc != null && mc.thePlayer != null && ((atlas.mixin.IAccessorEntityPlayerSP) mc.thePlayer).getServerSneakState();
                 this.pushed = null;
                 this.draining = false;
             }
@@ -209,15 +213,30 @@ public class BlinkManager {
         if (this.blinkModule != module || this.draining || this.holdStart == null || mc.thePlayer == null) {
             return false;
         }
-        java.util.List<Packet<?>> held = end();
-        ActionLedger.note(module.moduleName(), "taken back", held.size());
-        for (Packet<?> packet : held) {
-            if ((packet instanceof C0FPacketConfirmTransaction || packet instanceof C00PacketKeepAlive || packet instanceof C09PacketHeldItemChange) && connected()) {
-                send(packet);
+        ActionLedger.note(module.moduleName(), "taken back", this.blinkedPackets.size());
+        // as in releaseAll: an answer that comes meanwhile stays behind the ones that go out here
+        synchronized (this.queueLock) {
+            Thread before = this.releasing;
+            this.releasing = Thread.currentThread();
+            try {
+                for (Packet<?> packet; (packet = this.blinkedPackets.poll()) != null; ) {
+                    if (outlivesTakeBack(packet) && connected()) {
+                        send(packet);
+                    }
+                }
+            } finally {
+                this.releasing = before;
             }
+            end();
         }
-        this.holdStart.restore(this.pushed, this.holdSprint);
+        this.holdStart.restore(this.pushed, this.holdSprint, this.holdSneak);
         return true;
+    }
+
+    /** What has nothing to do with where he went: the answers, and what he did to his inventory, which has already happened on his screen. */
+    static boolean outlivesTakeBack(Packet<?> packet) {
+        return packet instanceof C0FPacketConfirmTransaction || packet instanceof C00PacketKeepAlive || packet instanceof C09PacketHeldItemChange
+                || packet instanceof C0EPacketClickWindow || packet instanceof C0DPacketCloseWindow;
     }
 
     /** Lets a long hold out in steps: some at once, then a few each tick. Ticks spent standing still meanwhile are not sent at all, that is how it catches up. */

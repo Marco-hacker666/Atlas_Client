@@ -63,6 +63,7 @@ public final class FastMine {
     private int from;
     private int lastFinish = -99;
     private int atOnce = -99;
+    private int lookedAside = -99;
     private int backgroundFree = -99;
     private Target target;
     private Target cross;
@@ -151,7 +152,13 @@ public final class FastMine {
 
     /** As the server will see it hit in this tick: by the crosshair itself or by a look. */
     private Target facing(Target t) {
-        return this.cross != null && this.cross.pos.equals(t.pos) ? this.cross : this.silent || this.two ? this.helper.look(t) : null;
+        // with a look at another block in this tick the server does not see him looking at the crosshair's one
+        if (this.lookedAside != this.tick && this.cross != null && this.cross.pos.equals(t.pos)) {
+            return this.cross;
+        }
+        Target seen = this.silent || this.two ? this.helper.look(t) : null;
+        this.lookedAside = seen != null ? this.tick : this.lookedAside;
+        return seen;
     }
 
     private boolean usable(Target t) {
@@ -215,6 +222,8 @@ public final class FastMine {
         if (damage(next.pos) >= 1.0F) { // breaks at the START, a STOP would hit air
             send(Action.START_DESTROY_BLOCK, next.pos, next.side);
             this.atOnce = this.tick;
+            // on Intave it stays on the screen for some ticks
+            this.waiting.put(next.pos, this.tick + pingTicks() + 4);
             this.helper.broken(next);
             return false;
         }

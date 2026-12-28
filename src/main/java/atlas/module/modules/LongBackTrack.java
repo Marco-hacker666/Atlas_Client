@@ -10,8 +10,11 @@ import atlas.events.PacketEvent;
 import atlas.events.Render3DEvent;
 import atlas.events.TickEvent;
 import atlas.mixin.IAccessorRenderManager;
+import atlas.mixin.IAccessorS14PacketEntity;
+import atlas.management.PacketHub;
 import atlas.module.Module;
 import atlas.module.extra.HeldArrivals;
+import atlas.module.extra.PacketQueue;
 import atlas.property.properties.BooleanProperty;
 import atlas.property.properties.FloatProperty;
 import atlas.property.properties.IntProperty;
@@ -70,7 +73,7 @@ public class LongBackTrack extends Module {
         if (!this.isEnabled() || event.isCancelled() || this.target != null || !(event.getTarget() instanceof EntityPlayer) || mc.isSingleplayer()
                 || System.currentTimeMillis() - this.ended < this.pause.getValue() || mc.thePlayer.getDistanceToEntity(event.getTarget()) > START
                 || TeamUtil.isFriend((EntityPlayer) event.getTarget()) || TeamUtil.isBot((EntityPlayer) event.getTarget())
-                || held(BackTrack.class) || held(Scaffold.class) || Atlas.blinkManager.isBlinking()) {
+                || held(BackTrack.class) || held(Scaffold.class) || Atlas.blinkManager.isBlinking() || PacketHub.holdingIncoming() != null) {
             return;
         }
         synchronized (this.lock) {
@@ -88,7 +91,7 @@ public class LongBackTrack extends Module {
 
     @EventTarget(Priority.HIGHEST)
     public void onPacket(PacketEvent event) {
-        if (event.getType() != EventType.RECEIVE || this.target == null || mc.thePlayer == null || mc.theWorld == null) {
+        if (event.getType() != EventType.RECEIVE || mc.thePlayer == null || mc.theWorld == null) {
             return;
         }
         synchronized (this.lock) {
@@ -102,7 +105,8 @@ public class LongBackTrack extends Module {
             }
             if (packet instanceof S14PacketEntity) {
                 S14PacketEntity move = (S14PacketEntity) packet;
-                if (move.getEntity(mc.theWorld) == t) {
+                // by its number: the world belongs to the other thread
+                if (((IAccessorS14PacketEntity) move).getEntityId() == t.getEntityId()) {
                     this.x += move.func_149062_c() / 32.0;
                     this.y += move.func_149061_d() / 32.0;
                     this.z += move.func_149064_e() / 32.0;
@@ -137,15 +141,33 @@ public class LongBackTrack extends Module {
         if (event.getType() != EventType.PRE || t == null) {
             return;
         }
-        if (mc.thePlayer == null || this.letGo || t.isDead || !this.hold.isOn() || System.currentTimeMillis() - this.since >= this.maxFreeze.getValue() || Atlas.blinkManager.isBlinking()
+        if (mc.thePlayer == null || this.letGo || t.isDead || !this.hold.isOn() || othersHold() || System.currentTimeMillis() - this.since >= this.maxFreeze.getValue() || Atlas.blinkManager.isBlinking()
                 || this.realDistance() > this.maxReal.getValue() || this.swapImage.getValue() && this.realDistance() < mc.thePlayer.getDistanceToEntity(t) - 0.8) {
             this.end();
         }
     }
 
+    /** Somebody else holds what comes in: then his moves no longer pass here and the place would be wrong. */
+    private static boolean othersHold() {
+        String holder = PacketHub.holdingIncoming();
+        return holder != null && !NAME.equals(holder);
+    }
+
     private void end() {
-        this.target = null;
+        // inside a task the game holds the lock of its tasks, which the network thread asks for second
+        if (PacketQueue.insideTaskRun()) {
+            this.letAllGo();
+        } else {
+            synchronized (this.lock) {
+                this.letAllGo();
+            }
+        }
+    }
+
+    /** The older packets are through before a new one can pass. */
+    private void letAllGo() {
         this.hold.end();
+        this.target = null;
         this.ended = System.currentTimeMillis();
     }
 

@@ -430,4 +430,16 @@ public class BlinkManagerTest {
         assertTrue(blink.offerPacket(new C03PacketPlayer.C04PacketPlayerPosition(9.0, 4.0, 0.0, true)));
         assertEquals(4, blink.countMovement());
     }
+
+    @Test
+    public void takingAWayBackKeepsTheAnswersAndTheInventory() {
+        assertTrue(BlinkManager.outlivesTakeBack(new C0FPacketConfirmTransaction(0, (short) 1, true)));
+        assertTrue(BlinkManager.outlivesTakeBack(new C00PacketKeepAlive(1)));
+        assertTrue(BlinkManager.outlivesTakeBack(new C09PacketHeldItemChange(2)));
+        assertTrue(BlinkManager.outlivesTakeBack(new net.minecraft.network.play.client.C0EPacketClickWindow()));
+        assertTrue(BlinkManager.outlivesTakeBack(new net.minecraft.network.play.client.C0DPacketCloseWindow(0)));
+        assertFalse(BlinkManager.outlivesTakeBack(new C03PacketPlayer(true)));
+        assertFalse(BlinkManager.outlivesTakeBack(new C02PacketUseEntity()));
+        assertFalse(BlinkManager.outlivesTakeBack(new C0BPacketEntityAction()));
+    }
 }

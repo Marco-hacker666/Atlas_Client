@@ -9,6 +9,7 @@ import atlas.events.PacketEvent;
 import atlas.events.TickEvent;
 import atlas.module.Module;
 import atlas.module.extra.HeldArrivals;
+import atlas.module.extra.PacketQueue;
 import atlas.property.properties.BooleanProperty;
 import atlas.property.properties.IntProperty;
 import atlas.property.properties.ModeProperty;
@@ -16,6 +17,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.network.play.server.S12PacketEntityVelocity;
+import net.minecraft.network.play.server.S27PacketExplosion;
 
 /**
  * Hits that arrive while the first one is still kept back all take effect in the same tick. A velocity packet replaces the motion instead of adding to it, so only the last one moves the player: one push instead of two or three.
@@ -40,6 +42,7 @@ public class KnockbackMerge extends Module {
     private volatile long since;
     private volatile int kept;
     private volatile S12PacketEntityVelocity last;
+    private volatile boolean fresh;
     private int merged;
 
     public KnockbackMerge() {
@@ -97,24 +100,48 @@ public class KnockbackMerge extends Module {
         return false;
     }
 
+    /** Whether a packet is kept is decided under this lock, and so is the end of a hold: what comes meanwhile waits until the older ones are through. */
+    private final Object lock = new Object();
+
     private void letGo() {
+        // inside a task the game holds the lock of its tasks, which the network thread asks for second
+        if (PacketQueue.insideTaskRun()) {
+            this.end();
+        } else {
+            synchronized (this.lock) {
+                this.end();
+            }
+        }
+    }
+
+    private void end() {
+        this.hold.end();
         if (this.since != 0L) {
             this.merged = this.kept;
         }
         this.since = 0L;
         this.kept = 0;
         this.last = null;
-        this.hold.end();
+        this.fresh = false;
     }
 
+    /**
+     * Start of every tick, before he moves. A push is kept as it comes and judged here, on the thread the world belongs
+     * to; one that is let go here still works in the tick it would have worked in.
+     */
     @EventTarget(Priority.HIGHEST)
     public void onTick(TickEvent event) {
         if (event.getType() != EventType.PRE || this.since == 0L) {
             return;
         }
-        if (mc.thePlayer == null || mc.thePlayer.getHealth() <= 0.0F || this.last == null) {
+        S12PacketEntityVelocity push = this.last;
+        boolean first = this.fresh;
+        this.fresh = false;
+        if (mc.thePlayer == null || mc.thePlayer.getHealth() <= 0.0F || push == null) {
             this.letGo();
-        } else if (this.mode.getValue() == EDGE ? this.landsWell(this.last) : this.kept >= this.hits.getValue()) {
+        } else if (first && !this.near()) {
+            this.letGo();
+        } else if (this.mode.getValue() == EDGE ? this.landsWell(push) : this.kept >= this.hits.getValue()) {
             this.letGo();
         } else if (System.currentTimeMillis() - this.since >= this.maxHold.getValue()) {
             this.letGo();
@@ -126,30 +153,29 @@ public class KnockbackMerge extends Module {
         if (!this.isEnabled() || event.getType() != EventType.RECEIVE || event.isCancelled() || mc.thePlayer == null || mc.theWorld == null) {
             return;
         }
-        if (event.getPacket() instanceof S08PacketPlayerPosLook) {
-            this.letGo();
-            return;
-        }
-        if (event.getPacket() instanceof S12PacketEntityVelocity && ((S12PacketEntityVelocity) event.getPacket()).getEntityID() == mc.thePlayer.getEntityId()) {
-            S12PacketEntityVelocity push = (S12PacketEntityVelocity) event.getPacket();
-            if (!this.wanted(push)) {
-                this.letGo();
+        synchronized (this.lock) {
+            if (event.getPacket() instanceof S08PacketPlayerPosLook || event.getPacket() instanceof S27PacketExplosion && HeldArrivals.isPush(event.getPacket())) {
+                // a blast is wanted for a jump and comes at once, behind what was kept before it
+                this.end();
                 return;
             }
-            boolean edge = this.mode.getValue() == EDGE;
-            boolean safe = !edge || this.landsWell(push);
-            if (this.since == 0L) {
-                if (edge && safe || !this.near()) {
+            if (event.getPacket() instanceof S12PacketEntityVelocity && ((S12PacketEntityVelocity) event.getPacket()).getEntityID() == mc.thePlayer.getEntityId()) {
+                S12PacketEntityVelocity push = (S12PacketEntityVelocity) event.getPacket();
+                if (!this.wanted(push)) {
+                    this.end();
                     return;
                 }
-                this.since = System.currentTimeMillis();
-                this.hold.begin(HeldArrivals.UNTIL_TOLD);
+                if (this.since == 0L) {
+                    this.since = System.currentTimeMillis();
+                    this.fresh = true;
+                    this.hold.begin(HeldArrivals.UNTIL_TOLD);
+                }
+                this.kept++;
+                this.last = push;
             }
-            this.kept++;
-            this.last = push;
-        }
-        if (this.since != 0L) {
-            this.hold.offer(event);
+            if (this.since != 0L) {
+                this.hold.offer(event);
+            }
         }
     }
 

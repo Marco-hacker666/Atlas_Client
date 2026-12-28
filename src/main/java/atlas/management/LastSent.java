@@ -38,8 +38,9 @@ public final class LastSent {
     /**
      * @param push         the last knockback that came meanwhile, or null; it is used from here
      * @param serverSprint what the server was last told about sprinting
+     * @param serverSneak  and about sneaking; if he sneaks by now the next tick tells it again
      */
-    void restore(double[] push, boolean serverSprint) {
+    void restore(double[] push, boolean serverSprint, boolean serverSneak) {
         EntityPlayerSP p = mc.thePlayer;
         p.setPosition(this.x, this.y, this.z);
         p.prevPosX = p.lastTickPosX = this.x;
@@ -53,6 +54,7 @@ public final class LastSent {
         p.setSprinting(this.sprint);
         IAccessorEntityPlayerSP sent = (IAccessorEntityPlayerSP) p;
         sent.setServerSprintState(serverSprint);
+        sent.setServerSneakState(serverSneak);
         // the next packet has to name the place, or the anticheat misses a position
         sent.setPositionUpdateTicks(20);
     }

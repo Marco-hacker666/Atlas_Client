@@ -161,6 +161,11 @@ public class AntiVoid extends Module {
         boolean below = mc.thePlayer.posY < this.safeY - 0.6 && mc.thePlayer.motionY < 0.0;
         if (!this.isInVoid || placing()) {
             this.resetBlink();
+            if (!this.isInVoid) {
+                this.safeBefore = true;
+                this.safeY = mc.thePlayer.posY;
+                return;
+            }
         } else if (below && (this.heldTicks >= this.takeBackTicks.getValue() || this.safeY - mc.thePlayer.posY > this.distance.getValue())) {
             this.wantsBack = true;
         } else if (this.heldTicks >= this.takeBackTicks.getValue() + 12 || !below && this.heldTicks >= this.takeBackTicks.getValue()) {

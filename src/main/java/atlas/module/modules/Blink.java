@@ -123,6 +123,15 @@ public class Blink extends Module {
             this.setEnabled(false);
             return;
         }
+        if (this.longOn != (this.mode.getValue() == LONG)) {
+            // LONG ends in its own way and may take a while for it; from another mode it begins at once
+            boolean over = this.longOn;
+            this.setEnabled(false);
+            if (!over) {
+                this.setEnabled(true);
+            }
+            return;
+        }
         if (this.longOn) {
             if (!this.anchored) {
                 anchor();

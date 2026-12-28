@@ -685,8 +685,8 @@ public final class ModuleDocs {
         help("Fly", "known-cooldown", "FIREBALL_CHAIN：等冷卻結束才丟。關閉 = 靠被拒絕自己學。");
         help("Fly", "fireball-cooldown", "FIREBALL_CHAIN：伺服器的火焰彈冷卻（毫秒）。");
         help("Fly", "chain-kick-safe", "FIREBALL_CHAIN：伺服器會踢浮空的人時保持開啟，會自動少丟（大約 5 顆）。關閉 = 照設定的顆數。");
-        help("Fly", "chain-most-fall-damage", "FIREBALL_CHAIN：最多接受多少摔傷（一顆心 = 2），0 = 不管。");
-        help("Fly", "chain-throws", "FIREBALL_CHAIN：關閉 = 自己不丟，等別的推力（TNT、手丟）。");
+        help("Fly", "chain-most-fall-damage", "FIREBALL_CHAIN：最多接受多少摔傷（一顆心 = 2），0 = 不管。會少丟幾顆，但至少會飛 1 顆，所以第一顆本身的摔傷擋不掉。");
+        help("Fly", "chain-throws", "FIREBALL_CHAIN：關閉 = 自己不丟，等別的推力（TNT、你手丟的火焰彈），這時滑鼠和方向鍵都能照常用。丟完按空白鍵就起飛，或等一下會自己起飛。");
         d("Fly", "飛行。名字有 GRIM、INTAVE、NCP 的只給那種反作弊用；GHOST_BLOCK、STORED_KNOCKBACK 給 Grim；其他舊模式只適合沒有反作弊的伺服器。");
         help("Fly", "mode", "GRIM_TUNNEL：Grim 最快，每秒約 8 格。站在地上開，按 W 就飛，轉視角可以慢慢轉彎，不耗方塊；要有一組方塊和一格空格或劍，落在真的地面上放開 W 就結束，前面有東西擋住也會自己結束。GRIM：跳起來就停在空中，有 Punch 弓和箭時按 W、A、S、D 自己射自己往前飛，每箭約扣半顆心；按住跳躍上升、蹲下下降。GHOST_BLOCK：走在看不見的方塊上，可以往上爬。STORED_KNOCKBACK：先挨打存擊退，跳出去再用掉。GRIM_RESPAWN：伺服器讓你飛、再收回的那一刻（床戰復活倒數、二段跳），一口氣衝出約 100 到 150 格。INTAVE_RESPAWN：死掉復活後最多 35 秒可以自由飛，W、A、S、D、跳躍、蹲下控制，結束前要先落地；飛行被收回時也能用。INTAVE_GAP：直直跑向 10 格以內的空隙就會自己跨過去，快捷欄要有一格只放 1 塊方塊，另一格放一組。PUSH：被火焰彈、TNT 強推之後飛幾秒，給 LightAntiCheat 這類。HOVER：在空中停住不動。NCP_GLIDE（實驗）：只給 2022 年左右的舊版 NoCheatPlus，較新的會馬上拉回；連跳加慢慢下滑，從高處跳出去用。");
         help("Fly", "punch-bow-only", "GRIM：開啟 = 只用有 Punch 附魔的弓。關閉 = 什麼弓都射，但沒有 Punch 的箭會往隨機方向推，不能控制方向。");

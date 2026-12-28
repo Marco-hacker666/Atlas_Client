@@ -124,7 +124,8 @@ final class StoredKnockback {
 
     /** Another module saves him; the steps that are built to collect pushes are no reason to let them go. */
     private boolean othersCatch() {
-        return Arbiter.catching() && !this.fly.building();
+        String catcher = Arbiter.catcher();
+        return catcher != null && !Fly.BUILDS.equals(catcher);
     }
 
     /** A kept push has been used and he has not landed since. */
@@ -293,8 +294,12 @@ final class StoredKnockback {
     void tick() {
         this.selfId = mc.thePlayer.getEntityId();
         if (this.on && this.chain != null && this.chain.stage() != FireballChain.Stage.OFF) {
-            this.chain.tick();
-            return;
+            if (!mc.thePlayer.isDead && !this.othersCatch()) {
+                this.chain.tick();
+                return;
+            }
+            // lets everything go; below is what follows from it
+            this.chain.stop(mc.thePlayer.isDead ? "you died" : "stopped for " + Arbiter.catcher());
         }
         if (!this.on) {
             return;

@@ -30,11 +30,11 @@ public class WallClimb extends Module {
         instance = this;
     }
 
-    /** For every full or partial block box the player collides with. */
-    public static AxisAlignedBB shape(AxisAlignedBB box) {
+    /** For every full or partial block box the player collides with; everybody else meets the blocks as they are. */
+    public static AxisAlignedBB shape(net.minecraft.world.World world, net.minecraft.entity.Entity who, AxisAlignedBB box) {
         WallClimb climb = instance;
         // what ends at or below the feet stays whole, or there would be nothing to stand on; everything higher has to keep the player out
-        if (box == null || climb == null || !climb.leaning || mc.thePlayer == null || box.maxY <= mc.thePlayer.posY) {
+        if (box == null || climb == null || !climb.leaning || mc.thePlayer == null || who != mc.thePlayer || world != mc.theWorld || box.maxY <= mc.thePlayer.posY) {
             return box;
         }
         double by = climb.lean.getValue() / 10000.0;

@@ -5,6 +5,7 @@ import atlas.event.EventTarget;
 import atlas.event.types.EventType;
 import atlas.event.types.Priority;
 import atlas.events.HitBlockEvent;
+import atlas.events.LoadWorldEvent;
 import atlas.events.MoveInputEvent;
 import atlas.events.TickEvent;
 import atlas.events.UpdateEvent;
@@ -292,6 +293,15 @@ public class SpeedMine extends Module implements FastMine.Helper {
         if (!Float.isNaN(this.moveYaw) && RotationState.isActived() && RotationState.getSmoothedYaw() == this.moveYaw) {
             MoveUtil.fixStrafe(this.moveYaw);
         }
+    }
+
+    /** The holes that are due belong to the old world. */
+    @EventTarget(whenDisabled = true)
+    public void onLoadWorld(LoadWorldEvent event) {
+        this.holes.clear();
+        this.shown = null;
+        this.look = null;
+        this.fast = null;
     }
 
     /** The game's own digging stands aside for a block that is mined here. */

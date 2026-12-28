@@ -3,21 +3,30 @@ package atlas.module.modules;
 import me.ksyz.accountmanager.utils.Nan0EventRegister;
 import atlas.event.EventTarget;
 import atlas.event.types.EventType;
+import atlas.event.types.Priority;
+import atlas.events.HitBlockEvent;
+import atlas.events.MoveInputEvent;
 import atlas.events.TickEvent;
+import atlas.events.UpdateEvent;
+import atlas.management.RotationHelper;
+import atlas.management.RotationState;
 import atlas.mixin.IAccessorPlayerControllerMP;
 import atlas.module.Module;
 import atlas.module.extra.FastMine;
+import atlas.module.extra.SecondBlock;
 import atlas.property.properties.BooleanProperty;
 import atlas.property.properties.FloatProperty;
 import atlas.property.properties.IntProperty;
 import atlas.property.properties.ModeProperty;
 import atlas.property.properties.PercentProperty;
 import atlas.util.AsyncLog;
+import atlas.util.MoveUtil;
 import net.minecraft.block.Block;
 import net.minecraft.block.material.Material;
 import net.minecraft.client.Minecraft;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.BlockPos;
+import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.MovingObjectPosition.MovingObjectType;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -27,7 +36,7 @@ import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
-public class SpeedMine extends Module {
+public class SpeedMine extends Module implements FastMine.Helper {
     private static final Minecraft mc = Minecraft.getMinecraft();
 
     private static final int FAST = 2;
@@ -44,13 +53,25 @@ public class SpeedMine extends Module {
     public final IntProperty delay = new IntProperty("delay", 0, 0, 4, () -> this.mode.getValue() < FAST);
 
     public final IntProperty margin = new IntProperty("margin", 1, 0, 3, () -> this.mode.getValue() >= FAST);
+    public final BooleanProperty silent = new BooleanProperty("silent-look", true, () -> this.mode.getValue() >= FAST);
+    public final BooleanProperty two = new BooleanProperty("two-blocks", true, () -> this.mode.getValue() == FAST || this.mode.getValue() == FAST + 1);
+    public final ModeProperty secondBlocks = new ModeProperty("next-blocks", 1, new String[]{"PATH", "TOUCHING"}, () -> this.mode.getValue() >= FAST && (this.silent.getValue() || this.two.getValue()));
+    public final IntProperty maxTurn = new IntProperty("max-turn", 60, 20, 75, () -> this.mode.getValue() >= FAST && (this.silent.getValue() || this.two.getValue()));
+    public final IntProperty holeDelay = new IntProperty("hole-delay", 3, 0, 4, () -> this.mode.getValue() == FAST);
     public final BooleanProperty log = new BooleanProperty("log", true);
 
     private int tick;
     private FastMine fast;
     private boolean letGo;
     private Object connection;
-    private BlockPos lastDone;
+    private static final int LOOK_PRIORITY = 5;
+    private static final int TUNNEL_TICKS = 10;
+    private final java.util.Map<FastMine.Target, Integer> holes = new java.util.LinkedHashMap<FastMine.Target, Integer>();
+    private SecondBlock look;
+    private BlockPos shown;
+    private boolean mining;
+    private int sinceTunnel = TUNNEL_TICKS + 1;
+    private float moveYaw = Float.NaN;
     private boolean wasHitting;
     private BlockPos digPos;
     private String digBlock;
@@ -85,7 +106,7 @@ public class SpeedMine extends Module {
         }
         this.tick++;
         if (this.mode.getValue() >= FAST) {
-            this.mineFast();
+            this.beforeMining();
             return;
         }
         IAccessorPlayerControllerMP controller = (IAccessorPlayerControllerMP) mc.playerController;
@@ -123,70 +144,160 @@ public class SpeedMine extends Module {
         }
     }
 
-    private static BlockPos held() {
-        if (mc.currentScreen != null || !mc.gameSettings.keyBindAttack.isKeyDown() || mc.thePlayer.isUsingItem() || mc.objectMouseOver == null
-                || mc.objectMouseOver.typeOfHit != MovingObjectType.BLOCK || mc.playerController.isInCreativeMode()
-                || mc.playerController.getCurrentGameType().isAdventure() || mc.playerController.getCurrentGameType() == net.minecraft.world.WorldSettings.GameType.SPECTATOR) {
-            return null;
-        }
-        BlockPos pos = mc.objectMouseOver.getBlockPos();
-        return mc.theWorld.getBlockState(pos).getBlock().getMaterial() == Material.air ? null : pos;
+    private static boolean holding() {
+        return mc.thePlayer != null && mc.theWorld != null && mc.currentScreen == null && mc.gameSettings.keyBindAttack.isKeyDown() && !mc.thePlayer.isUsingItem()
+                && !mc.playerController.isInCreativeMode() && !mc.playerController.getCurrentGameType().isAdventure()
+                && mc.playerController.getCurrentGameType() != net.minecraft.world.WorldSettings.GameType.SPECTATOR;
+    }
+
+    private static FastMine.Target cross() {
+        MovingObjectPosition over = mc.objectMouseOver;
+        return over == null || over.typeOfHit != MovingObjectType.BLOCK || mc.theWorld.getBlockState(over.getBlockPos()).getBlock().getMaterial() == Material.air
+                ? null : new FastMine.Target(over.getBlockPos(), over.sideHit);
+    }
+
+    private SecondBlock.Shape shape() {
+        return SecondBlock.Shape.values()[this.secondBlocks.getValue()];
     }
 
     private FastMine fast() {
         atlas.module.extra.MineRules.Kind kind = atlas.module.extra.MineRules.Kind.values()[this.mode.getValue() - FAST];
         if (this.fast == null || this.connection != mc.getNetHandler() || this.fast.kind() != kind) {
             this.connection = mc.getNetHandler();
-            this.lastDone = null;
-            this.fast = new FastMine(kind, new FastMine.Source() {
-                @Override
-                public BlockPos next() {
-                    BlockPos pos = held();
-
-                    return pos != null && pos.equals(SpeedMine.this.lastDone)
-                            && SpeedMine.this.fast.sinceFinish() < Math.max(0, atlas.util.Ping.own()) / 50 + 5 ? null : pos;
-                }
-
-                @Override
-                public net.minecraft.util.EnumFacing side() {
-                    return mc.objectMouseOver.sideHit;
-                }
-
-                @Override
-                public void finished(BlockPos pos, net.minecraft.util.EnumFacing side) {
-                    SpeedMine.this.lastDone = pos;
-                    mc.theWorld.sendBlockBreakProgress(mc.thePlayer.getEntityId(), pos, -1);
-                    mc.playerController.onPlayerDestroyBlock(pos, side);
-
-                    mc.entityRenderer.getMouseOver(1.0F);
-                }
-            });
+            this.holes.clear();
+            this.fast = new FastMine(kind, this);
         }
         return this.fast;
     }
 
-    private void mineFast() {
-        FastMine mine = this.fast();
-        mine.margin = this.margin.getValue();
-        BlockPos pos = held();
-        if (mine.target() != null && !mine.target().equals(pos)) {
-            mc.theWorld.sendBlockBreakProgress(mc.thePlayer.getEntityId(), mine.target(), -1);
-            mine.cancel();
+    @Override
+    public FastMine.Target other(BlockPos main, Block kind, java.util.Set<BlockPos> skip) {
+        SecondBlock found = this.turnedByOthers() ? null : SecondBlock.pick(main, skip, false, this.shape(), kind, this.maxTurn.getValue(), RotationHelper.serverYaw(), RotationHelper.serverPitch());
+        return found == null ? null : found.target;
+    }
+
+    /** While a tunnel is dug, the floor and the ceiling the crosshair sweeps over stay. Whoever stands still or keeps looking there means it. */
+    @Override
+    public boolean wanted(BlockPos pos) {
+        return this.shape() != SecondBlock.Shape.PATH || this.sinceTunnel > TUNNEL_TICKS || mc.thePlayer.movementInput.moveForward <= 0.0F || SecondBlock.inPath(pos);
+    }
+
+    @Override
+    public FastMine.Target look(FastMine.Target target) {
+        if (this.look != null) {
+            return this.look.target.pos.equals(target.pos) ? this.look.target : null;
         }
-        if (pos == null) {
-            mine.idle();
-            return;
+        if (this.turnedByOthers()) {
+            return null;
         }
-        mine.tick();
-        if (mine.target() != null) {
-            mc.effectRenderer.addBlockHitEffects(mine.target(), mc.objectMouseOver.sideHit);
-            mc.theWorld.sendBlockBreakProgress(mc.thePlayer.getEntityId(), mine.target(), (int) (mine.progress() * 10.0F) - 1);
+        this.look = SecondBlock.pick(target.pos, null, true, this.shape(), null, this.maxTurn.getValue() + 15.0F, RotationHelper.serverYaw(), RotationHelper.serverPitch());
+        return this.look == null ? null : this.look.target;
+    }
+
+    /** Another module looks somewhere for the server. */
+    private boolean turnedByOthers() {
+        return RotationHelper.askedByOther(this, 0) || RotationState.isActived() && RotationState.getSmoothedYaw() != this.moveYaw;
+    }
+
+    @Override
+    public FastMine.Target broken(FastMine.Target target) {
+        if (SecondBlock.inPath(target.pos)) {
+            this.sinceTunnel = 0;
+        }
+        mc.theWorld.sendBlockBreakProgress(mc.thePlayer.getEntityId(), target.pos, -1);
+        if (this.fast.kind() == atlas.module.extra.MineRules.Kind.INTAVE && this.holeDelay.getValue() > 0) {
+            this.holes.put(target, this.tick + this.holeDelay.getValue());
+            return null;
+        }
+        mc.playerController.onPlayerDestroyBlock(target.pos, target.side);
+        mc.entityRenderer.getMouseOver(1.0F);
+        return cross();
+    }
+
+    /** Start of a tick: opens the holes that are due, and lets go when the button is up or somebody is under the crosshair. */
+    private void beforeMining() {
+        this.holes.entrySet().removeIf(hole -> {
+            if (hole.getValue() > this.tick) {
+                return false;
+            }
+            if (mc.theWorld.getBlockState(hole.getKey().pos).getBlock().getMaterial() != Material.air) {
+                mc.playerController.onPlayerDestroyBlock(hole.getKey().pos, hole.getKey().side);
+            }
+            return true;
+        });
+        if (this.sinceTunnel <= TUNNEL_TICKS) {
+            this.sinceTunnel++;
+        }
+        if (!this.mining && this.fast != null) {
+            this.showProgress(null);
+            this.fast.idle();
+        }
+        this.mining = false;
+        this.look = null;
+    }
+
+    private void showProgress(BlockPos pos) {
+        if (this.shown != null && !this.shown.equals(pos)) {
+            mc.theWorld.sendBlockBreakProgress(mc.thePlayer.getEntityId(), this.shown, -1);
+        }
+        this.shown = pos;
+        if (pos != null) {
+            mc.theWorld.sendBlockBreakProgress(mc.thePlayer.getEntityId(), pos, (int) (this.fast.progress() * 10.0F) - 1);
         }
     }
 
+    /** Called every tick where the game would go on digging. */
+    @EventTarget(Priority.LOW)
+    public void onHitBlock(HitBlockEvent event) {
+        if (!this.isEnabled() || this.mode.getValue() < FAST || event.isCancelled() || !holding()
+                || mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit == MovingObjectType.ENTITY) {
+            return;
+        }
+        event.setCancelled(true);
+        if (((IAccessorPlayerControllerMP) mc.playerController).getIsHittingBlock()) {
+            // switched on in the middle of the game's own digging: that ends first
+            mc.playerController.resetBlockRemoving();
+        }
+        this.mining = true;
+        FastMine mine = this.fast();
+        mine.margin = this.margin.getValue();
+        mine.silent = this.silent.getValue();
+        mine.two = this.two.getValue();
+        FastMine.Target over = cross();
+        if (mine.tick(over)) {
+            mc.thePlayer.swingItem();
+        }
+        this.showProgress(mine.target());
+        if (over != null && over.pos.equals(mine.target())) {
+            mc.effectRenderer.addBlockHitEffects(over.pos, over.side);
+        }
+    }
+
+    @EventTarget(Priority.LOWEST)
+    public void onLook(UpdateEvent event) {
+        if (event.getType() == EventType.POST) {
+            return;
+        }
+        if (this.look != null && this.mining && event.getRotationPriority() < LOOK_PRIORITY) {
+            event.setRotation(this.look.yaw, this.look.pitch, LOOK_PRIORITY);
+            event.setPervRotation(this.look.yaw, LOOK_PRIORITY);
+            this.moveYaw = this.look.yaw;
+        } else {
+            this.moveYaw = Float.NaN;
+        }
+    }
+
+    @EventTarget(Priority.LOWEST)
+    public void onInput(MoveInputEvent event) {
+        if (!Float.isNaN(this.moveYaw) && RotationState.isActived() && RotationState.getSmoothedYaw() == this.moveYaw) {
+            MoveUtil.fixStrafe(this.moveYaw);
+        }
+    }
+
+    /** The game's own digging stands aside for a block that is mined here. */
     public static boolean minesItself(BlockPos pos) {
         SpeedMine module = atlas.Atlas.moduleManager == null ? null : (SpeedMine) atlas.Atlas.moduleManager.modules.get(SpeedMine.class);
-        return module != null && module.isEnabled() && module.mode.getValue() >= FAST && mc.thePlayer != null && pos != null && pos.equals(held());
+        return module != null && module.isEnabled() && module.mode.getValue() >= FAST && pos != null && holding();
     }
 
     @EventTarget(whenDisabled = true)
@@ -194,7 +305,7 @@ public class SpeedMine extends Module {
         if (this.letGo && event.getType() == EventType.PRE) {
             this.letGo = false;
             if (!this.isEnabled() && this.fast != null && this.connection == mc.getNetHandler() && mc.thePlayer != null && mc.theWorld != null) {
-                this.fast.cancel();
+                this.fast.drop();
             }
         }
     }
@@ -222,10 +333,14 @@ public class SpeedMine extends Module {
 
     @Override
     public void onDisabled() {
-        if (this.fast != null && this.fast.target() != null && mc.thePlayer != null && mc.theWorld != null) {
-            mc.theWorld.sendBlockBreakProgress(mc.thePlayer.getEntityId(), this.fast.target(), -1);
-            this.letGo = true;
+        if (this.fast != null && mc.thePlayer != null && mc.theWorld != null) {
+            this.showProgress(null);
+            this.letGo = this.fast.target() != null;
         }
+        this.holes.clear();
+        this.look = null;
+        this.mining = false;
+        this.moveYaw = Float.NaN;
         this.digPos = null;
         this.watchPos = null;
         this.wasHitting = false;

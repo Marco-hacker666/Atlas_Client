@@ -340,4 +340,94 @@ public class BlinkManagerTest {
         assertEquals(0, blink.blinkedPackets.size());
         assertEquals(kept.get(), sent.get());
     }
+
+    /** The game answers on the network thread. An answer that is given while a hold is let out must not overtake the ones still held. */
+    private static List<Integer> answeredMeanwhile(java.util.function.Consumer<BlinkManager> letOut) throws Exception {
+        final List<Integer> out = java.util.Collections.synchronizedList(new ArrayList<Integer>());
+        final Thread[] answering = new Thread[1];
+        final BlinkManager blink = new BlinkManager() {
+            @Override
+            protected boolean connected() {
+                return true;
+            }
+
+            @Override
+            protected void send(Packet<?> packet) {
+                if (answering[0] == null) {
+                    final BlinkManager self = this;
+                    answering[0] = new Thread(() -> {
+                        if (!self.offerPacket(new C0FPacketConfirmTransaction(0, (short) 99, true))) {
+                            out.add(99);
+                        }
+                    });
+                    answering[0].start();
+                    try {
+                        answering[0].join(100L);
+                    } catch (InterruptedException e) {
+                        throw new AssertionError(e);
+                    }
+                }
+                out.add((int) ((C0FPacketConfirmTransaction) packet).getUid());
+            }
+        };
+        BlinkManager.holdTransactions = () -> true;
+        blink.setBlinkState(true, BlinkModules.BLINK);
+        for (int i = 1; i <= 3; i++) {
+            assertTrue(blink.offerPacket(new C0FPacketConfirmTransaction(0, (short) i, true)));
+        }
+        letOut.accept(blink);
+        answering[0].join();
+        blink.setBlinkState(false, BlinkModules.BLINK);
+        return out;
+    }
+
+    @Test
+    public void anAnswerGivenWhileOnePacketIsLetOutStaysBehind() throws Exception {
+        assertEquals(Arrays.asList(1, 2, 3, 99), answeredMeanwhile(blink -> blink.release(blink.blinkedPackets.poll())));
+    }
+
+    @Test
+    public void anAnswerGivenWhileTheHoldEndsStaysBehind() throws Exception {
+        assertEquals(Arrays.asList(1, 2, 3, 99), answeredMeanwhile(blink -> blink.setBlinkState(false, BlinkModules.BLINK)));
+    }
+
+    @Test
+    public void aLongHoldRunsOutStepByStepAndSkipsStandingStill() {
+        final List<Packet<?>> out = new ArrayList<Packet<?>>();
+        final BlinkManager blink = new BlinkManager() {
+            @Override
+            protected boolean connected() {
+                return true;
+            }
+
+            @Override
+            protected void send(Packet<?> packet) {
+                out.add(packet);
+            }
+        };
+        String name = Thread.currentThread().getName();
+        Thread.currentThread().setName("Client thread");
+        try {
+            runOut(blink, out);
+        } finally {
+            Thread.currentThread().setName(name);
+        }
+    }
+
+    private static void runOut(BlinkManager blink, List<Packet<?>> out) {
+        BlinkManager.holdTransactions = () -> true;
+        blink.setBlinkState(true, BlinkModules.BLINK);
+        for (int i = 0; i < 5; i++) {
+            blink.offerPacket(new C03PacketPlayer.C04PacketPlayerPosition(i, 4.0, 0.0, true));
+            blink.offerPacket(new C0FPacketConfirmTransaction(0, (short) i, true));
+        }
+        assertFalse("only its owner", blink.drain(BlinkModules.ANTI_VOID, 2, 1));
+        assertTrue(blink.drain(BlinkModules.BLINK, 2, 1));
+        assertEquals("two moves and the answers behind them", 4, out.size());
+        assertTrue(blink.isDraining());
+        assertTrue("a tick of standing still is swallowed", blink.offerPacket(new C03PacketPlayer(true)));
+        assertEquals(3, blink.countMovement());
+        assertTrue(blink.offerPacket(new C03PacketPlayer.C04PacketPlayerPosition(9.0, 4.0, 0.0, true)));
+        assertEquals(4, blink.countMovement());
+    }
 }

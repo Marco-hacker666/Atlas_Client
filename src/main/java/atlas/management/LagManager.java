@@ -130,7 +130,7 @@ public class LagManager {
             return false;
         }
         this.flushQueue();
-        if (packet instanceof C00PacketKeepAlive || packet instanceof C01PacketChatMessage) {
+        if (ConfirmOrder.mayPass(packet) || packet instanceof C01PacketChatMessage) {
             return false;
         } else if ((long) this.tickDelay > 0L || !this.packetQueue.isEmpty()) {
             ActionLedger.note(this.holder, "held-send");

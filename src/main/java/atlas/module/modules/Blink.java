@@ -34,7 +34,15 @@ public class Blink extends Module {
 
     public final ModeProperty direction = new ModeProperty("direction", 0,
             new String[]{"OUTGOING", "BOTH"}, () -> false);
-    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"DEFAULT", "PULSE"});
+    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"DEFAULT", "PULSE", "LONG"});
+
+    private static final int LONG = 2;
+    /** LONG: how much goes out at once when it ends, then how much each tick; and the longest hold. */
+    public final IntProperty longFirst = new IntProperty("long-first", 18, 1, 80, () -> this.mode.getValue() == LONG);
+    public final IntProperty longPerTick = new IntProperty("long-per-tick", 1, 1, 4, () -> this.mode.getValue() == LONG);
+    public final IntProperty longSeconds = new IntProperty("long-seconds", 10, 1, 25, () -> this.mode.getValue() == LONG);
+    public final ModeProperty longEnd = new ModeProperty("long-end", 0, new String[]{"RELEASE", "TAKE_BACK"}, () -> this.mode.getValue() == LONG);
+    private boolean longOn;
 
     public final BooleanProperty autoSend = new BooleanProperty("auto-send", false);
 
@@ -113,6 +121,16 @@ public class Blink extends Module {
         }
         if (!Atlas.blinkManager.getBlinkingModule().equals(BlinkModules.BLINK)) {
             this.setEnabled(false);
+            return;
+        }
+        if (this.longOn) {
+            if (!this.anchored) {
+                anchor();
+            }
+            this.drift = mc.thePlayer.getDistance(this.anchorX, this.anchorY, this.anchorZ);
+            if (System.currentTimeMillis() - this.anchoredAt >= this.longSeconds.getValue() * 1000L) {
+                this.setEnabled(false);
+            }
             return;
         }
 
@@ -372,12 +390,21 @@ public class Blink extends Module {
         this.releaseReason = "";
         this.trail.clear();
         Atlas.blinkManager.setBlinkState(false, Atlas.blinkManager.getBlinkingModule());
+        this.longOn = this.mode.getValue() == LONG;
         Atlas.blinkManager.setBlinkState(true, BlinkModules.BLINK);
     }
 
     @Override
     public void onDisabled() {
-        Atlas.blinkManager.setBlinkState(false, BlinkModules.BLINK);
+        boolean ended = this.longOn && mc.thePlayer != null && !mc.thePlayer.isDead && (this.longEnd.getValue() == 1 ? Atlas.blinkManager.takeBack(BlinkModules.BLINK)
+                : Atlas.blinkManager.drain(BlinkModules.BLINK, this.longFirst.getValue(), this.longPerTick.getValue()));
+        this.longOn = false;
+        if (Atlas.blinkManager.isDraining() && this.notify.getValue()) {
+            atlas.util.ChatUtil.sendFormatted(String.format("&7[&bBlink&7] &f%.1fs&7 behind: stand still until it has caught up", Atlas.blinkManager.countMovement() / 20.0));
+        }
+        if (!ended) {
+            Atlas.blinkManager.setBlinkState(false, BlinkModules.BLINK);
+        }
         this.anchored = false;
         this.releasing = false;
         this.trail.clear();
@@ -389,6 +416,9 @@ public class Blink extends Module {
 
     @Override
     public String[] getSuffix() {
+        if (this.longOn) {
+            return new String[]{String.format("%.1fs %.1f", Atlas.blinkManager.countMovement() / 20.0, this.drift)};
+        }
         if (this.releasing) {
             return new String[]{(this.releaseReason.isEmpty() ? "catching up " : this.releaseReason + " ")
                     + Atlas.blinkManager.blinkedPackets.size()};

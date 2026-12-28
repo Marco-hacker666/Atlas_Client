@@ -25,7 +25,13 @@ public class AntiVoid extends Module {
     private boolean isInVoid = false;
     private boolean wasInVoid = false;
     private double[] lastSafePosition = null;
-    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"BLINK"});
+    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"BLINK", "TAKE_BACK"});
+    private static final int TAKE_BACK = 1;
+    /** TAKE_BACK: how many ticks may be held before it is decided. */
+    public final IntProperty takeBackTicks = new IntProperty("take-back-ticks", 18, 8, 60, () -> this.mode.getValue() == TAKE_BACK);
+    private int heldTicks;
+    private boolean safeBefore;
+    private double safeY;
     public final FloatProperty distance = new FloatProperty("distance", 5.0F, 0.0F, 16.0F);
 
     public final BooleanProperty combatOnly = new BooleanProperty("not-in-combat", true);
@@ -91,6 +97,10 @@ public class AntiVoid extends Module {
             this.ticksSinceHurt = mc.thePlayer.hurtTime > 0 ? 0
                     : Math.min(999, this.ticksSinceHurt + 1);
             this.isInVoid = !mc.thePlayer.capabilities.allowFlying && PlayerUtil.isInWater();
+            if (this.mode.getValue() == TAKE_BACK) {
+                this.decide();
+                return;
+            }
             if (this.mode.getValue() == 0) {
                 if (!this.isInVoid || placing() && Atlas.blinkManager.getBlinkingModule() == BlinkModules.ANTI_VOID) {
                     this.resetBlink();
@@ -131,6 +141,44 @@ public class AntiVoid extends Module {
                 }
             }
             this.wasInVoid = this.isInVoid;
+        }
+    }
+
+    /** After this tick's move, before it is sent: held until there is ground below again, or taken back once it is clear that there will be none. */
+    private void decide() {
+        if (Atlas.blinkManager.getBlinkingModule() != BlinkModules.ANTI_VOID) {
+            // the first move that leads over the void is the first one that is held: the server still sees him on the edge
+            if (this.isInVoid && this.safeBefore && this.canUseAntiVoid()) {
+                Atlas.blinkManager.setBlinkState(false, BlinkModules.AUTO_BLOCK);
+                Atlas.blinkManager.setBlinkState(true, BlinkModules.ANTI_VOID);
+                this.heldTicks = 0;
+            }
+            this.safeBefore = !this.isInVoid;
+            this.safeY = this.isInVoid ? this.safeY : mc.thePlayer.posY;
+            return;
+        }
+        this.heldTicks++;
+        boolean below = mc.thePlayer.posY < this.safeY - 0.6 && mc.thePlayer.motionY < 0.0;
+        if (!this.isInVoid || placing()) {
+            this.resetBlink();
+        } else if (below && (this.heldTicks >= this.takeBackTicks.getValue() || this.safeY - mc.thePlayer.posY > this.distance.getValue())) {
+            this.wantsBack = true;
+        } else if (this.heldTicks >= this.takeBackTicks.getValue() + 12 || !below && this.heldTicks >= this.takeBackTicks.getValue()) {
+            this.resetBlink();
+        }
+        this.safeBefore = false;
+    }
+
+    private boolean wantsBack;
+
+    @EventTarget(Priority.HIGHEST)
+    public void onTick(atlas.events.TickEvent event) {
+        if (event.getType() == atlas.event.types.EventType.PRE && this.wantsBack) {
+            this.wantsBack = false;
+            if (this.isEnabled() && mc.thePlayer != null) {
+                // he may step over the edge again at once
+                this.safeBefore = Atlas.blinkManager.takeBack(BlinkModules.ANTI_VOID);
+            }
         }
     }
 

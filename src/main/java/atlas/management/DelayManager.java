@@ -82,7 +82,7 @@ public class DelayManager {
             }
             return false;
         }
-        if (packet instanceof S00PacketKeepAlive) {
+        if (ConfirmOrder.mayPass(packet)) {
             return false;
         } else if (PacketUtil.isWorldRenderPacket(packet)) {
             return false;

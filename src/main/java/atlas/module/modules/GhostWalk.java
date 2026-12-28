@@ -344,7 +344,7 @@ final class GhostWalk {
             this.ending = packet instanceof S08PacketPlayerPosLook ? "GHOST_BLOCK: the server put you back" : "";
             return;
         }
-        if (packet instanceof S00PacketKeepAlive) {
+        if (atlas.management.ConfirmOrder.mayPass(packet)) {
             return;
         }
         if (packet instanceof S23PacketBlockChange && this.first != null && this.first.equals(((S23PacketBlockChange) packet).getBlockPosition())) {

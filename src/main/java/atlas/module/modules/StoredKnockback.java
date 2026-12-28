@@ -72,7 +72,7 @@ final class StoredKnockback {
 
             @Override
             public long ceilingMs() {
-                return fly.maxHold.getValue() + PacketHolds.LEASE_MARGIN_MS;
+                return (chain != null && chain.stage() != FireballChain.Stage.OFF ? (int) chain.maxHold : fly.maxHold.getValue()) + PacketHolds.LEASE_MARGIN_MS;
             }
 
             @Override
@@ -116,12 +116,34 @@ final class StoredKnockback {
     }
 
     private int limit() {
+        if (this.chain != null && this.chain.stage() != FireballChain.Stage.OFF) {
+            return 8;
+        }
         Integer learnt = LIMITS.get(ServerSession.currentServerKey());
         return learnt == null ? this.fly.maxPushes.getValue() : Math.min(learnt, this.fly.maxPushes.getValue());
     }
 
     String suffix() {
-        return (this.store.pushes() > 0 ? "&c" : "") + this.store.pushes() + "/" + this.limit();
+        String count = (this.store.pushes() > 0 ? "&c" : "") + this.store.pushes() + "/" + this.limit();
+        java.util.List<double[]> kept = this.store.list();
+        if (kept.isEmpty() || mc.thePlayer == null) {
+            // a pull-back stops the store for a while, or for the whole world after two of them: say so instead of silently keeping nothing
+            return LagGuard.capMs(NAME) <= 0L ? count + " paused" : count;
+        }
+        atlas.util.PushForecast there = this.forecast();
+        double left = (Math.min(this.fly.maxHold.getValue(), LagGuard.capMs(NAME)) - (System.currentTimeMillis() - (long) kept.get(0)[0])) / 1000.0;
+        return count + String.format(" ~%.0fm -%.0f hearts %.1fs", there.blocks, Math.ceil(there.damage / 2.0), Math.max(0.0, left));
+    }
+
+    atlas.util.PushForecast forecast() {
+        return atlas.util.PushForecast.of(this.store.list(), mc.thePlayer.rotationYaw);
+    }
+
+    /** While the world stands still the last fireball hangs in front of the crosshair, although the server has long blown it up: click what is behind it. */
+    void seeThrough() {
+        if (this.on && !this.store.isEmpty() && mc.objectMouseOver != null && mc.objectMouseOver.entityHit instanceof net.minecraft.entity.projectile.EntityFireball) {
+            mc.objectMouseOver = mc.thePlayer.rayTrace(mc.playerController.getBlockReachDistance(), 1.0F);
+        }
     }
 
     void packet(PacketEvent event) {
@@ -131,7 +153,12 @@ final class StoredKnockback {
         }
     }
 
+    private volatile long lastArrival = System.currentTimeMillis();
+
     private void keep(PacketEvent event) {
+        if (event.getType() == EventType.RECEIVE) {
+            this.lastArrival = System.currentTimeMillis();
+        }
         if (!this.on || event.getType() != EventType.RECEIVE || event.isCancelled() || mc.thePlayer == null || mc.isSingleplayer()) {
             return;
         }
@@ -241,8 +268,25 @@ final class StoredKnockback {
         return packet.func_149149_c() != 0.0F || packet.func_149144_d() != 0.0F || packet.func_149147_e() != 0.0F;
     }
 
+    /** Set while the fireball chain decides when to let go. */
+    FireballChain chain;
+
+    FireballChain.Store asStore() {
+        return new FireballChain.Store() {
+            @Override public int pushes() { return StoredKnockback.this.store.pushes(); }
+            @Override public long quiet() { return System.currentTimeMillis() - StoredKnockback.this.lastArrival; }
+            @Override public List<double[]> list() { return StoredKnockback.this.store.list(); }
+            @Override public void releaseOne() { Arbiter.setCarried(NAME, true); StoredKnockback.this.letOneGo(); }
+            @Override public void releaseAll() { StoredKnockback.this.letAllGo(); Arbiter.setCarried(NAME, false); }
+        };
+    }
+
     void tick() {
         this.selfId = mc.thePlayer.getEntityId();
+        if (this.on && this.chain != null && this.chain.stage() != FireballChain.Stage.OFF) {
+            this.chain.tick();
+            return;
+        }
         if (!this.on) {
             return;
         }

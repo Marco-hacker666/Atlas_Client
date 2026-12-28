@@ -18,6 +18,7 @@ public final class PushStore<T> {
         final long at;
 
         final boolean joined;
+        double x, y, z;
 
         Entry(T item, Kind kind, long at, boolean joined) {
             this.item = item;
@@ -31,6 +32,7 @@ public final class PushStore<T> {
     private int pushes;
     private double lastAcross;
     private long blastAt = Long.MIN_VALUE / 2;
+    private long pairedWith;
 
     public synchronized Kind kindOf(double x, double y, double z) {
         double across = Math.hypot(x, z);
@@ -47,14 +49,31 @@ public final class PushStore<T> {
         if (kind == Kind.PUSH) {
             this.lastAcross = Math.hypot(x, z);
         }
-        this.put(new Entry<T>(item, kind, now, joined));
+        Entry<T> made = new Entry<T>(item, kind, now, joined);
+        made.x = x;
+        made.y = y;
+        made.z = z;
+        if (joined) {
+            for (Entry<T> before : this.entries) {
+                if (before.kind == Kind.PUSH && !before.joined && before.at == this.pairedWith) {
+                    before.x = x;
+                    before.y = y;
+                    before.z = z;
+                }
+            }
+        }
+        this.put(made);
         return kind;
     }
 
     public synchronized void blast(T item, double x, double y, double z, long now) {
         this.lastAcross = Math.hypot(x, z);
-        this.blastAt = now;
-        this.put(new Entry<T>(item, Kind.PUSH, now, false));
+        this.blastAt = this.pairedWith = now;
+        Entry<T> made = new Entry<T>(item, Kind.PUSH, now, false);
+        made.x = x;
+        made.y = y;
+        made.z = z;
+        this.put(made);
     }
 
     public synchronized void behind(T item, long now) {
@@ -117,6 +136,17 @@ public final class PushStore<T> {
 
     public synchronized int pushes() {
         return this.pushes;
+    }
+
+    /** Arrival and motion of every push that is kept, oldest first. */
+    public synchronized List<double[]> list() {
+        List<double[]> out = new ArrayList<double[]>();
+        for (Entry<T> entry : this.entries) {
+            if (entry.kind == Kind.PUSH && !entry.joined) {
+                out.add(new double[]{entry.at, entry.x, entry.y, entry.z});
+            }
+        }
+        return out;
     }
 
     public synchronized int size() {

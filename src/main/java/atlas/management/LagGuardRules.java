@@ -41,6 +41,8 @@ public final class LagGuardRules {
         UNGUARDED.add("FlyWindow");
         UNGUARDED.add("FlyGap");
         UNGUARDED.add("JumpCopy");
+        UNGUARDED.add("KnockbackMerge");
+        UNGUARDED.add("LongBackTrack");
         UNGUARDED.add("SpeedPotion");
         UNGUARDED.add("SpeedCeiling");
         KNOCKBACK_TOLERANT.add("InvulnBlink");

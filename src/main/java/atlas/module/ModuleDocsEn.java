@@ -345,7 +345,29 @@ final class ModuleDocsEn {
         d("AutoTool", "Switches to the best tool for the block being mined.");
         help("AutoWeapon", "wait-ticks", "Ticks (a little more or less each time) after a fight with an enemy starts before the slot changes; the hits before that go with what is in hand. 0 = in the same instant as the first hit, which no hand does.");
 
+        help("Blink", "long-first", "LONG: ticks of movement that go out at once when it ends; the rest follows slowly. Grim 18, NCP up to 80. Intave takes no slow release: 40 there, and hold for one second only.");
+        help("Blink", "long-per-tick", "LONG: how many follow each tick. Stand still until it has caught up.");
+        help("Blink", "long-seconds", "LONG: the longest hold. Grim up to 25, NCP 10, Intave 1.");
+        help("Blink", "long-end", "LONG: what switching it off does. RELEASE = the way you went is sent, TAKE_BACK = as if you had not gone, you are back where it began.");
         d("Blink", "Holds your outgoing movement and releases it at a pace the server accepts (a teleport-like effect).");
+        d("WallClimb", "Hangs on to walls and climbs them. W against a wall hangs on, jump as well climbs. Falling beside an island, it stops you on its side. Grim, Intave and NCP pull you back.");
+        help("WallClimb", "jump-height", "How high a jump off the wall is; 0.42 is vanilla, 0.55 climbs two blocks at a time.");
+        help("WallClimb", "lean", "How far you lean into the wall, in ten-thousandths of a block.");
+        help("WallClimb", "only-after-falling", "Does nothing until you have fallen.");
+        help("WallClimb", "fall-first", "How many blocks to fall before it takes hold.");
+        d("KnockbackMerge", "Several hits push you only once. Knockback sets your speed, so pushes that are held and let go together count as the last one alone. EDGE: holds only when a hit would throw you off, and lets go once you are safe again or a later hit goes a safe way. Use it or EdgeGuard, not both.");
+        help("KnockbackMerge", "mode", "EDGE: for edges, does nothing otherwise. ALWAYS: less knockback while you are chased, but the picture stands still, and you land fewer hits in a fight.");
+        help("KnockbackMerge", "drop", "EDGE: no block for this far down means you would fall.");
+        help("KnockbackMerge", "max-hold", "The longest hold in milliseconds. 700 is good for ALWAYS.");
+        help("KnockbackMerge", "hits", "ALWAYS: lets go after this many hits.");
+        help("KnockbackMerge", "only-near-players", "Holds only with a player within 7 blocks.");
+        help("KnockbackMerge", "strongest-push", "Stronger pushes are never held, in hundredths of a block a tick, so that fireballs and TNT still carry you.");
+        d("LongBackTrack", "Stops the picture when you hit somebody and lets you go on hitting where he stood, wherever he has gone, as long as he is within 5.5 blocks. The red box is where he really is; the real distance and your real health stand next to the module's name. Works on Grim; hardly any use on Intave. Knockback you take comes when it lets go. Use it or BackTrack, not both.");
+        help("LongBackTrack", "max-freeze", "The longest stop in milliseconds. Grim 2000 to 10000, NCP 600, Intave 200.");
+        help("LongBackTrack", "max-real-distance", "Lets go when he is really farther than this. The server's own limit is 6.");
+        help("LongBackTrack", "swap-image", "Takes a new picture when he is really nearer than the old one.");
+        help("LongBackTrack", "show-real-position", "Draws a red box where he really is.");
+        help("LongBackTrack", "pause", "Milliseconds before it may stop again.");
         d("Clutch", "When knocked off a bridge or walking off an edge over the void, turns and places a block to catch you.");
         help("Clutch", "hit-settle", "Ticks to wait after a hit before placing, so the knockback takes effect first. 0 = no wait.");
         help("Clutch", "turn-random", "How much the turn speed wanders, every 2-4 ticks (%): when a catch is due only faster, never slower; while looking steeply down the yaw drifts a little too. 0 = off.");
@@ -354,6 +376,8 @@ final class ModuleDocsEn {
         help("Clutch", "snapback-delay-random", "Wait up to this many ticks more before turning back, drawn each time.");
         d("NoFall", "Avoids fall damage.");
         d("AntiVoid", "Pulls you back or catches you when you are about to fall into the void.");
+        help("AntiVoid", "mode", "BLINK: sends a false place so that the server pulls you back, which is noted. TAKE_BACK: the steps past the edge are held; once it is clear that you will fall they never happened, and the server has seen you standing on the edge all the time.");
+        help("AntiVoid", "take-back-ticks", "TAKE_BACK: how many ticks are held before it decides. 18 or less on Grim, up to 36 on Intave and NCP.");
         d("AutoSwap", "When blocks, projectiles or pearls run out, switches to the next slot of the same kind.");
         d("InvManager", "Sorts the inventory: wears the best armour, drops junk, keeps weapons, tools and blocks in set slots.");
         d("Refill", "Refills the hotbar with soup or potions while the inventory is open.");
@@ -362,6 +386,16 @@ final class ModuleDocsEn {
         d("AutoAnduril", "Switches to the Andúril sword at intervals for its speed effect, then back.");
         d("InventoryClicker", "Clicks quickly over inventory slots while the mouse is held and dragged.");
 
+        help("Fly", "chain-pushes", "FIREBALL_CHAIN: how many fireballs are thrown first, 1 to 8, standing still; then the whole way is flown without touching the ground, about 16 blocks for each. Jump = fly now with what has been thrown. Turning, clicking and walking keys change nothing while it throws; in the air W A S D steer a little. Fall damage adds up, about 14 hearts for 3: land in water or on a ladder, or where there is no fall damage.");
+        help("Fly", "chain-interval", "FIREBALL_CHAIN: at least this many milliseconds between two throws. 0 = as soon as the cooldown is over.");
+        help("Fly", "chain-keep-direction", "FIREBALL_CHAIN: on = all fly the way of the first one. Off = each flies where you look when it is thrown, for a curved way.");
+        help("Fly", "chain-pitch", "FIREBALL_CHAIN: how steeply it throws at the ground behind you.");
+        help("Fly", "chain-max-hold", "FIREBALL_CHAIN: how long a push is kept at most, in milliseconds. 8 fireballs need about 11000; too short and it takes off early.");
+        help("Fly", "known-cooldown", "FIREBALL_CHAIN: waits for the cooldown. Off = finds it out by being refused.");
+        help("Fly", "fireball-cooldown", "FIREBALL_CHAIN: the server's cooldown for fireballs, in milliseconds.");
+        help("Fly", "chain-kick-safe", "FIREBALL_CHAIN: leave it on where the server throws players out for floating; it uses fewer then, about 5. Off = as many as set.");
+        help("Fly", "chain-most-fall-damage", "FIREBALL_CHAIN: the most fall damage to accept, 2 is one heart; 0 = do not care.");
+        help("Fly", "chain-throws", "FIREBALL_CHAIN: off = throws nothing itself and waits for other pushes, TNT or your own throws.");
         d("Fly", "Flight. A mode with GRIM, INTAVE or NCP in its name is for that anticheat only; GHOST_BLOCK and STORED_KNOCKBACK are for Grim; the other, older modes only for servers without an anticheat.");
         help("Fly", "mode", "GRIM_TUNNEL: the fastest on Grim, about 8 blocks a second. Switch it on standing on the ground, hold W and it flies; turn the camera for wide turns; no blocks are used up; needs a stack of blocks and a free slot or a sword; let go of W on real ground to end it; it also ends by itself when something is in the way. GRIM: jump and you hang in the air; with a Punch bow and arrows W, A, S and D shoot yourself forward, about half a heart an arrow; hold jump to climb, sneak to sink. GHOST_BLOCK: walks on blocks nobody sees, upwards too. STORED_KNOCKBACK: get hit first, jump off, the pushes are used one by one. GRIM_RESPAWN: the moment the server lets you fly and takes it back (countdown after a death in Bed Wars, a double jump) it shoots 100 to 150 blocks ahead. INTAVE_RESPAWN: after a death you fly freely for 35 seconds at most, with W, A, S, D, jump and sneak, and land before they are over; also when lent flight is taken back. INTAVE_GAP: run straight at a gap of ten blocks at most and it crosses it; one hotbar slot must hold a single block, another a stack. PUSH: flies some seconds after a strong push by a fireball or TNT, for LightAntiCheat and its kind. HOVER: stands still in the air. NCP_GLIDE (experimental): only for older NoCheatPlus of about 2022, newer ones put you back at once; hops and glides down slowly, for jumping off high places.");
         help("Fly", "punch-bow-only", "GRIM: on = only a bow with Punch is shot. Off = any bow is, but an arrow without Punch pushes any way by chance and cannot be steered.");
@@ -517,7 +551,12 @@ final class ModuleDocsEn {
         help("FastPlace", "landing-steps", "How many steps ahead a landing is looked for. 1 leaves out only blocks the server refuses, 2 also those it has not put down yet, for fewer pull-backs. Higher leaves out more.");
         help("FastPlace", "air-delay", "Ticks between two blocks while in the air. 1 is the fastest and places the most in a jump.");
         help("FastPlace", "walk-out", "Pulled back into a block, jumping is held off and you walk to the nearest open side with a floor. Holding jump gets you pulled back again and again.");
-        d("SpeedMine", "Mines faster. BreakSpeed: the tool's own dig speed times multiplier (1.4 is about 40% faster). FinishEarly: ends the dig early; speed 100% is the fastest a vanilla server accepts (70% of vanilla time). Intave, Grim, NCP: mines by the rules of that anticheat, just hold the left button on a block; about twice as fast along a row of soft blocks, 1.4 times at most for a single one.");
+        d("SpeedMine", "Mines faster. BreakSpeed: the tool's own dig speed times multiplier (1.4 is about 40% faster). FinishEarly: ends the dig early; speed 100% is the fastest a vanilla server accepts (70% of vanilla time). Intave, Grim, NCP: mines by the rules of that anticheat, just hold the left button on a block; Intave and Grim: two blocks at a time. Nothing is mined while somebody is under the crosshair.");
+        help("SpeedMine", "silent-look", "Intave, Grim, NCP: when the crosshair moves off, goes on with the blocks of the same kind next to it; only the server sees the look, the view does not move. Off = only what is under the crosshair.");
+        help("SpeedMine", "two-blocks", "Intave, Grim: lets the server finish a second block in the background.");
+        help("SpeedMine", "next-blocks", "PATH: for tunnels, only what is in the way; floor and ceiling stay while you walk. TOUCHING: for walls and bed defences, every block of the same kind that touches.");
+        help("SpeedMine", "max-turn", "How many degrees it may look aside for the next block.");
+        help("SpeedMine", "hole-delay", "Intave: ticks until a mined block disappears on your screen. 0 is the fastest, but walking into the hole can pull you back a little.");
         help("SpeedMine", "margin", "Intave, Grim, NCP: ticks later than the soonest; raise it when the connection is uneven and blocks come back.");
 
         d("ESP", "Draws outlines or glow on other players, visible through walls.");

@@ -14,7 +14,7 @@ public final class ModuleCategories {
 
     static {
         put(Category.COMBAT,
-                AimAssist.class, AutoClicker.class, AutoWeapon.class, BackTrack.class, HitBox.class, HitSelect.class, KnockbackDelay.class, LagRange.class,
+                AimAssist.class, AutoClicker.class, AutoWeapon.class, BackTrack.class, LongBackTrack.class, HitBox.class, HitSelect.class, KnockbackDelay.class, KnockbackMerge.class, LagRange.class,
                 Piercing.class, Reach.class, SprintReset.class, TimerRange.class, TimerBurst.class, TimerBurstV2.class, Velocity.class, BlockHit.class,
                 KillAura.class, NoiseAura.class, HumanAura.class, NoDelay.class, JumpReset.class, Wtap.class,
                 MoreKB.class, KeepRange.class, Hitflick.class, InvulnTiming.class, InvulnBlink.class, FightBrain.class,
@@ -26,7 +26,7 @@ public final class ModuleCategories {
                 InventoryClicker.class, FastUse.class, ItemUseFix.class,
                 FakeLag.class, AutoRod.class, AutoHeal.class, FastBow.class, ArmorBreaker.class, PearlSaver.class, ThrowAura.class, ProjectileAimBot.class);
         put(Category.MOVEMENT,
-                Fly.class, Speed.class, LongJump.class, Jesus.class, NoSlow.class, NoItemRelease.class, SafeWalk.class, AntiBounce.class, Eagle.class, InvWalk.class, TargetStrafe.class, MoveFix.class,
+                Fly.class, WallClimb.class, Speed.class, LongJump.class, Jesus.class, NoSlow.class, NoItemRelease.class, SafeWalk.class, AntiBounce.class, Eagle.class, InvWalk.class, TargetStrafe.class, MoveFix.class,
                 Stasis.class, Tower.class,
                 FastAccel.class, InstantStop.class, NullMove.class, KeepSprint.class);
         put(Category.RENDER,

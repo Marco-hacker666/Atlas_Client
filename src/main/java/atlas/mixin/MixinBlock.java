@@ -69,6 +69,6 @@ public abstract class MixinBlock {
             )
     )
     private AxisAlignedBB atlas$velocityBox(Block block, World world, BlockPos pos, IBlockState state) {
-        return atlas.module.modules.VelocityPorts.blockBox(block, pos, block.getCollisionBoundingBox(world, pos, state));
+        return atlas.module.modules.WallClimb.shape(atlas.module.modules.VelocityPorts.blockBox(block, pos, block.getCollisionBoundingBox(world, pos, state)));
     }
 }

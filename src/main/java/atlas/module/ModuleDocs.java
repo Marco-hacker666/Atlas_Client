@@ -344,6 +344,19 @@ public final class ModuleDocs {
         help("AimAssist", "ignore-invisible", "跳過隱形的玩家。");
         d("AutoClicker", "按住左鍵時自動連點，CPS 在設定範圍內隨機，可順便格擋或挖方塊。");
         help("AutoClicker", "randomization", "Human（建議）：CPS 在範圍內慢慢漂移再回來，每一下的間隔像手一樣偏斜（很少太快、偶爾慢一點），會重複節奏、偶爾停頓，每場一開始稍快。Normal / Extra / Extra+：舊的均勻隨機。");
+        d("LongBackTrack", "打到人的那一刻把畫面停住，之後一直打他的影子，不管他真的跑到哪裡（真實距離 5.5 格內）。紅框是他真正的位置，模組名稱旁邊顯示真實距離和你真正的血量。Grim 有效；Intave 幾乎沒有好處。被打的擊退會等到放開才一起來。和 BackTrack 只開一個。");
+        help("LongBackTrack", "max-freeze", "一次最多停多久（毫秒）。Grim 2000 到 10000，NCP 600，Intave 200。");
+        help("LongBackTrack", "max-real-distance", "他真正的位置離你超過幾格就放開。伺服器自己的上限是 6。");
+        help("LongBackTrack", "swap-image", "他真正的位置比影子近時，換成新的影子。");
+        help("LongBackTrack", "show-real-position", "用紅框畫出他真正的位置。");
+        help("LongBackTrack", "pause", "放開後隔多久才能再停（毫秒）。");
+        d("KnockbackMerge", "連續被打時只退一次。擊退是「設定速度」，扣住之後一起放，只有最後一下算數。EDGE：只在這一下會把你打下去時才扣，走回安全的位置或收到方向安全的一下就放。和 EdgeGuard 只開一個。");
+        help("KnockbackMerge", "mode", "EDGE：守邊用，平常不作用。ALWAYS：被追打時少退，但畫面會凍住，對打會少打中。");
+        help("KnockbackMerge", "drop", "EDGE：腳下幾格內沒有方塊才算會掉下去。");
+        help("KnockbackMerge", "max-hold", "最多扣多久（毫秒）。ALWAYS 建議 700。");
+        help("KnockbackMerge", "hits", "ALWAYS：收到幾下就放開。");
+        help("KnockbackMerge", "only-near-players", "附近 7 格內有玩家才扣。");
+        help("KnockbackMerge", "strongest-push", "比這個大的推力不扣（百分之一格／刻），火焰彈和 TNT 才不會被吃掉。");
         d("KnockbackDelay", "把收到的擊退延後一小段時間才吃下去，讓被打飛的時機變晚。");
         help("KillAuraLB", "BlockHurtTime", "Basic/Interact：自己的受傷時間高於這個值時不舉劍。剛被打的十個 tick 內不會再受傷，這時舉劍只會減速。數字越小擋越少；10 等於關閉。每次被打都會在這個值附近隨機浮動一點，像手動一樣不固定。");
         help("KillAuraLB", "NearMiss", "偶爾讓一下點擊轉到目標側邊外一點點、只揮空，像人差一點沒打到；盡量挑目標還在無敵時間的那一下，不浪費傷害。完全沒有的話 Intave 會判定攻擊是自動的並降低你的傷害。");
@@ -634,6 +647,10 @@ public final class ModuleDocs {
         d("AutoTool", "挖方塊時自動切到最適合的工具。");
 
         d("Blink", "暫時扣住自己送出的移動封包，之後以伺服器能接受的節奏放出（瞬移般的效果）。");
+        help("Blink", "long-first", "LONG：結束時一次先放幾刻的移動，其餘慢慢放。Grim 18，NCP 80 以下。Intave 不能慢慢放：設 40 並且只扣 1 秒。");
+        help("Blink", "long-per-tick", "LONG：之後每刻放幾個。追上之前要站著不動。");
+        help("Blink", "long-seconds", "LONG：最多扣幾秒。Grim 最多 25，NCP 10，Intave 1。");
+        help("Blink", "long-end", "LONG：關掉模組時，RELEASE = 照走過的路放出去，TAKE_BACK = 當作沒走，回到開始的地方。");
         d("Clutch", "被打下橋或走到虛空邊緣時，自動轉頭放方塊把自己接住。");
         help("Clutch", "hit-settle", "被打到後等這麼多 tick 再放方塊，讓擊退先生效。0 = 不等。");
         help("Clutch", "turn-random", "轉頭速度每 2～4 tick 隨機變化的幅度（%）：快來不及接時只會更快、不會更慢；往下看很陡時，左右也會輕微飄動。0 = 關。");
@@ -642,6 +659,8 @@ public final class ModuleDocs {
         help("Clutch", "snapback-delay-random", "轉回視角前，再隨機多等 0 到這麼多 tick。");
         d("NoFall", "避免摔落傷害。");
         d("AntiVoid", "快掉進虛空時自動把你拉回或接住。");
+        help("AntiVoid", "mode", "BLINK：送一個假位置讓伺服器拉你回來，會留下紀錄。TAKE_BACK：離開邊緣後的移動先不送，確定會掉下去就當作沒走出去，伺服器一直以為你站在邊緣。");
+        help("AntiVoid", "take-back-ticks", "TAKE_BACK：最多扣幾刻才決定。Grim 用 18 以下，Intave 和 NCP 可以到 36。");
         d("AutoSwap", "方塊、投擲物、珍珠等用完時，自動換到同類物品的格子。");
         d("InvManager", "自動整理背包：穿最好的裝備、丟垃圾、把武器工具方塊放到固定格子。");
         d("Refill", "打開背包時，自動把湯或藥水補到快捷欄。");
@@ -650,6 +669,21 @@ public final class ModuleDocs {
         d("AutoAnduril", "定時切到 Andúril 劍拿速度效果，再切回原本的物品。");
         d("InventoryClicker", "在背包畫面按住滑鼠拖過格子時，自動快速點擊。");
 
+        d("WallClimb", "抓牆和爬牆。按 W 貼著牆就掛住，再按空白鍵往上爬。掉出島外時貼著島的側面可以停住。Grim、Intave、NCP 會拉回。");
+        help("WallClimb", "jump-height", "從牆上跳的高度，0.42 是原版，0.55 一次爬兩格。");
+        help("WallClimb", "lean", "身體壓進牆裡多少（萬分之一格）。");
+        help("WallClimb", "only-after-falling", "平常不作用，掉下去之後才抓牆。");
+        help("WallClimb", "fall-first", "掉多少格之後才抓。");
+        help("Fly", "chain-pushes", "FIREBALL_CHAIN：站著先丟幾顆火焰彈，1 到 8，丟完才起飛，中途全在空中。每顆大約飛 16 格。起飛前按空白鍵 = 用已經丟好的直接飛。丟的時候可以轉頭、點滑鼠、按方向鍵，都不會影響；飛的時候 W、A、S、D 可以微調方向。摔傷會累加，3 顆約 14 顆心，落地前要有水、階梯，或那個伺服器沒有摔傷。");
+        help("Fly", "chain-interval", "FIREBALL_CHAIN：兩顆之間至少隔多久（毫秒）。0 = 冷卻一結束就丟。");
+        help("Fly", "chain-keep-direction", "FIREBALL_CHAIN：開啟 = 全部朝第一顆的方向飛。關閉 = 每顆朝你當時看的方向，可以轉彎飛。");
+        help("Fly", "chain-pitch", "FIREBALL_CHAIN：往背後丟的角度。");
+        help("Fly", "chain-max-hold", "FIREBALL_CHAIN：推力最多存多久（毫秒）。8 顆大約要 11000；太短會提早起飛。");
+        help("Fly", "known-cooldown", "FIREBALL_CHAIN：等冷卻結束才丟。關閉 = 靠被拒絕自己學。");
+        help("Fly", "fireball-cooldown", "FIREBALL_CHAIN：伺服器的火焰彈冷卻（毫秒）。");
+        help("Fly", "chain-kick-safe", "FIREBALL_CHAIN：伺服器會踢浮空的人時保持開啟，會自動少丟（大約 5 顆）。關閉 = 照設定的顆數。");
+        help("Fly", "chain-most-fall-damage", "FIREBALL_CHAIN：最多接受多少摔傷（一顆心 = 2），0 = 不管。");
+        help("Fly", "chain-throws", "FIREBALL_CHAIN：關閉 = 自己不丟，等別的推力（TNT、手丟）。");
         d("Fly", "飛行。名字有 GRIM、INTAVE、NCP 的只給那種反作弊用；GHOST_BLOCK、STORED_KNOCKBACK 給 Grim；其他舊模式只適合沒有反作弊的伺服器。");
         help("Fly", "mode", "GRIM_TUNNEL：Grim 最快，每秒約 8 格。站在地上開，按 W 就飛，轉視角可以慢慢轉彎，不耗方塊；要有一組方塊和一格空格或劍，落在真的地面上放開 W 就結束，前面有東西擋住也會自己結束。GRIM：跳起來就停在空中，有 Punch 弓和箭時按 W、A、S、D 自己射自己往前飛，每箭約扣半顆心；按住跳躍上升、蹲下下降。GHOST_BLOCK：走在看不見的方塊上，可以往上爬。STORED_KNOCKBACK：先挨打存擊退，跳出去再用掉。GRIM_RESPAWN：伺服器讓你飛、再收回的那一刻（床戰復活倒數、二段跳），一口氣衝出約 100 到 150 格。INTAVE_RESPAWN：死掉復活後最多 35 秒可以自由飛，W、A、S、D、跳躍、蹲下控制，結束前要先落地；飛行被收回時也能用。INTAVE_GAP：直直跑向 10 格以內的空隙就會自己跨過去，快捷欄要有一格只放 1 塊方塊，另一格放一組。PUSH：被火焰彈、TNT 強推之後飛幾秒，給 LightAntiCheat 這類。HOVER：在空中停住不動。NCP_GLIDE（實驗）：只給 2022 年左右的舊版 NoCheatPlus，較新的會馬上拉回；連跳加慢慢下滑，從高處跳出去用。");
         help("Fly", "punch-bow-only", "GRIM：開啟 = 只用有 Punch 附魔的弓。關閉 = 什麼弓都射，但沒有 Punch 的箭會往隨機方向推，不能控制方向。");
@@ -816,7 +850,12 @@ public final class ModuleDocs {
         help("FastPlace", "landing-steps", "往前看幾步會不會踩到。1 只擋會被拒絕的；2 連伺服器還沒放好的也擋，比較不會被拉回；數字越大略過越多。");
         help("FastPlace", "air-delay", "在空中時每塊方塊隔幾 tick。1 最快，跳著往下放可以放最多。");
         help("FastPlace", "walk-out", "被拉回到方塊裡時先不讓你跳，自動走到旁邊有地板的空位。按著跳會一直被拉回去，所以才會卡住。");
-        d("SpeedMine", "加快挖方塊。BreakSpeed：工具原本的挖掘速度乘上 multiplier（1.4 約快 40%）。FinishEarly：挖到一定進度就提早完成，speed 100% 是原版伺服器能接受的最快（原版時間的 70%）。Intave、Grim、NCP：照那種反作弊的規則自己挖，按住左鍵對著方塊就好；連續挖一排軟方塊大約快兩倍，只挖一塊最多快 1.4 倍。");
+        d("SpeedMine", "加快挖方塊。BreakSpeed：工具原本的挖掘速度乘上 multiplier（1.4 約快 40%）。FinishEarly：挖到一定進度就提早完成，speed 100% 是原版伺服器能接受的最快（原版時間的 70%）。Intave、Grim、NCP：照那種反作弊的規則自己挖，按住左鍵對著方塊就好；Intave 和 Grim 會兩塊一起挖。準心在人身上時不會挖。");
+        help("SpeedMine", "silent-look", "Intave、Grim、NCP：準心移開後，自動接著挖旁邊同種的方塊；只有伺服器看到你轉頭，畫面不會動。關閉 = 只挖準心對著的。");
+        help("SpeedMine", "two-blocks", "Intave、Grim：讓伺服器在背景同時挖第二塊。");
+        help("SpeedMine", "next-blocks", "PATH：挖隧道用，只挖擋路的，邊走邊挖時不會挖到地板和天花板。TOUCHING：挖牆、挖床的防禦用，碰到的同種方塊都挖。");
+        help("SpeedMine", "max-turn", "旁邊的方塊最多轉幾度去挖。");
+        help("SpeedMine", "hole-delay", "Intave：挖掉後晚幾刻才在畫面上消失。0 最快，但走進洞裡偶爾會被小拉回。");
         help("SpeedMine", "margin", "Intave、Grim、NCP：比最快的時間晚幾刻完成；延遲不穩、方塊常常彈回來時調高。");
 
         d("ESP", "在其他玩家身上畫外框或光暈，隔牆也看得到。");

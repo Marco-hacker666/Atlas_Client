@@ -168,6 +168,9 @@ public final class HeldArrivals {
         return up;
     }
 
+    /** Many plugins say "stop flying" before "no more flying"; the first one is already the end. Set once the flight has really begun. */
+    public volatile boolean landingIsTheEnd;
+
     public boolean pumpBeforeFlightEnds() {
         List<Held> all = this.line.all();
         int confirm = -1;
@@ -175,7 +178,7 @@ public final class HeldArrivals {
             Packet<?> packet = all.get(i).packet;
             if (packet instanceof S32PacketConfirmTransaction) {
                 confirm = i;
-            } else if (packet instanceof S39PacketPlayerAbilities && !((S39PacketPlayerAbilities) packet).isAllowFlying()) {
+            } else if (packet instanceof S39PacketPlayerAbilities && (!((S39PacketPlayerAbilities) packet).isAllowFlying() || this.landingIsTheEnd && !((S39PacketPlayerAbilities) packet).isFlying())) {
                 this.letGo(confirm >= 0 ? confirm : i);
                 return true;
             }

@@ -36,7 +36,7 @@ public class Fly extends Module {
     private int boostTicks = -1;
     private boolean boostActive = false;
     private boolean timerActive = false;
-    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"VANILLA", "VANILLA2", "AIR_WALK", "AIR_PLACE", "VULCAN", "MATRIX", "MATRIX_BOW", "MATRIX_TNT", "FAKE", "TEST", "CUSTOM", "STORED_KNOCKBACK", "GRIM", "GHOST_BLOCK", "GRIM_TUNNEL", "GRIM_RESPAWN", "INTAVE_RESPAWN", "INTAVE_GAP", "PUSH", "HOVER", "NCP_GLIDE"})
+    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"VANILLA", "VANILLA2", "AIR_WALK", "AIR_PLACE", "VULCAN", "MATRIX", "MATRIX_BOW", "MATRIX_TNT", "FAKE", "TEST", "CUSTOM", "STORED_KNOCKBACK", "GRIM", "GHOST_BLOCK", "GRIM_TUNNEL", "GRIM_RESPAWN", "INTAVE_RESPAWN", "INTAVE_GAP", "PUSH", "HOVER", "NCP_GLIDE", "FIREBALL_CHAIN"})
 
             .hide("VANILLA2", "VULCAN", "MATRIX", "MATRIX_BOW", "MATRIX_TNT", "TEST");
 
@@ -56,6 +56,7 @@ public class Fly extends Module {
     private static final int PUSH = 18;
     private static final int HOVER = 19;
     private static final int NCP_GLIDE = 20;
+    private static final int CHAIN = 21;
 
     private boolean real() {
         return this.mode.getValue() >= STORED;
@@ -69,6 +70,17 @@ public class Fly extends Module {
     public final FloatProperty vSpeed = new FloatProperty("vertical-speed", 1.0F, 0.0F, 100.0F, () -> !real());
     public final IntProperty maxPushes = new IntProperty("max-pushes", 3, 1, 8, () -> mode.getValue() == STORED);
     public final IntProperty maxHold = new IntProperty("max-hold", 5000, 500, 12000, () -> mode.getValue() == STORED);
+
+    public final IntProperty chainPushes = new IntProperty("chain-pushes", 3, 1, 8, () -> this.mode.getValue() == CHAIN);
+    public final IntProperty chainPitch = new IntProperty("chain-pitch", 45, 30, 60, () -> this.mode.getValue() == CHAIN);
+    public final IntProperty chainHold = new IntProperty("chain-max-hold", 14000, 2000, 14000, () -> this.mode.getValue() == CHAIN);
+    public final IntProperty chainInterval = new IntProperty("chain-interval", 0, 0, 5000, () -> this.mode.getValue() == CHAIN);
+    public final BooleanProperty chainKeepWay = new BooleanProperty("chain-keep-direction", true, () -> this.mode.getValue() == CHAIN);
+    public final BooleanProperty knownCooldown = new BooleanProperty("known-cooldown", true, () -> this.mode.getValue() == CHAIN);
+    public final IntProperty fireballCooldown = new IntProperty("fireball-cooldown", 1500, 0, 5000, () -> this.mode.getValue() == CHAIN && this.knownCooldown.getValue());
+    public final BooleanProperty chainKickSafe = new BooleanProperty("chain-kick-safe", true, () -> this.mode.getValue() == CHAIN);
+    public final IntProperty chainMostDamage = new IntProperty("chain-most-fall-damage", 0, 0, 40, () -> this.mode.getValue() == CHAIN);
+    public final BooleanProperty chainThrows = new BooleanProperty("chain-throws", true, () -> this.mode.getValue() == CHAIN);
 
     public final BooleanProperty ghostAnywhere = new BooleanProperty("ghost-anywhere", true, () -> this.mode.getValue() == GHOST);
 
@@ -112,6 +124,41 @@ public class Fly extends Module {
         this.stored = new StoredKnockback(this);
     }
 
+    private boolean chained;
+
+    private void chaining() {
+        if (!this.isEnabled() || this.mode.getValue() != CHAIN) {
+            return;
+        }
+        FireballChain chain = this.chain();
+        if (!this.chained) {
+            this.chained = true;
+            chain.want = this.chainPushes.getValue();
+            chain.pitch = this.chainPitch.getValue();
+            chain.maxHold = this.chainHold.getValue();
+            chain.knownCooldown = this.knownCooldown.getValue();
+            chain.kickSafe = this.chainKickSafe.getValue();
+            chain.mostDamage = this.chainMostDamage.getValue();
+            chain.throwing = this.chainThrows.getValue();
+            chain.interval = this.chainInterval.getValue();
+            chain.keepWay = this.chainKeepWay.getValue();
+            chain.firstGap = 12;
+            atlas.management.FireballCooldown.length = this.fireballCooldown.getValue();
+            chain.start();
+        } else if (chain.stage() == FireballChain.Stage.OFF) {
+            if (!"landed".equals(chain.why)) {
+                atlas.util.ChatUtil.sendFormatted(String.format("%s%s: &e%s&r", atlas.Atlas.clientName, this.getName(), chain.why));
+            }
+            this.setEnabled(false);
+        }
+    }
+
+    /** Throw, keep, fly. */
+    public FireballChain chain() {
+        if (this.stored.chain == null) this.stored.chain = new FireballChain(this.stored.asStore());
+        return this.stored.chain;
+    }
+
     private void storing(boolean on) {
         if (on != this.storing) {
             this.storing = on;
@@ -137,7 +184,8 @@ public class Fly extends Module {
     @EventTarget(Priority.HIGH)
     public void onTick(TickEvent event) {
         if (event.getType() == EventType.PRE && mc.thePlayer != null && mc.theWorld != null) {
-            this.storing(this.isEnabled() && this.mode.getValue() == STORED);
+            this.storing(this.isEnabled() && (this.mode.getValue() == STORED || this.mode.getValue() == CHAIN));
+            this.chaining();
             this.stored.tick();
             this.bowing(this.isEnabled() && this.mode.getValue() == GRIM);
             if (this.bowing) {
@@ -151,7 +199,7 @@ public class Fly extends Module {
             if (this.tunnelling) {
                 this.tunnel.tick();
             }
-            this.freeing(this.isEnabled() && this.mode.getValue() >= PUSH ? this.mode.getValue() : 0);
+            this.freeing(this.isEnabled() && this.mode.getValue() >= PUSH && this.mode.getValue() <= NCP_GLIDE ? this.mode.getValue() : 0);
             if (this.freeMode == HOVER) {
                 this.free.hover();
             }
@@ -246,6 +294,12 @@ public class Fly extends Module {
         if (this.tunnelling) {
             this.tunnel.input();
         }
+        if (this.isEnabled() && this.mode.getValue() == CHAIN && this.chain().loading()) {
+            // stay where the blasts are meant for
+            mc.thePlayer.movementInput.moveForward = 0.0F;
+            mc.thePlayer.movementInput.moveStrafe = 0.0F;
+            mc.thePlayer.movementInput.jump = false;
+        }
         if (this.gapping) {
             this.gap.input();
         }
@@ -266,6 +320,41 @@ public class Fly extends Module {
             } else {
                 this.ghost.stop();
             }
+        }
+    }
+
+    /** While the chain throws, the view for the server is not the player's: his clicks and slot changes would go to the wrong place. */
+    private boolean loadingChain() {
+        return this.isEnabled() && this.mode.getValue() == CHAIN && this.stored.chain != null && this.stored.chain.loading();
+    }
+
+    @EventTarget(Priority.HIGHEST)
+    public void onRightClick(atlas.events.RightClickMouseEvent event) {
+        if (this.loadingChain()) {
+            event.setCancelled(true);
+            return;
+        }
+        this.stored.seeThrough();
+    }
+
+    @EventTarget(Priority.HIGHEST)
+    public void onLeftClick(atlas.events.LeftClickMouseEvent event) {
+        if (this.loadingChain()) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventTarget(Priority.HIGHEST)
+    public void onDig(atlas.events.HitBlockEvent event) {
+        if (this.loadingChain()) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventTarget(Priority.HIGHEST)
+    public void onSlot(atlas.events.SwapItemEvent event) {
+        if (this.loadingChain()) {
+            event.setCancelled(true);
         }
     }
 
@@ -532,7 +621,8 @@ public class Fly extends Module {
         this.boostTicks = -1;
         this.boostActive = false;
         this.timerActive = false;
-        this.storing(this.mode.getValue() == STORED && mc.thePlayer != null);
+        this.storing((this.mode.getValue() == STORED || this.mode.getValue() == CHAIN) && mc.thePlayer != null);
+        this.chained = false;
         if (mc.thePlayer != null && !this.real()) {
             this.startY = (int) mc.thePlayer.posY;
             mc.thePlayer.motionY = 0.0;
@@ -581,6 +671,9 @@ public class Fly extends Module {
     public String[] getSuffix() {
         if (this.mode.getValue() == STORED) {
             return new String[]{"Stored " + this.stored.suffix()};
+        }
+        if (this.mode.getValue() == CHAIN) {
+            return new String[]{this.chain().status()};
         }
         if (this.mode.getValue() == GRIM) {
             return new String[]{this.bow.suffix()};

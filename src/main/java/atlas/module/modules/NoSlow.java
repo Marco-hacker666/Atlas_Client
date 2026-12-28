@@ -1639,7 +1639,7 @@ public class NoSlow extends Module {
         if (this.isDonorModeUsed(DONOR_GRIMTEST)) {
             Packet<?> packet = event.getPacket();
             if (this.grimTestHolding && this.grimTestBuffer.getValue()) {
-                if (packet instanceof C00PacketKeepAlive || packet instanceof C01PacketChatMessage) {
+                if (atlas.management.ConfirmOrder.mayPass(packet) || packet instanceof C01PacketChatMessage) {
                     return;
                 }
                 if (!this.grimTestFake && packet instanceof C07PacketPlayerDigging) {
@@ -1674,7 +1674,7 @@ public class NoSlow extends Module {
                 }
             }
             if (this.grimSemiHolding && this.grimSemiSwap.getValue()) {
-                if (!(packet instanceof C00PacketKeepAlive) && !(packet instanceof C01PacketChatMessage)) {
+                if (!atlas.management.ConfirmOrder.mayPass(packet) && !(packet instanceof C01PacketChatMessage)) {
                     if (atlas.management.PacketHub.take(event, "NoSlow")) {
                         this.grimSemiPackets.add(packet);
                     }

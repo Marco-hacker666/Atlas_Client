@@ -54,6 +54,10 @@ public final class WaterLanding {
 
     /** At the start of a tick. @param comingDown nothing will catch him any more */
     public void tick(boolean comingDown) {
+        if (mc.thePlayer == null) {
+            this.newWorld();
+            return;
+        }
         if (this.slotBefore >= 0) {
             this.since++;
         }

@@ -676,7 +676,13 @@ public final class ModuleDocs {
         help("WallClimb", "fall-first", "掉多少格之後才抓。");
         help("Fly", "water-landing", "FIREBALL_CHAIN、FALL_PUSH、STORED_KNOCKBACK：快捷欄有水桶時，快落地前自動算好落點倒水，落地不扣血。沒有水桶的話，一般伺服器上 2 顆火焰彈落地扣 9 顆心，3 顆會摔死。地獄不能用。");
         help("Fly", "fall-safe", "先算血量夠不夠，落地會死的話就少疊幾次。快捷欄有水桶就不算落地的傷害。");
-        help("Fly", "time-bank", "FIREBALL_CHAIN、FALL_PUSH、STORED_KNOCKBACK：站著不動時少送幾刻的移動封包，伺服器以為你卡了一下，起飛後就能快轉用掉，每一步還是正常的移動。Grim 用 18 到 20，Intave 可以到 45，0 = 不用。伺服器不收的話先調成 0 再試。");
+        help("Fly", "leap-speed", "OMNI_LEAP：被設定的那一刻走幾格。Omni 上 1.5 是上限，1.6 就會被拉回。別的伺服器可以從 0.4 慢慢往上試。");
+        help("Fly", "leap-every", "OMNI_LEAP：隔幾刻加速一次，中間都是正常的跳躍。");
+        help("Fly", "leap-boosts", "OMNI_LEAP：每一段弧線加速幾次。");
+        help("Fly", "leap-lifts", "OMNI_LEAP：快掉下去時在空中再跳幾次。1 = 約 25 格；0 = 約 14 格，但隔 5 分鐘就能再用。");
+        help("Fly", "leap-lift", "OMNI_LEAP：空中那一跳往上多快。0.29 以下 Omni 只給一半的分數，比較穩；0.5 可以飛到 30 格，但容易被拉回。");
+        help("Fly", "leap-air-jumps", "INTAVE_LEAP：空中再跳幾次，每次約 5 格，會在 Intave 留一筆紀錄。5 次約 33 格。次數少一點，下次可以早點再用。");
+        help("Fly", "time-bank", "FIREBALL_CHAIN、FALL_PUSH、STORED_KNOCKBACK、GRIM_TUNNEL、INTAVE_LEAP：站著不動時少送幾刻的移動封包，伺服器以為你卡了一下，起飛後就能快轉用掉，每一步還是正常的移動。Grim 用 18，Intave 可以到 45，0 = 不用。伺服器不收的話先調成 0 再試。");
         help("Fly", "flight-speed", "存下來的時間在空中用幾倍速用掉。用完就回到正常速度。");
         help("Fly", "fall-build", "FALL_PUSH：不用道具的飛行，平地就能用。快捷欄放方塊，站在邊緣，面向你要飛的方向打開：自動往上疊、往後退一格下來、落地再跳一下，重複這麼多次。疊完的柱子變成跑道，看到提示就沿著方塊往前跑，跳出去，快掉下去時會自動一個一個用掉。5 次以上每次疊 4 塊、扣半顆心，4 次以下每次疊 3 塊、扣一顆心，每次大約 2.3 秒。4 次大約飛 16 格，7 次 24 格，10 次 32 格。沿著方塊的方向（前後左右）面對著飛才會用這種疊法，後面要有「次數 + 1」格平地、上方 7 格是空的；斜的方向會改成往旁邊跳下。Omni 最多 3 次，Intave 最多 6 次（第一個推力扣超過大約 17 秒它就會記錄）。0 = 自己收集：從 3 格高的地方往要飛的方向跳下去（2 格不夠）。");
         help("Fly", "fall-pushes", "FALL_PUSH：最多存幾個推力。被人打到、火焰彈的推力也會一起存。模組名稱旁邊顯示存了幾個、大約能飛多遠、還剩幾秒。");
@@ -692,9 +698,9 @@ public final class ModuleDocs {
         help("Fly", "chain-most-fall-damage", "FIREBALL_CHAIN：最多接受多少摔傷（一顆心 = 2），0 = 不管。會少丟幾顆，但至少會飛 1 顆，所以第一顆本身的摔傷擋不掉。");
         help("Fly", "chain-throws", "FIREBALL_CHAIN：關閉 = 自己不丟，等別的推力（TNT、你手丟的火焰彈），這時滑鼠和方向鍵都能照常用。丟完按空白鍵就起飛，或等一下會自己起飛。");
         d("Fly", "飛行。名字有 GRIM、INTAVE、NCP 的只給那種反作弊用；GHOST_BLOCK、STORED_KNOCKBACK 給 Grim；其他舊模式只適合沒有反作弊的伺服器。");
-        help("Fly", "mode", "GRIM_TUNNEL：Grim 最快，每秒約 8 格。站在地上開，按 W 就飛，轉視角可以慢慢轉彎，不耗方塊；要有一組方塊和一格空格或劍，落在真的地面上放開 W 就結束，前面有東西擋住也會自己結束。GRIM：跳起來就停在空中，有 Punch 弓和箭時按 W、A、S、D 自己射自己往前飛，每箭約扣半顆心；按住跳躍上升、蹲下下降。GHOST_BLOCK：走在看不見的方塊上，可以往上爬。STORED_KNOCKBACK：先挨打存擊退，跳出去再用掉。GRIM_RESPAWN：伺服器讓你飛、再收回的那一刻（床戰復活倒數、二段跳），一口氣衝出約 100 到 150 格。INTAVE_RESPAWN：死掉復活後最多 35 秒可以自由飛，W、A、S、D、跳躍、蹲下控制，結束前要先落地；飛行被收回時也能用。INTAVE_GAP：直直跑向 10 格以內的空隙就會自己跨過去，快捷欄要有一格只放 1 塊方塊，另一格放一組。PUSH：被火焰彈、TNT 強推之後飛幾秒，給 LightAntiCheat 這類。HOVER：在空中停住不動。NCP_GLIDE（實驗）：只給 2022 年左右的舊版 NoCheatPlus，較新的會馬上拉回；連跳加慢慢下滑，從高處跳出去用。");
+        help("Fly", "mode", "INTAVE_LEAP：只給 Intave，不用推力也不用道具。站在邊緣 3 格內打開，會先站著不動存時間，再自己跑出去，空中再跳 5 次，約 33 格。用滑鼠轉彎，A、D 和蹲下沒有作用，按 S 煞車。飛完要走動約 65 秒才能再飛一次，站著不動不算，時間不到不會起飛。OMNI_LEAP：只給 Omni，不用推力也不用道具，跑到邊緣自己跳，約 25 格、1 秒。Omni 會記得，進伺服器後大約只能用一次；延遲抖動大的時候大約一半會被拉回。GRIM_TUNNEL：Grim 最快，每秒約 8 格。站在地上開，按 W 就飛，轉視角可以慢慢轉彎，不耗方塊；要有一組方塊和一格空格或劍，落在真的地面上放開 W 就結束，前面有東西擋住也會自己結束。GRIM：跳起來就停在空中，有 Punch 弓和箭時按 W、A、S、D 自己射自己往前飛，每箭約扣半顆心；按住跳躍上升、蹲下下降。GHOST_BLOCK：走在看不見的方塊上，可以往上爬。STORED_KNOCKBACK：先挨打存擊退，跳出去再用掉。GRIM_RESPAWN：伺服器讓你飛、再收回的那一刻（床戰復活倒數、二段跳），一口氣衝出約 100 到 150 格。INTAVE_RESPAWN：死掉復活後最多 35 秒可以自由飛，W、A、S、D、跳躍、蹲下控制，結束前要先落地；飛行被收回時也能用。INTAVE_GAP：直直跑向 10 格以內的空隙就會自己跨過去，快捷欄要有一格只放 1 塊方塊，另一格放一組。PUSH：被火焰彈、TNT 強推之後飛幾秒，給 LightAntiCheat 這類。HOVER：在空中停住不動。NCP_GLIDE（實驗）：只給 2022 年左右的舊版 NoCheatPlus，較新的會馬上拉回；連跳加慢慢下滑，從高處跳出去用。");
         help("Fly", "punch-bow-only", "GRIM：開啟 = 只用有 Punch 附魔的弓。關閉 = 什麼弓都射，但沒有 Punch 的箭會往隨機方向推，不能控制方向。");
-        help("Fly", "tunnel-turn", "GRIM_TUNNEL：每一刻最多轉幾度。");
+        help("Fly", "tunnel-turn", "GRIM_TUNNEL：每刻最多轉幾度。4 度時快速甩視角也不會斷；6 度轉得快，但甩太快偶爾會被拉回。");
         help("Fly", "window-step", "GRIM_RESPAWN：每一刻衝幾格；延遲不穩時調成 5。");
         help("Fly", "window-seconds", "INTAVE_RESPAWN：最多飛幾秒。死亡復活後可到 35 秒，飛行被收回的那種不要超過 25 秒。");
         help("Fly", "window-speed", "INTAVE_RESPAWN：死亡復活後的飛行速度，每一刻幾格；1.5 = 每秒 30 格，太快會飛出載入的範圍。");

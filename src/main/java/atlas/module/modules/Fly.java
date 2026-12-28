@@ -36,7 +36,7 @@ public class Fly extends Module {
     private int boostTicks = -1;
     private boolean boostActive = false;
     private boolean timerActive = false;
-    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"VANILLA", "VANILLA2", "AIR_WALK", "AIR_PLACE", "VULCAN", "MATRIX", "MATRIX_BOW", "MATRIX_TNT", "FAKE", "TEST", "CUSTOM", "STORED_KNOCKBACK", "GRIM", "GHOST_BLOCK", "GRIM_TUNNEL", "GRIM_RESPAWN", "INTAVE_RESPAWN", "INTAVE_GAP", "PUSH", "HOVER", "NCP_GLIDE", "FIREBALL_CHAIN", "FALL_PUSH"})
+    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"VANILLA", "VANILLA2", "AIR_WALK", "AIR_PLACE", "VULCAN", "MATRIX", "MATRIX_BOW", "MATRIX_TNT", "FAKE", "TEST", "CUSTOM", "STORED_KNOCKBACK", "GRIM", "GHOST_BLOCK", "GRIM_TUNNEL", "GRIM_RESPAWN", "INTAVE_RESPAWN", "INTAVE_GAP", "PUSH", "HOVER", "NCP_GLIDE", "FIREBALL_CHAIN", "FALL_PUSH", "OMNI_LEAP", "INTAVE_LEAP"})
 
             .hide("VANILLA2", "VULCAN", "MATRIX", "MATRIX_BOW", "MATRIX_TNT", "TEST");
 
@@ -58,6 +58,8 @@ public class Fly extends Module {
     private static final int NCP_GLIDE = 20;
     private static final int CHAIN = 21;
     private static final int FALL = 22;
+    private static final int OMNI = 23;
+    private static final int INTAVE = 24;
 
     private boolean real() {
         return this.mode.getValue() >= STORED;
@@ -99,7 +101,37 @@ public class Fly extends Module {
     }
 
     private boolean savesTime() {
-        return this.keepsPushes() || this.mode.getValue() == CHAIN;
+        return this.keepsPushes() || this.mode.getValue() == CHAIN || this.mode.getValue() == INTAVE || this.mode.getValue() == TUNNEL;
+    }
+
+    public final FloatProperty leapSpeed = new FloatProperty("leap-speed", 1.5F, 0.3F, 3.0F, () -> this.mode.getValue() == OMNI);
+    public final IntProperty leapEvery = new IntProperty("leap-every", 4, 2, 12, () -> this.mode.getValue() == OMNI);
+    public final IntProperty leapBoosts = new IntProperty("leap-boosts", 2, 1, 5, () -> this.mode.getValue() == OMNI);
+    public final IntProperty leapLifts = new IntProperty("leap-lifts", 1, 0, 6, () -> this.mode.getValue() == OMNI);
+    public final FloatProperty leapLift = new FloatProperty("leap-lift", 0.29F, 0.1F, 1.0F, () -> this.mode.getValue() == OMNI && this.leapLifts.getValue() > 0);
+    public final IntProperty leapAirJumps = new IntProperty("leap-air-jumps", 5, 0, 6, () -> this.mode.getValue() == INTAVE);
+    private final OmniLeap omniLeap = new OmniLeap(this);
+    private final IntaveLeap intaveLeap = new IntaveLeap(this);
+    private boolean omniLeaping;
+    private boolean intaveLeaping;
+
+    private void leaping(boolean omni, boolean intave) {
+        if (omni != this.omniLeaping) {
+            this.omniLeaping = omni;
+            if (omni) {
+                this.omniLeap.start();
+            } else {
+                this.omniLeap.stop();
+            }
+        }
+        if (intave != this.intaveLeaping) {
+            this.intaveLeaping = intave;
+            if (intave) {
+                this.intaveLeap.start();
+            } else {
+                this.intaveLeap.stop();
+            }
+        }
     }
 
     /** STORED_KNOCKBACK, FALL_PUSH: pushes are kept and used over a drop. */
@@ -142,7 +174,7 @@ public class Fly extends Module {
     public final IntProperty timeBank = new IntProperty("time-bank", 18, 0, 50, this::savesTime);
     public final FloatProperty flightSpeed = new FloatProperty("flight-speed", 2.0F, 1.0F, 3.0F, () -> this.savesTime() && this.timeBank.getValue() > 0);
     final atlas.module.extra.TimeBank bank = new atlas.module.extra.TimeBank();
-    public final BooleanProperty waterLanding = new BooleanProperty("water-landing", true, () -> this.keepsPushes() || this.mode.getValue() == CHAIN);
+    public final BooleanProperty waterLanding = new BooleanProperty("water-landing", true, () -> this.keepsPushes() || this.mode.getValue() == CHAIN || this.mode.getValue() == INTAVE);
     private final atlas.module.extra.WaterLanding water = new atlas.module.extra.WaterLanding();
 
     /** Landing costs nothing: there is a bucket for it. */
@@ -167,7 +199,7 @@ public class Fly extends Module {
     public final FloatProperty pushStep = new FloatProperty("push-step", 1.0F, 0.3F, 1.5F, () -> this.mode.getValue() == PUSH);
     public final IntProperty pushTicks = new IntProperty("push-ticks", 90, 20, 100, () -> this.mode.getValue() == PUSH);
     public final ModeProperty hoverFor = new ModeProperty("hover-for", 0, new String[]{"GRIM", "INTAVE", "NCP"}, () -> this.mode.getValue() == HOVER);
-    public final FloatProperty tunnelTurn = new FloatProperty("tunnel-turn", 6.0F, 2.0F, 6.0F, () -> this.mode.getValue() == TUNNEL);
+    public final FloatProperty tunnelTurn = new FloatProperty("tunnel-turn", 4.0F, 2.0F, 6.0F, () -> this.mode.getValue() == TUNNEL);
     public final FloatProperty windowStep = new FloatProperty("window-step", 8.0F, 1.0F, 8.0F, () -> this.mode.getValue() == GRIM_RESPAWN);
     public final FloatProperty windowSeconds = new FloatProperty("window-seconds", 20.0F, 1.0F, 35.0F, () -> this.mode.getValue() == INTAVE_RESPAWN);
     public final FloatProperty windowSpeed = new FloatProperty("window-speed", 1.5F, 0.3F, 9.0F, () -> this.mode.getValue() == INTAVE_RESPAWN);
@@ -270,6 +302,28 @@ public class Fly extends Module {
         }
     }
 
+    @EventTarget(value = Priority.HIGHEST, whenDisabled = true)
+    public void onJoin(PacketEvent event) {
+        if (event.getType() == EventType.RECEIVE && event.getPacket() instanceof net.minecraft.network.play.server.S01PacketJoinGame) {
+            this.intaveLeap.joined();
+            this.omniLeap.joined();
+        }
+    }
+
+    @EventTarget(value = Priority.HIGHEST, whenDisabled = true)
+    public void onEveryTick(TickEvent event) {
+        if (event.getType() == EventType.PRE) {
+            this.tunnel.finish();
+            if (!this.isEnabled()) {
+                // he may have landed and be off already: back to what he held
+                this.water.tick(false);
+            }
+        }
+        if (event.getType() == EventType.POST) {
+            this.intaveLeap.count();
+        }
+    }
+
     @EventTarget(Priority.HIGH)
     public void onTick(TickEvent event) {
         if (event.getType() == EventType.PRE && mc.thePlayer != null && mc.theWorld != null) {
@@ -297,7 +351,7 @@ public class Fly extends Module {
             // before the pushes are looked at: with the last round done nothing else may seem to catch him
             this.buildingMarks(this.build.busy());
             this.stored.tick();
-            this.water.tick(this.waterLanding.getValue() && this.isEnabled() && !this.build.busy() && this.stored.comingDown());
+            this.water.tick(this.waterLanding.getValue() && this.isEnabled() && !this.build.busy() && (this.stored.comingDown() || this.intaveLeap.comingDown()));
             this.bowing(this.isEnabled() && this.mode.getValue() == GRIM);
             if (this.bowing) {
                 this.bow.tick();
@@ -306,6 +360,9 @@ public class Fly extends Module {
             if (this.ghosting) {
                 this.ghost.tick();
             }
+            this.leaping(this.isEnabled() && this.mode.getValue() == OMNI, this.isEnabled() && this.mode.getValue() == INTAVE);
+            this.omniLeap.tick();
+            this.intaveLeap.tick();
             this.tunnelling(this.isEnabled() && this.mode.getValue() == TUNNEL);
             if (this.tunnelling) {
                 this.tunnel.tick();
@@ -322,7 +379,7 @@ public class Fly extends Module {
             if (this.windowMode != 0 && !this.death.isOpen()) {
                 this.window.tick();
             }
-            this.moving(this.tunnelling && this.tunnel.flying() || this.gapping && this.gap.isCrossing() || this.windowMode != 0 && (this.window.isMoving()
+            this.moving(this.omniLeap.running() || this.intaveLeap.running() || this.tunnelling && this.tunnel.flying() || this.gapping && this.gap.isCrossing() || this.windowMode != 0 && (this.window.isMoving()
                     || this.death.isOpen()) || this.freeMode != 0 && this.free.isMoving());
             this.waitsForPush(this.freeMode == PUSH);
         }
@@ -413,6 +470,10 @@ public class Fly extends Module {
         if (mc.thePlayer == null) {
             return;
         }
+        this.omniLeap.input();
+        if (this.intaveLeaping) {
+            this.intaveLeap.input();
+        }
         if (this.tunnelling) {
             this.tunnel.input();
         }
@@ -451,7 +512,7 @@ public class Fly extends Module {
 
     /** While the chain throws or the steps are built, the view for the server is not the player's: his clicks and slot changes would go to the wrong place. */
     private boolean loadingChain() {
-        return this.build.busy() || this.isEnabled() && this.mode.getValue() == CHAIN && this.stored.chain != null && this.stored.chain.throwsNow();
+        return this.build.busy() || this.tunnelling && this.tunnel.flying() || this.isEnabled() && this.mode.getValue() == CHAIN && this.stored.chain != null && this.stored.chain.throwsNow();
     }
 
     @EventTarget(Priority.HIGHEST)
@@ -505,6 +566,10 @@ public class Fly extends Module {
             this.bow.packet(event);
         }
         this.ghost.packet(event);
+        this.intaveLeap.packet(event);
+        if (event.getType() == EventType.RECEIVE && this.omniLeap.running() && event.getPacket() instanceof S08PacketPlayerPosLook) {
+            mc.addScheduledTask(this.omniLeap::pulled);
+        }
         if (this.tunnelling) {
             this.tunnel.packet(event);
         }
@@ -544,6 +609,8 @@ public class Fly extends Module {
         }
         this.ghost.newWorld();
         this.tunnel.newWorld();
+        this.intaveLeap.newWorld();
+        this.omniLeap.stop();
         this.gap.newWorld();
         this.build.stop(null);
         this.fallPush.newWorld(event.getWorld() != null);
@@ -606,6 +673,12 @@ public class Fly extends Module {
         if (this.ghosting && mc.thePlayer != null && this.ghost.walks() && mc.thePlayer.isSprinting()) {
             mc.thePlayer.setSprinting(false);
         }
+        if (this.omniLeaping && mc.thePlayer != null) {
+            this.omniLeap.step();
+        }
+        if (this.intaveLeaping && mc.thePlayer != null) {
+            this.intaveLeap.step();
+        }
         if (this.tunnelling && mc.thePlayer != null) {
             this.tunnel.step();
         }
@@ -619,6 +692,14 @@ public class Fly extends Module {
 
     @EventTarget
     public void onStrafe(StrafeEvent event) {
+        if (this.isEnabled() && this.omniLeaping) {
+            this.omniLeap.strafe(event);
+            return;
+        }
+        if (this.isEnabled() && this.intaveLeaping) {
+            this.intaveLeap.strafe();
+            return;
+        }
         if (this.isEnabled() && this.bowing || this.bow.isResuming()) {
             this.bow.strafe(event);
         } else if (this.isEnabled() && this.freeMode != 0) {
@@ -643,6 +724,9 @@ public class Fly extends Module {
 
     @EventTarget
     public void onUpdate(UpdateEvent event) {
+        if (this.isEnabled() && this.intaveLeaping && event.getType() == EventType.PRE) {
+            this.intaveLeap.before();
+        }
         if (this.isEnabled() && event.getType() == EventType.PRE && !this.real()) {
             this.flyTicks++;
             switch (this.mode.getValue()) {
@@ -789,7 +873,9 @@ public class Fly extends Module {
         atlas.util.TimerControl.release(this);
         this.moving(false);
         this.waitsForPush(false);
-        if (this.storing || this.bowing || this.ghosting || this.tunnelling || this.gapping || this.freeMode != 0 || this.windowMode != 0) {
+        if (this.storing || this.bowing || this.ghosting || this.tunnelling || this.gapping || this.freeMode != 0 || this.windowMode != 0
+                || this.omniLeaping || this.intaveLeaping) {
+            this.leaping(false, false);
             this.storing(false);
             this.bowing(false);
             this.ghosting(false);
@@ -836,6 +922,9 @@ public class Fly extends Module {
         }
         if (this.mode.getValue() == TUNNEL) {
             return new String[]{this.tunnel.suffix()};
+        }
+        if (this.mode.getValue() == OMNI || this.mode.getValue() == INTAVE) {
+            return new String[]{this.mode.getValue() == OMNI ? this.omniLeap.suffix() : this.intaveLeap.suffix()};
         }
         if (this.mode.getValue() == INTAVE_GAP) {
             return new String[]{this.gap.suffix()};

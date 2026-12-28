@@ -36,7 +36,7 @@ public class Fly extends Module {
     private int boostTicks = -1;
     private boolean boostActive = false;
     private boolean timerActive = false;
-    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"VANILLA", "VANILLA2", "AIR_WALK", "AIR_PLACE", "VULCAN", "MATRIX", "MATRIX_BOW", "MATRIX_TNT", "FAKE", "TEST", "CUSTOM", "STORED_KNOCKBACK", "GRIM", "GHOST_BLOCK", "GRIM_TUNNEL", "GRIM_RESPAWN", "INTAVE_RESPAWN", "INTAVE_GAP", "PUSH", "HOVER", "NCP_GLIDE", "FIREBALL_CHAIN"})
+    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"VANILLA", "VANILLA2", "AIR_WALK", "AIR_PLACE", "VULCAN", "MATRIX", "MATRIX_BOW", "MATRIX_TNT", "FAKE", "TEST", "CUSTOM", "STORED_KNOCKBACK", "GRIM", "GHOST_BLOCK", "GRIM_TUNNEL", "GRIM_RESPAWN", "INTAVE_RESPAWN", "INTAVE_GAP", "PUSH", "HOVER", "NCP_GLIDE", "FIREBALL_CHAIN", "FALL_PUSH"})
 
             .hide("VANILLA2", "VULCAN", "MATRIX", "MATRIX_BOW", "MATRIX_TNT", "TEST");
 
@@ -57,6 +57,7 @@ public class Fly extends Module {
     private static final int HOVER = 19;
     private static final int NCP_GLIDE = 20;
     private static final int CHAIN = 21;
+    private static final int FALL = 22;
 
     private boolean real() {
         return this.mode.getValue() >= STORED;
@@ -70,6 +71,46 @@ public class Fly extends Module {
     public final FloatProperty vSpeed = new FloatProperty("vertical-speed", 1.0F, 0.0F, 100.0F, () -> !real());
     public final IntProperty maxPushes = new IntProperty("max-pushes", 3, 1, 8, () -> mode.getValue() == STORED);
     public final IntProperty maxHold = new IntProperty("max-hold", 5000, 500, 12000, () -> mode.getValue() == STORED);
+
+    public final IntProperty fallMost = new IntProperty("fall-pushes", 8, 1, 8, () -> this.mode.getValue() == FALL);
+    public final IntProperty fallHold = new IntProperty("fall-max-hold", 14000, 2000, 14000, () -> this.mode.getValue() == FALL);
+    private final FallPush fallPush = new FallPush();
+
+    /** STORED_KNOCKBACK, FALL_PUSH: pushes are kept and used over a drop. */
+    private boolean keepsPushes() {
+        return this.mode.getValue() == STORED || this.mode.getValue() == FALL;
+    }
+
+    int mostPushes() {
+        return this.mode.getValue() == FALL ? this.fallMost.getValue() : this.maxPushes.getValue();
+    }
+
+    long pushHoldMs() {
+        return this.mode.getValue() == FALL ? this.fallHold.getValue() : this.maxHold.getValue();
+    }
+
+    /** How far down there must be nothing before a push is used. Jumping down to collect one must not use one up. */
+    double pushDrop() {
+        return this.mode.getValue() == FALL ? 5.0 : 3.0;
+    }
+
+    private boolean fallPushing() {
+        return this.isEnabled() && this.mode.getValue() == FALL && mc.thePlayer != null && !mc.isSingleplayer();
+    }
+
+    @EventTarget(Priority.LOWEST)
+    public void onMoved(atlas.events.PlayerUpdateEvent event) {
+        if (this.fallPushing()) {
+            this.fallPush.moved(!this.stored.flown());
+        }
+    }
+
+    @EventTarget(value = Priority.LOWEST, whenDisabled = true)
+    public void onTickEnd(TickEvent event) {
+        if (event.getType() == EventType.POST) {
+            this.fallPush.tickEnd();
+        }
+    }
 
     public final IntProperty chainPushes = new IntProperty("chain-pushes", 3, 1, 8, () -> this.mode.getValue() == CHAIN);
     public final IntProperty chainPitch = new IntProperty("chain-pitch", 45, 30, 60, () -> this.mode.getValue() == CHAIN);
@@ -98,7 +139,7 @@ public class Fly extends Module {
     public final FloatProperty timerSpeed = new FloatProperty("timer-speed", 2.0F, 1.5F, 5.0F, () -> mode.getValue() == 4 && timerBoost.getValue());
     public final FloatProperty boost = new FloatProperty("boost", 1.2F, 1.0F, 1.5F, () -> mode.getValue() == 7);
     public final FloatProperty motionCap = new FloatProperty("motion-cap", -0.2F, -0.4F, 0.0F, () -> mode.getValue() == 9);
-    public final BooleanProperty autoDisable = new BooleanProperty("auto-disable", true, () -> mode.getValue() == 7 || mode.getValue() == STORED);
+    public final BooleanProperty autoDisable = new BooleanProperty("auto-disable", true, () -> mode.getValue() == 7 || keepsPushes());
     public final BooleanProperty stopAtEnd = new BooleanProperty("stop-at-end", false, () -> !real());
     private final StoredKnockback stored;
 
@@ -184,7 +225,7 @@ public class Fly extends Module {
     @EventTarget(Priority.HIGH)
     public void onTick(TickEvent event) {
         if (event.getType() == EventType.PRE && mc.thePlayer != null && mc.theWorld != null) {
-            this.storing(this.isEnabled() && (this.mode.getValue() == STORED || this.mode.getValue() == CHAIN));
+            this.storing(this.isEnabled() && (this.keepsPushes() || this.mode.getValue() == CHAIN));
             this.chaining();
             this.stored.tick();
             this.bowing(this.isEnabled() && this.mode.getValue() == GRIM);
@@ -300,6 +341,9 @@ public class Fly extends Module {
             mc.thePlayer.movementInput.moveStrafe = 0.0F;
             mc.thePlayer.movementInput.jump = false;
         }
+        if (this.fallPushing() && this.fallPush.jumpNow()) {
+            mc.thePlayer.movementInput.jump = true;
+        }
         if (this.gapping) {
             this.gap.input();
         }
@@ -370,6 +414,10 @@ public class Fly extends Module {
 
     @EventTarget(Priority.HIGHEST)
     public void onIncoming(PacketEvent event) {
+        if (event.getType() == EventType.SEND && !event.isCancelled() && this.fallPush.offer(event.getPacket())) {
+            event.setCancelled(true);
+            return;
+        }
         this.stored.packet(event);
         if (this.bowing) {
             this.bow.packet(event);
@@ -621,7 +669,7 @@ public class Fly extends Module {
         this.boostTicks = -1;
         this.boostActive = false;
         this.timerActive = false;
-        this.storing((this.mode.getValue() == STORED || this.mode.getValue() == CHAIN) && mc.thePlayer != null);
+        this.storing((this.keepsPushes() || this.mode.getValue() == CHAIN) && mc.thePlayer != null);
         this.chained = false;
         if (mc.thePlayer != null && !this.real()) {
             this.startY = (int) mc.thePlayer.posY;
@@ -631,6 +679,7 @@ public class Fly extends Module {
 
     @Override
     public void onDisabled() {
+        this.fallPush.flush();
         this.verticalMotion = 0.0;
         this.flyTicks = 0;
         this.boostTicks = -1;
@@ -669,8 +718,8 @@ public class Fly extends Module {
 
     @Override
     public String[] getSuffix() {
-        if (this.mode.getValue() == STORED) {
-            return new String[]{"Stored " + this.stored.suffix()};
+        if (this.keepsPushes()) {
+            return new String[]{(this.mode.getValue() == FALL ? "Fall " : "Stored ") + this.stored.suffix()};
         }
         if (this.mode.getValue() == CHAIN) {
             return new String[]{this.chain().status()};

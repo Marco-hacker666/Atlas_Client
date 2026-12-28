@@ -386,6 +386,8 @@ final class ModuleDocsEn {
         d("AutoAnduril", "Switches to the Andúril sword at intervals for its speed effect, then back.");
         d("InventoryClicker", "Clicks quickly over inventory slots while the mouse is held and dragged.");
 
+        help("Fly", "fall-pushes", "FALL_PUSH: how many are kept at most. Jump down from three blocks towards where you want to fly (half a heart); you jump again by yourself on landing, and that gives one push. Do it a few times, then jump off the edge: they are used one by one just before you would fall. No items needed. 3 carry you about 11 blocks in 2 seconds, each further one 2.9 blocks. Hits and fireballs are kept as well. Next to the module's name: how many there are and how far they should carry you. Two blocks are not high enough, two and a half are.");
+        help("Fly", "fall-max-hold", "FALL_PUSH: how long the first push is kept at most, in milliseconds. Others seem to stand still meanwhile.");
         help("Fly", "chain-pushes", "FIREBALL_CHAIN: how many fireballs are thrown first, 1 to 8, standing still; then the whole way is flown without touching the ground, about 16 blocks for each. Jump = fly now with what has been thrown. Turning, clicking and walking keys change nothing while it throws; in the air W A S D steer a little. Fall damage adds up, about 14 hearts for 3: land in water or on a ladder, or where there is no fall damage.");
         help("Fly", "chain-interval", "FIREBALL_CHAIN: at least this many milliseconds between two throws. 0 = as soon as the cooldown is over.");
         help("Fly", "chain-keep-direction", "FIREBALL_CHAIN: on = all fly the way of the first one. Off = each flies where you look when it is thrown, for a curved way.");

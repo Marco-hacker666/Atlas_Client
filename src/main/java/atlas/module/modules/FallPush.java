@@ -1,0 +1,86 @@
+package atlas.module.modules;
+
+import atlas.util.PacketUtil;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.Packet;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+/**
+ * A fall that hurts makes the server tell the player his speed, as every damage does, and the speed is the one the
+ * server has worked out itself. When the landing and the next jump reach it in the same tick, that is a whole jump:
+ * a push to keep and to use in the air. The landing therefore waits one tick for the jump.
+ */
+final class FallPush {
+    private static final Minecraft mc = Minecraft.getMinecraft();
+    /** What a plain server lets a player fall before it hurts. */
+    private static final double HARMLESS = 3.0;
+
+    private final Deque<Packet<?>> held = new ArrayDeque<Packet<?>>();
+    private Thread sending;
+    private boolean holding;
+    private int since;
+    private double fallen;
+    private boolean groundBefore = true;
+    int landings;
+
+    /** The server does not count the last step, the one that ends on the ground. */
+    static boolean hurts(double fallen, double lastStep) {
+        return fallen - lastStep > HARMLESS;
+    }
+
+    /**
+     * After this tick's move, before it is sent.
+     *
+     * @param collect false while kept pushes are being used: that landing is the end of the flight
+     */
+    synchronized void moved(boolean collect) {
+        double down = mc.thePlayer.lastTickPosY - mc.thePlayer.posY;
+        boolean ground = mc.thePlayer.onGround;
+        this.fallen = this.groundBefore ? Math.max(0.0, down) : down > 0.0 ? this.fallen + down : this.fallen;
+        if (collect && ground && !this.groundBefore && hurts(this.fallen, Math.max(0.0, down)) && !this.holding) {
+            this.holding = true;
+            this.since = 0;
+            this.landings++;
+        }
+        if (ground) {
+            this.fallen = 0.0;
+        }
+        this.groundBefore = ground;
+    }
+
+    boolean jumpNow() {
+        return this.holding && mc.thePlayer.onGround;
+    }
+
+    /** @return true = kept for a tick */
+    synchronized boolean offer(Packet<?> packet) {
+        if (!this.holding || this.sending == Thread.currentThread()) {
+            return false;
+        }
+        this.held.addLast(packet);
+        return true;
+    }
+
+    /** End of every tick. */
+    synchronized void tickEnd() {
+        if (this.holding && ++this.since >= 2) {
+            this.flush();
+        }
+    }
+
+    synchronized void flush() {
+        this.holding = false;
+        this.sending = Thread.currentThread();
+        try {
+            for (Packet<?> packet; (packet = this.held.pollFirst()) != null; ) {
+                if (mc.getNetHandler() != null) {
+                    PacketUtil.sendPacketNoEvent(packet);
+                }
+            }
+        } finally {
+            this.sending = null;
+        }
+    }
+}

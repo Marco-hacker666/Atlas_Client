@@ -31,7 +31,6 @@ final class StoredKnockback {
     private static final Minecraft mc = Minecraft.getMinecraft();
     static final String NAME = "Fly";
 
-    private static final double DROP = 3.0;
 
     private static final Map<String, Integer> LIMITS = new ConcurrentHashMap<String, Integer>();
 
@@ -72,7 +71,7 @@ final class StoredKnockback {
 
             @Override
             public long ceilingMs() {
-                return (chain != null && chain.stage() != FireballChain.Stage.OFF ? (int) chain.maxHold : fly.maxHold.getValue()) + PacketHolds.LEASE_MARGIN_MS;
+                return (chain != null && chain.stage() != FireballChain.Stage.OFF ? (int) chain.maxHold : fly.pushHoldMs()) + PacketHolds.LEASE_MARGIN_MS;
             }
 
             @Override
@@ -120,7 +119,12 @@ final class StoredKnockback {
             return 8;
         }
         Integer learnt = LIMITS.get(ServerSession.currentServerKey());
-        return learnt == null ? this.fly.maxPushes.getValue() : Math.min(learnt, this.fly.maxPushes.getValue());
+        return learnt == null ? this.fly.mostPushes() : Math.min(learnt, this.fly.mostPushes());
+    }
+
+    /** A kept push has been used and he has not landed since. */
+    boolean flown() {
+        return this.flown;
     }
 
     String suffix() {
@@ -131,7 +135,7 @@ final class StoredKnockback {
             return LagGuard.capMs(NAME) <= 0L ? count + " paused" : count;
         }
         atlas.util.PushForecast there = this.forecast();
-        double left = (Math.min(this.fly.maxHold.getValue(), LagGuard.capMs(NAME)) - (System.currentTimeMillis() - (long) kept.get(0)[0])) / 1000.0;
+        double left = (Math.min(this.fly.pushHoldMs(), LagGuard.capMs(NAME)) - (System.currentTimeMillis() - (long) kept.get(0)[0])) / 1000.0;
         return count + String.format(" ~%.0fm -%.0f hearts %.1fs", there.blocks, Math.ceil(there.damage / 2.0), Math.max(0.0, left));
     }
 
@@ -319,7 +323,7 @@ final class StoredKnockback {
             }
         }
         long oldest = this.store.oldest();
-        if (oldest > 0L && System.currentTimeMillis() - oldest > Math.min(this.fly.maxHold.getValue(), LagGuard.capMs(NAME))) {
+        if (oldest > 0L && System.currentTimeMillis() - oldest > Math.min(this.fly.pushHoldMs(), LagGuard.capMs(NAME))) {
             if (this.store.pushes() > 0) {
                 this.letOneGo();
             } else {
@@ -328,8 +332,8 @@ final class StoredKnockback {
         }
     }
 
-    private static boolean overDrop() {
-        return mc.theWorld.getCollidingBoundingBoxes(mc.thePlayer, mc.thePlayer.getEntityBoundingBox().addCoord(0.0, -DROP, 0.0)).isEmpty();
+    private boolean overDrop() {
+        return mc.theWorld.getCollidingBoundingBoxes(mc.thePlayer, mc.thePlayer.getEntityBoundingBox().addCoord(0.0, -this.fly.pushDrop(), 0.0)).isEmpty();
     }
 
     private void letOneGo() {

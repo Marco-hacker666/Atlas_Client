@@ -674,6 +674,8 @@ public final class ModuleDocs {
         help("WallClimb", "lean", "身體壓進牆裡多少（萬分之一格）。");
         help("WallClimb", "only-after-falling", "平常不作用，掉下去之後才抓牆。");
         help("WallClimb", "fall-first", "掉多少格之後才抓。");
+        help("Fly", "fall-pushes", "FALL_PUSH：最多存幾個。用法：從 3 格高的地方往你要飛的方向跳下去（扣半顆心），落地時會自動再跳一下，這樣就存到一個推力；重複幾次，然後從邊緣跳出去，快掉下去時會自動一個一個用掉。不用任何道具。3 個大約飛 11 格、2 秒，每多一個多 2.9 格。被人打到、火焰彈的推力也會一起存。模組名稱旁邊顯示存了幾個、大約能飛多遠。2 格高不夠，要 2.5 格以上。");
+        help("Fly", "fall-max-hold", "FALL_PUSH：第一個推力最多存多久（毫秒）。存的時候別人看起來會停住。");
         help("Fly", "chain-pushes", "FIREBALL_CHAIN：站著先丟幾顆火焰彈，1 到 8，丟完才起飛，中途全在空中。每顆大約飛 16 格。起飛前按空白鍵 = 用已經丟好的直接飛。丟的時候可以轉頭、點滑鼠、按方向鍵，都不會影響；飛的時候 W、A、S、D 可以微調方向。摔傷會累加，3 顆約 14 顆心，落地前要有水、階梯，或那個伺服器沒有摔傷。");
         help("Fly", "chain-interval", "FIREBALL_CHAIN：兩顆之間至少隔多久（毫秒）。0 = 冷卻一結束就丟。");
         help("Fly", "chain-keep-direction", "FIREBALL_CHAIN：開啟 = 全部朝第一顆的方向飛。關閉 = 每顆朝你當時看的方向，可以轉彎飛。");

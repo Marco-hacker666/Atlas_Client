@@ -55,6 +55,10 @@ final class FallPush {
         this.groundBefore = ground;
     }
 
+    boolean busy() {
+        return this.holding;
+    }
+
     boolean jumpNow() {
         return this.holding && this.since < JUMPED && mc.thePlayer.onGround;
     }

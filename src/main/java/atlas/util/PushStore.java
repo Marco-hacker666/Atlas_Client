@@ -87,6 +87,33 @@ public final class PushStore<T> {
         }
     }
 
+    /**
+     * The next push as {@link #next()}, but behind the last one only as much as belongs to it: up to the first
+     * confirmation after it. The rest stays, and with it the server's idea of how late the player is.
+     */
+    public synchronized List<T> next(java.util.function.Predicate<T> confirms) {
+        if (this.pushes != 1) {
+            return this.next();
+        }
+        List<T> out = new ArrayList<T>();
+        long pushedAt = Long.MIN_VALUE;
+        while (!this.entries.isEmpty()) {
+            Entry<T> entry = this.entries.peekFirst();
+            if (pushedAt != Long.MIN_VALUE && entry.kind != null && !entry.joined) {
+                break;
+            }
+            this.entries.pollFirst();
+            out.add(entry.item);
+            if (entry.kind == Kind.PUSH && !entry.joined) {
+                this.pushes--;
+                pushedAt = entry.at;
+            } else if (pushedAt != Long.MIN_VALUE && entry.kind == null && entry.at - pushedAt > PAIR_MS && confirms.test(entry.item)) {
+                break;
+            }
+        }
+        return out;
+    }
+
     public synchronized List<T> next() {
         List<T> out = new ArrayList<T>();
         boolean taken = false;

@@ -442,4 +442,35 @@ public class BlinkManagerTest {
         assertFalse(BlinkManager.outlivesTakeBack(new C02PacketUseEntity()));
         assertFalse(BlinkManager.outlivesTakeBack(new C0BPacketEntityAction()));
     }
+
+    @Test
+    public void aWorldChangeSendsHeldKeepAlivesInOrderToo() throws Exception {
+        final List<Packet<?>> out = new ArrayList<Packet<?>>();
+        final BlinkManager blink = new BlinkManager() {
+            @Override
+            protected boolean connected() {
+                return true;
+            }
+
+            @Override
+            protected void send(Packet<?> packet) {
+                out.add(packet);
+            }
+        };
+        C0FPacketConfirmTransaction first = new C0FPacketConfirmTransaction(0, (short) 1, true);
+        C00PacketKeepAlive second = new C00PacketKeepAlive(7);
+        BlinkManager.holdTransactions = () -> true;
+        for (int i = 0; i < 10; i++) {
+            ConfirmOrder.asked(1000L + i);
+        }
+        try {
+            blink.setBlinkState(true, BlinkModules.BLINK);
+            assertTrue(blink.offerPacket(first));
+            assertTrue("this server compares them", blink.offerPacket(second));
+            blink.dropForWorldChange(true);
+            assertEquals(Arrays.<Packet<?>>asList(first, second), out);
+        } finally {
+            ConfirmOrder.joined();
+        }
+    }
 }

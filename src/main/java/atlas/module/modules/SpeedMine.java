@@ -106,6 +106,10 @@ public class SpeedMine extends Module implements FastMine.Helper {
             return;
         }
         this.tick++;
+        if (this.mode.getValue() != FAST) {
+            // only Intave's holes open late; one that is left over would open in whatever stands there by then
+            this.holes.clear();
+        }
         if (this.mode.getValue() >= FAST) {
             this.beforeMining();
             return;

@@ -51,6 +51,9 @@ public class BlinkManager {
     private volatile double[] pushed;
     private volatile boolean draining;
     private int drainPerTick;
+    private long drainSince;
+    /** Whoever never stands still never catches up: after this long the rest goes at once. */
+    private static final long LONGEST_DRAIN_MS = 60000L;
 
     public BlinkManager() {
         PacketHolds.register(() -> {
@@ -245,6 +248,7 @@ public class BlinkManager {
             return false;
         }
         this.draining = true;
+        this.drainSince = System.currentTimeMillis();
         this.drainPerTick = Math.max(1, perTick);
         this.letOut(first);
         return true;
@@ -329,6 +333,14 @@ public class BlinkManager {
 
     @EventTarget
     public void onPacket(PacketEvent event) {
+        if (event.getType() == EventType.RECEIVE && this.draining && event.getPacket() instanceof net.minecraft.network.play.server.S08PacketPlayerPosLook) {
+            // the module may be off by now, so nobody else throws away the steps that lead to where he no longer is
+            mc.addScheduledTask(() -> {
+                if (this.draining) {
+                    this.abortForSetback();
+                }
+            });
+        }
         if (event.getType() == EventType.SEND && event.getPacket() instanceof C03PacketPlayer && !this.blinking) {
             this.movedThisTick = true;
         }
@@ -354,7 +366,7 @@ public class BlinkManager {
 
     public void dropForWorldChange(boolean sendReplies) {
         for (Packet<?> packet : end()) {
-            if (sendReplies && packet instanceof C0FPacketConfirmTransaction && connected()) {
+            if (sendReplies && (packet instanceof C0FPacketConfirmTransaction || packet instanceof C00PacketKeepAlive) && connected()) {
                 send(packet);
             }
         }
@@ -368,7 +380,7 @@ public class BlinkManager {
         }
         if (event.getType() == EventType.POST) {
             if (this.draining) {
-                this.letOut(this.drainPerTick);
+                this.letOut(System.currentTimeMillis() - this.drainSince > LONGEST_DRAIN_MS ? Integer.MAX_VALUE : this.drainPerTick);
             }
             if (mc.thePlayer.isDead) {
                 this.setBlinkState(false, this.blinkModule);

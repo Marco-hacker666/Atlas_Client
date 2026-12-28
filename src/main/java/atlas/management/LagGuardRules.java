@@ -27,7 +27,7 @@ public final class LagGuardRules {
 
     private static final Set<String> PUSH_STORES = new HashSet<String>();
 
-    public static final long STORE_CAP_MS = 15000L;
+    public static final long STORE_CAP_MS = 29000L;
 
     static {
         UNGUARDED.add("AntiVoid");

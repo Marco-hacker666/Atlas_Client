@@ -98,14 +98,19 @@ public final class FireballChain {
 
     /** Most fall damage to accept when landing at the same height, in health points; a plain 1.8 server adds up every fall of the flight. 0 = do not care. */
     public double mostDamage = 0;
+    /** Landing costs nothing, however far he falls. */
+    public boolean softLanding;
 
     public String why = "";
+    private static final long SHORTLY_MS = 300;
+    public final atlas.module.extra.TimeBank bank;
 
     /** Off: nothing is thrown, the pushes come from somewhere else (TNT, being hit, fireballs thrown by hand). */
     public boolean throwing = true;
 
-    public FireballChain(Store store) {
+    public FireballChain(Store store, atlas.module.extra.TimeBank bank) {
         this.store = store;
+        this.bank = bank;
     }
 
     public Stage stage() {
@@ -133,6 +138,7 @@ public final class FireballChain {
     }
 
     public void stop(String why) {
+        this.bank.close();
         this.why = why;
         this.stage = Stage.OFF;
         this.giveBack();
@@ -183,8 +189,8 @@ public final class FireballChain {
         int[] arc = arc(have.get(0)[2]);
         int n = this.kickSafe ? Math.min(this.want, 76 / Math.max(1, arc[1])) : this.want;
         double each = atlas.util.PushForecast.of(have.subList(0, 1), this.way).blocks;
-        if (each > 1) n = Math.min(n, 1 + (int) (Math.max(0, this.loadedAhead() - 8) / each));
-        if (this.mostDamage > 0)
+        if (each > 1) n = Math.min(n, 1 + (int) (Math.max(0, this.loadedAhead() - 8 - (this.bank.most > 0 ? each : 0)) / each));
+        if (this.mostDamage > 0 && !this.softLanding)
             n = Math.min(n, (int) ((this.mostDamage + 3) / Math.max(0.1, climb(have.get(0)[2]))));
         return Math.max(1, n);
     }
@@ -194,6 +200,17 @@ public final class FireballChain {
         if (this.stage == Stage.OFF) return;
         this.ticks++;
         this.sinceThrow++;
+        if (this.stage == Stage.LAND) {
+            this.bank.spend();
+            // no reason to wait any longer, or a chunk ahead that is among what waits
+            if (this.bank.saved() < 1.0
+                    || !loaded(
+                            mc.thePlayer.posX + mc.thePlayer.motionX * 4,
+                            mc.thePlayer.posZ + mc.thePlayer.motionZ * 4)) {
+                this.store.releaseAll();
+                this.bank.close();
+            }
+        }
         if (this.stage == Stage.LOAD) this.load();
         else if (this.stage == Stage.FLY) this.fly();
         else if (this.store.pushes() > 0 && !mc.thePlayer.onGround) {
@@ -286,6 +303,8 @@ public final class FireballChain {
             return;
         }
         if (this.thrown == 0 || !this.keepWay) this.way = mc.thePlayer.rotationYaw;
+        // nothing to do until shortly before the next throw: that time is saved for the flight
+        if (now > 0 && this.waitLeft() > SHORTLY_MS && mc.thePlayer.onGround && this.bank.save()) return;
         this.look();
         if (this.looked >= 2
                 && this.thrown < this.most()
@@ -376,6 +395,7 @@ public final class FireballChain {
     }
 
     private void fly() {
+        this.bank.spend();
         if (mc.thePlayer.motionY < 0) this.fallen -= mc.thePlayer.motionY;
         double v = mc.thePlayer.motionY;
         if (v >= -0.03125) this.rising++;
@@ -437,7 +457,7 @@ public final class FireballChain {
                 + this.store.pushes()
                 + "/"
                 + this.most()
-                + String.format(" ~%.0fm -%.0f hearts", there.blocks, Math.ceil(there.damage / 2))
+                + String.format(" ~%.0fm -%.0f hearts", there.blocks, this.softLanding ? 0.0 : Math.ceil(there.damage / 2))
                 + (this.waitLeft() > 0 ? String.format(" %.1fs", this.waitLeft() / 1000.0) : "");
     }
 }

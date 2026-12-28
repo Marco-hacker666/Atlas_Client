@@ -129,6 +129,22 @@ final class StoredKnockback {
     }
 
     /** A kept push has been used and he has not landed since. */
+    /** In the air at the end of a flight, with no push left to catch him. */
+    boolean comingDown() {
+        boolean chained = this.chain != null && this.chain.stage() != FireballChain.Stage.OFF;
+        return this.on && this.store.pushes() == 0 && (chained ? this.chain.stage() == FireballChain.Stage.FLY || this.chain.stage() == FireballChain.Stage.LAND : this.flown);
+    }
+
+    int kept() {
+        return this.store.pushes();
+    }
+
+    /** When the first push that is kept came in, 0 with none. */
+    long oldestPush() {
+        java.util.List<double[]> kept = this.store.list();
+        return kept.isEmpty() ? 0L : (long) kept.get(0)[0];
+    }
+
     boolean flown() {
         return this.flown;
     }
@@ -142,7 +158,7 @@ final class StoredKnockback {
         }
         atlas.util.PushForecast there = this.forecast();
         double left = (Math.min(this.fly.pushHoldMs(), LagGuard.capMs(NAME)) - (System.currentTimeMillis() - (long) kept.get(0)[0])) / 1000.0;
-        return count + String.format(" ~%.0fm -%.0f hearts %.1fs", there.blocks, Math.ceil(there.damage / 2.0), Math.max(0.0, left));
+        return count + String.format(" ~%.0fm -%.0f hearts %.1fs", there.blocks, this.fly.landsInWater() ? 0.0 : Math.ceil(there.damage / 2.0), Math.max(0.0, left));
     }
 
     atlas.util.PushForecast forecast() {
@@ -163,6 +179,7 @@ final class StoredKnockback {
         }
     }
 
+    private static final long SILENT_MS = 260L;
     private volatile long lastArrival = System.currentTimeMillis();
 
     private void keep(PacketEvent event) {
@@ -313,6 +330,10 @@ final class StoredKnockback {
             return;
         }
         if (mc.thePlayer.onGround) {
+            this.fly.bank.normal();
+            if (this.store.pushes() > 0 && this.fly.standsStill()) {
+                this.fly.bank.save();
+            }
             this.startY = mc.thePlayer.posY;
             Arbiter.setCarried(NAME, false);
             if (this.flown && this.store.pushes() == 0) {
@@ -325,6 +346,14 @@ final class StoredKnockback {
             }
         } else {
             boolean over = overDrop();
+            if (over && !this.store.isEmpty()) {
+                this.fly.bank.spend();
+            } else {
+                this.fly.bank.normal();
+            }
+            if (this.flown && this.store.pushes() == 0 && !this.store.isEmpty() && this.fly.bank.saved() < 1.0) {
+                this.letAllGo();
+            }
             Arbiter.setCarried(NAME, over && this.store.pushes() > 0);
             if (over && this.store.pushes() > 0 && PushStore.due(mc.thePlayer.posY, mc.thePlayer.motionY, this.startY)) {
                 this.letOneGo();
@@ -350,7 +379,13 @@ final class StoredKnockback {
         synchronized (this.lock) {
             long oldest = this.store.oldest();
             LagGuard.pushLetGo(NAME, oldest == 0L ? 0L : System.currentTimeMillis() - oldest);
-            this.handOver(this.store::next);
+            // what comes after the last push waits until he has landed, as long as saved time is left; but a server that has
+            // stopped sending waits for the answers, and there may be more pushes to come
+            boolean sends = System.currentTimeMillis() - this.lastArrival < SILENT_MS;
+            this.handOver(sends && this.fly.bank.saved() >= 1.0 ? () -> this.store.next(held -> held.packet instanceof S32PacketConfirmTransaction) : this.store::next);
+        }
+        if (this.store.isEmpty()) {
+            this.fly.bank.close();
         }
     }
 

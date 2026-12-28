@@ -72,15 +72,35 @@ public class Fly extends Module {
     public final IntProperty maxPushes = new IntProperty("max-pushes", 3, 1, 8, () -> mode.getValue() == STORED);
     public final IntProperty maxHold = new IntProperty("max-hold", 5000, 500, 12000, () -> mode.getValue() == STORED);
 
-    public final IntProperty fallMost = new IntProperty("fall-pushes", 8, 1, 8, () -> this.mode.getValue() == FALL);
+    public final IntProperty fallMost = new IntProperty("fall-pushes", 12, 1, 12, () -> this.mode.getValue() == FALL);
     /** How many pushes are collected by itself, with three blocks each; 0 = only by hand. */
-    public final IntProperty fallBuild = new IntProperty("fall-build", 3, 0, 4, () -> this.mode.getValue() == FALL);
-    public final IntProperty fallHold = new IntProperty("fall-max-hold", 14000, 2000, 14000, () -> this.mode.getValue() == FALL);
+    public final IntProperty fallBuild = new IntProperty("fall-build", 4, 0, 10, () -> this.mode.getValue() == FALL);
+    /** Off: also builds more than he would survive, for whoever lands in water or eats meanwhile. */
+    public final BooleanProperty fallSafe = new BooleanProperty("fall-safe", true, () -> this.mode.getValue() == FALL && this.fallBuild.getValue() > 0);
+    public final IntProperty fallHold = new IntProperty("fall-max-hold", 28000, 2000, 28000, () -> this.mode.getValue() == FALL);
     private final FallPush fallPush = new FallPush();
     private final FallBuild build = new FallBuild(this);
     private boolean collecting;
     /** Once each time the mode is switched on. A new world does not start it again: he may stand in a lobby by then. */
     private boolean built;
+
+    int keptPushes() {
+        return this.stored.kept();
+    }
+
+    long oldestPush() {
+        return this.stored.oldestPush();
+    }
+
+    /** No key, no movement, nothing being built: a tick that would tell the server nothing. */
+    boolean standsStill() {
+        return !this.build.busy() && !this.fallPush.busy() && mc.currentScreen == null && !MoveUtil.isForwardPressed() && !mc.gameSettings.keyBindBack.isKeyDown() && !mc.gameSettings.keyBindLeft.isKeyDown()
+                && !mc.gameSettings.keyBindRight.isKeyDown() && !mc.gameSettings.keyBindJump.isKeyDown() && Math.hypot(mc.thePlayer.motionX, mc.thePlayer.motionZ) < 0.003;
+    }
+
+    private boolean savesTime() {
+        return this.keepsPushes() || this.mode.getValue() == CHAIN;
+    }
 
     /** STORED_KNOCKBACK, FALL_PUSH: pushes are kept and used over a drop. */
     private boolean keepsPushes() {
@@ -116,6 +136,18 @@ public class Fly extends Module {
         if (event.getType() == EventType.POST) {
             this.fallPush.tickEnd();
         }
+    }
+
+    /** Kept pushes: ticks saved while standing still, and how fast they are used in the air. */
+    public final IntProperty timeBank = new IntProperty("time-bank", 18, 0, 50, this::savesTime);
+    public final FloatProperty flightSpeed = new FloatProperty("flight-speed", 2.0F, 1.0F, 3.0F, () -> this.savesTime() && this.timeBank.getValue() > 0);
+    final atlas.module.extra.TimeBank bank = new atlas.module.extra.TimeBank();
+    public final BooleanProperty waterLanding = new BooleanProperty("water-landing", true, () -> this.keepsPushes() || this.mode.getValue() == CHAIN);
+    private final atlas.module.extra.WaterLanding water = new atlas.module.extra.WaterLanding();
+
+    /** Landing costs nothing: there is a bucket for it. */
+    boolean landsInWater() {
+        return this.waterLanding.getValue() && atlas.module.extra.WaterLanding.bucket() >= 0;
     }
 
     public final IntProperty chainPushes = new IntProperty("chain-pushes", 3, 1, 8, () -> this.mode.getValue() == CHAIN);
@@ -179,6 +211,7 @@ public class Fly extends Module {
             return;
         }
         FireballChain chain = this.chain();
+        chain.softLanding = this.landsInWater();
         if (!this.chained) {
             this.chained = true;
             chain.want = this.chainPushes.getValue();
@@ -211,7 +244,7 @@ public class Fly extends Module {
 
     /** Throw, keep, fly. */
     public FireballChain chain() {
-        if (this.stored.chain == null) this.stored.chain = new FireballChain(this.stored.asStore());
+        if (this.stored.chain == null) this.stored.chain = new FireballChain(this.stored.asStore(), this.bank);
         return this.stored.chain;
     }
 
@@ -241,8 +274,13 @@ public class Fly extends Module {
     public void onTick(TickEvent event) {
         if (event.getType() == EventType.PRE && mc.thePlayer != null && mc.theWorld != null) {
             this.storing(this.isEnabled() && (this.keepsPushes() || this.mode.getValue() == CHAIN));
+            this.bank.most = this.timeBank.getValue();
+            this.bank.speed = this.flightSpeed.getValue();
             this.chaining();
             if (!this.fallPushing()) {
+                if (this.collecting) {
+                    this.fallPush.flush();
+                }
                 this.collecting = this.built = false;
             } else if (!this.collecting) {
                 this.collecting = true;
@@ -259,6 +297,7 @@ public class Fly extends Module {
             // before the pushes are looked at: with the last round done nothing else may seem to catch him
             this.buildingMarks(this.build.busy());
             this.stored.tick();
+            this.water.tick(this.waterLanding.getValue() && this.isEnabled() && !this.build.busy() && this.stored.comingDown());
             this.bowing(this.isEnabled() && this.mode.getValue() == GRIM);
             if (this.bowing) {
                 this.bow.tick();
@@ -497,6 +536,8 @@ public class Fly extends Module {
     public void onLoadWorld(LoadWorldEvent event) {
         this.moving(false);
         this.stored.newWorld();
+        this.water.newWorld();
+        this.bank.close();
         // it stays marked as begun, so that Fly switches itself off instead of throwing again in the new world
         if (this.stored.chain != null && this.stored.chain.stage() != FireballChain.Stage.OFF) {
             this.stored.chain.stop("a new world");
@@ -736,6 +777,7 @@ public class Fly extends Module {
     @Override
     public void onDisabled() {
         this.endChain();
+        this.bank.close();
         this.build.stop(null);
         this.buildingMarks(false);
         this.fallPush.flush();

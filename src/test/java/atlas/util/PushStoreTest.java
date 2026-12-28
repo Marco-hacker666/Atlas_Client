@@ -118,4 +118,30 @@ public class PushStoreTest {
         assertTrue(PushStore.due(60.2, -0.3, 60.0));
         assertTrue("already below", PushStore.due(58.0, -0.1, 60.0));
     }
+
+    @Test
+    public void behindTheLastPushOnlyItsOwnConfirmationGoes() {
+        PushStore<String> store = two();
+        assertEquals("not the last one: everything up to the next", Arrays.asList("a", "a1", "a2"), store.next(item -> true));
+        store.behind("c near", 2050L);
+        store.behind("move", 2080L);
+        store.behind("c1", 2100L);
+        store.behind("c2", 2150L);
+        assertEquals(Arrays.asList("b", "b1", "c near", "move", "c1"), store.next(item -> item.startsWith("c")));
+        assertEquals(0, store.pushes());
+        assertFalse("the rest waits", store.isEmpty());
+        assertEquals(Collections.singletonList("c2"), store.all());
+    }
+
+    @Test
+    public void aBlastAndTheVelocityBehindItStayTogether() {
+        PushStore<String> store = new PushStore<String>();
+        store.blast("blast", 0.0, 0.0, 0.0, 1000L);
+        store.behind("c1", 1001L);
+        store.velocity("velocity", 0.0, 1.0, 1.0, 1040L);
+        store.behind("c2", 1041L);
+        store.behind("c3", 1090L);
+        store.behind("c4", 1140L);
+        assertEquals(Arrays.asList("blast", "c1", "velocity", "c2", "c3"), store.next(item -> item.startsWith("c")));
+    }
 }

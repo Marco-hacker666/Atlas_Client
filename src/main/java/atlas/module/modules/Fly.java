@@ -36,7 +36,7 @@ public class Fly extends Module {
     private int boostTicks = -1;
     private boolean boostActive = false;
     private boolean timerActive = false;
-    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"VANILLA", "VANILLA2", "AIR_WALK", "AIR_PLACE", "VULCAN", "MATRIX", "MATRIX_BOW", "MATRIX_TNT", "FAKE", "TEST", "CUSTOM", "STORED_KNOCKBACK", "GRIM", "GHOST_BLOCK", "GRIM_TUNNEL", "GRIM_RESPAWN", "INTAVE_RESPAWN", "INTAVE_GAP", "PUSH", "HOVER", "NCP_GLIDE", "FIREBALL_CHAIN", "FALL_PUSH", "OMNI_LEAP", "INTAVE_LEAP", "NCP_LEAP", "HAWK_LEAP", "OMNI_FLY", "PROBE"})
+    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"VANILLA", "VANILLA2", "AIR_WALK", "AIR_PLACE", "VULCAN", "MATRIX", "MATRIX_BOW", "MATRIX_TNT", "FAKE", "TEST", "CUSTOM", "STORED_KNOCKBACK", "GRIM", "GHOST_BLOCK", "GRIM_TUNNEL", "GRIM_RESPAWN", "INTAVE_RESPAWN", "INTAVE_GAP", "PUSH", "HOVER", "NCP_GLIDE", "FIREBALL_CHAIN", "FALL_PUSH", "OMNI_LEAP", "INTAVE_LEAP", "NCP_LEAP", "HAWK_LEAP", "OMNI_FLY", "PROBE", "NCP_FLY"})
 
             .hide("VANILLA2", "VULCAN", "MATRIX", "MATRIX_BOW", "MATRIX_TNT", "TEST");
 
@@ -63,6 +63,7 @@ public class Fly extends Module {
     private static final int NCP = 25;
     private static final int HAWK = 26;
     private static final int OMNI_FREE = 27;
+    private static final int NCP_FREE = 29;
     private static final int PROBE = 28;
 
     private boolean real() {
@@ -125,6 +126,12 @@ public class Fly extends Module {
     public final FloatProperty omniUp = new FloatProperty("omni-up", 0.5F, 0.1F, 1.0F, () -> this.mode.getValue() == OMNI_FREE);
     public final BooleanProperty omniKickSafe = new BooleanProperty("omni-kick-safe", true, () -> this.mode.getValue() == OMNI_FREE);
     private final OmniFly omniFly = new OmniFly(this);
+    /** Blocks in the first tick of each glide; it slows down by itself from there. */
+    public final FloatProperty ncpSpeed = new FloatProperty("ncp-speed", 3.0F, 0.5F, 9.0F, () -> this.mode.getValue() == NCP_FREE);
+    /** Empty packets more in each tick while he rests in the air. */
+    public final IntProperty ncpPackets = new IntProperty("ncp-packets", 2, 0, 2, () -> this.mode.getValue() == NCP_FREE);
+    private final NcpFly ncpFly = new NcpFly(this);
+    private boolean ncpFlying;
     private boolean omniFlying;
     public final ModeProperty probeSet = new ModeProperty("probe-set", 0, new String[]{"MOVES", "CLOCK", "PACKETS", "BLOCKS", "ALL"}, () -> this.mode.getValue() == PROBE);
     /** Only the one with this number in its set, 0 = all. */
@@ -154,6 +161,7 @@ public class Fly extends Module {
             this.leaping(false, false);
             this.leapingFromBlocks(false, false);
             this.omniFlying(false);
+            this.ncpFlying(false);
             this.probing(false);
             this.tunnelling(false);
             this.moving(false);
@@ -175,6 +183,17 @@ public class Fly extends Module {
                 this.intaveLeap.start();
             } else {
                 this.intaveLeap.stop();
+            }
+        }
+    }
+
+    private void ncpFlying(boolean on) {
+        if (on != this.ncpFlying) {
+            this.ncpFlying = on;
+            if (on) {
+                this.ncpFly.start();
+            } else {
+                this.ncpFly.stop();
             }
         }
     }
@@ -467,6 +486,8 @@ public class Fly extends Module {
             this.leapingFromBlocks(this.isEnabled() && this.mode.getValue() == NCP, this.isEnabled() && this.mode.getValue() == HAWK);
             this.omniFlying(this.isEnabled() && this.mode.getValue() == OMNI_FREE);
             this.omniFly.tick();
+            this.ncpFlying(this.isEnabled() && this.mode.getValue() == NCP_FREE);
+            this.ncpFly.tick();
             this.probing(this.isEnabled() && this.mode.getValue() == PROBE);
             this.holeProbe.tick();
             this.ncpLeap.tick();
@@ -487,7 +508,7 @@ public class Fly extends Module {
             if (this.windowMode != 0 && !this.death.isOpen()) {
                 this.window.tick();
             }
-            this.moving(this.omniLeap.running() || this.intaveLeap.running() || this.ncpLeap.running() || this.hawkLeap.running() || this.omniFly.running() || this.holeProbe.running() || this.tunnelling && this.tunnel.flying() || this.gapping && this.gap.isCrossing() || this.windowMode != 0 && (this.window.isMoving()
+            this.moving(this.omniLeap.running() || this.intaveLeap.running() || this.ncpLeap.running() || this.hawkLeap.running() || this.omniFly.running() || this.ncpFly.running() || this.holeProbe.running() || this.tunnelling && this.tunnel.flying() || this.gapping && this.gap.isCrossing() || this.windowMode != 0 && (this.window.isMoving()
                     || this.death.isOpen()) || this.freeMode != 0 && this.free.isMoving());
             this.waitsForPush(this.freeMode == PUSH);
         }
@@ -580,6 +601,7 @@ public class Fly extends Module {
         }
         this.omniLeap.input();
         this.omniFly.input();
+        this.ncpFly.input();
         this.holeProbe.input();
         this.ncpLeap.input();
         this.hawkLeap.input();
@@ -673,6 +695,7 @@ public class Fly extends Module {
             event.setCancelled(true);
             return;
         }
+        this.ncpFly.packet(event);
         this.omniFly.packet(event);
         if (event.getType() == EventType.RECEIVE && event.isCancelled() && event.getPacket() instanceof S08PacketPlayerPosLook) {
             // answered long ago: whatever flies by now has not been put back
@@ -713,6 +736,7 @@ public class Fly extends Module {
     @EventTarget(Priority.LOWEST)
     public void onOutgoing(PacketEvent event) {
         this.omniFly.send(event);
+        this.ncpFly.send(event);
         this.holeProbe.send(event);
     }
 
@@ -743,6 +767,7 @@ public class Fly extends Module {
         this.intaveLeap.newWorld();
         this.omniLeap.stop();
         this.omniFly.newWorld();
+        this.ncpFly.newWorld();
         this.holeProbe.newWorld();
         this.ncpLeap.newWorld();
         this.hawkLeap.newWorld();
@@ -846,6 +871,11 @@ public class Fly extends Module {
         }
         if (this.isEnabled() && this.omniFlying) {
             this.omniFly.strafe(event);
+            return;
+        }
+        if (this.ncpFly.running()) {
+            // also for the one rest after it was switched off in the air
+            this.ncpFly.strafe(event);
             return;
         }
         if (this.isEnabled() && this.ncpLeaping) {
@@ -1030,10 +1060,11 @@ public class Fly extends Module {
         this.moving(false);
         this.waitsForPush(false);
         if (this.storing || this.bowing || this.ghosting || this.tunnelling || this.gapping || this.freeMode != 0 || this.windowMode != 0
-                || this.omniLeaping || this.intaveLeaping || this.ncpLeaping || this.hawkLeaping || this.omniFlying || this.probing) {
+                || this.omniLeaping || this.intaveLeaping || this.ncpLeaping || this.hawkLeaping || this.omniFlying || this.ncpFlying || this.probing) {
             this.leaping(false, false);
             this.leapingFromBlocks(false, false);
             this.omniFlying(false);
+            this.ncpFlying(false);
             this.probing(false);
             this.storing(false);
             this.bowing(false);
@@ -1087,6 +1118,9 @@ public class Fly extends Module {
         }
         if (this.mode.getValue() == PROBE) {
             return new String[]{this.holeProbe.suffix()};
+        }
+        if (this.mode.getValue() == NCP_FREE) {
+            return new String[]{this.ncpFly.suffix()};
         }
         if (this.mode.getValue() == OMNI_FREE) {
             return new String[]{this.omniFly.suffix()};

@@ -339,6 +339,10 @@ public class KnockbackDelay extends Module {
             return;
         }
         Packet<?> packet = event.getPacket();
+        if (packet instanceof S12PacketEntityVelocity && mc.thePlayer != null
+                && ((S12PacketEntityVelocity) packet).getEntityID() == mc.thePlayer.getEntityId() && this.line.isEmpty() && Disabler.takesPushes()) {
+            return;
+        }
         if (this.mode.getValue() == CLASSIC) {
             this.classicPacket(event, packet);
             return;

@@ -154,6 +154,14 @@ final class CheckGaps {
                 && (this.edge || this.shield.up() || !this.module.onlyEdges.getValue() || this.side() == HAWK);
     }
 
+    boolean takesPushes() {
+        int side = this.side();
+        if (side == 0 || mc.thePlayer == null || !this.leavesOut()) {
+            return false;
+        }
+        return !shields(side) || (this.shield.up() ? !this.hurry : System.currentTimeMillis() - this.attacked >= FIGHT);
+    }
+
     void packet(PacketEvent event) {
         if (mc.thePlayer == null || event.isCancelled()) {
             return;

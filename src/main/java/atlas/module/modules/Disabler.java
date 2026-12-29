@@ -198,6 +198,11 @@ public class Disabler extends Module {
         return CheckGaps.shields(this.against.getValue());
     }
 
+    static boolean takesPushes() {
+        Disabler disabler = (Disabler) atlas.Atlas.moduleManager.modules.get(Disabler.class);
+        return disabler != null && disabler.gaps.takesPushes();
+    }
+
     @EventTarget(Priority.LOW)
     public void onGapPacket(PacketEvent event) {
         this.gaps.packet(event);

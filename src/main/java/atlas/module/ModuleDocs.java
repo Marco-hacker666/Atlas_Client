@@ -980,8 +980,10 @@ public final class ModuleDocs {
         help("Disabler", "double-hit", "NCP：用傷害只有 1 的東西打人（空手、方塊、擊退棒）時，距離和角度都不檢查：背對他、隔 6 格都打得到，擊退照算。劍沒有用。每次發動至少留 1 筆紀錄，打太多會被踢，所以最多連打 10 下，之後每 2.5 秒補 1 下。伺服器要是 1.8。");
         help("Disabler", "hit-everyone", "NCP：雙擊時連周圍 5.7 格內的其他敵人一起打，同一刻全部擊退（隊友、好友、假人除外）。用擊退棒可以一次推下一群人。");
         help("Disabler", "his-past", "HAWK：別人的位置晚這麼多毫秒才顯示，延遲也一起變高，Hawk 就承認你打他剛才的位置。網路快的人設 300，逃跑的人在 5.8 格外還打得到；延遲已經 200 以上的人設 100 就好，加起來超過 6 格伺服器不收。開了之後大約 10 秒內慢慢生效。0 = 關閉。");
-        help("Disabler", "clock", "加快遊戲時間。NCP：一直 1.05 倍，它容許。HAWK：換世界或傳送很遠之後的 135 刻內用 clock-speed 的速度，這段時間它不檢查。");
+        help("Disabler", "clock", "加快遊戲時間。NCP：一直 1.05 倍，它容許。HAWK：剛進伺服器或換世界後的 135 刻內用 clock-speed 的速度，這段時間它不檢查；死掉重生不算。");
         help("Disabler", "clock-speed", "HAWK：那段時間要幾倍速。");
+        help("Disabler", "saved-dash", "站著不動時把時間存起來，一開始走就用快轉跑出去，適合衝出基地或逃跑。站 2 到 3 秒存滿：HAWK 36 刻、INTAVE 40 刻、GRIM 18 刻（20 刻 = 1 秒）。名稱旁邊的 +數字 = 已經存了幾刻。10 格內有敵人、開著箱子、按著滑鼠時不會存。GRIM 每 10 秒要重存一次；INTAVE 站超過 40 秒就作廢，跑 5 秒後才會再存。打人或被傳送也會作廢。");
+        help("Disabler", "dash-speed", "saved-dash 起跑時要幾倍速。越快，存的時間越快用完，總共多跑的距離差不多。");
         d("GhostHand", "準心可以穿過隊友，直接點到後面的東西。");
         d("ClientSpoofer", "偽裝回報給伺服器的客戶端品牌。");
 
@@ -1143,7 +1145,7 @@ public final class ModuleDocs {
                 h("重複檢查", "DuplicateInWorld", "DuplicateInTab", "DuplicateCompareMode"),
                 h("處理", "RemoveFromWorld", "Remove-Interval", "Debug"));
         g("Disabler",
-                h("測過的（先選反作弊）", "against", "no-knockback", "no-explosions", "only-at-edges", "shield-*", "take-the-last", "double-hit", "hit-everyone", "his-past", "clock*"),
+                h("測過的（先選反作弊）", "against", "no-knockback", "no-explosions", "only-at-edges", "shield-*", "take-the-last", "double-hit", "hit-everyone", "his-past", "clock*", "saved-dash", "dash-speed"),
                 h("Grim / 通用", "grim-place", "basic-disabler", "no-rotation-disabler", "modify-mode", "only-combat"),
                 h("取消封包", "cancel-*", "c03-no-move"),
                 h("Vulcan", "vulcan-*"),

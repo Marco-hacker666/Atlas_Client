@@ -2,6 +2,8 @@ package atlas.util;
 
 import org.junit.Test;
 
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertNull;
 
@@ -33,5 +35,17 @@ public class PendingPushTest {
         push.set(0.0, 0.3, 0.0);
         push.add(1.0, 0.0, 0.0);
         assertArrayEquals(new double[]{1.0, 0.3, 0.0}, push.on(9.0, 9.0, 9.0), 1.0E-9);
+    }
+
+    @Test
+    public void emptyUntilSomethingPushesAndAfterClearing() {
+        PendingPush pending = new PendingPush();
+        assertTrue(pending.isEmpty());
+        pending.add(0.0, 0.0, 0.0);
+        assertFalse(pending.isEmpty());
+        pending.clear();
+        assertTrue(pending.isEmpty());
+        pending.set(0.1, 0.3, 0.1);
+        assertFalse(pending.isEmpty());
     }
 }

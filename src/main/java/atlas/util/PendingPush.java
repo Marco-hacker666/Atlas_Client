@@ -30,6 +30,10 @@ public final class PendingPush {
         this.any = true;
     }
 
+    public synchronized boolean isEmpty() {
+        return !this.any;
+    }
+
     public synchronized double[] on(double motionX, double motionY, double motionZ) {
         if (!this.any) {
             return null;

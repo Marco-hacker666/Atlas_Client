@@ -6,7 +6,6 @@ import atlas.event.types.EventType;
 import atlas.events.KnockbackEvent;
 import atlas.events.PacketEvent;
 import atlas.events.StrafeEvent;
-import atlas.management.LagGuard;
 import atlas.management.PacketHolds;
 import atlas.management.PacketHub;
 import atlas.mixin.IAccessorEntityPlayerSP;
@@ -79,12 +78,13 @@ final class CheckGaps {
     private static final float NCP_CLOCK = 1.05F;
 
     private static final int HAWK_TICKS = 135;
-    private static final double LONG_WAY = 160.0;
     private static final double HOP_UP = 0.0626;
     private static final double HOP_DOWN = 0.0014;
 
     private static final long BETWEEN_HITS = 480L;
     private static final double SAME = 0.006;
+
+    private static final long SHORTLY = 3000L;
 
     private final Disabler module;
     private volatile Shield shield = new Shield(1500L, 10000L, PAUSE);
@@ -102,6 +102,9 @@ final class CheckGaps {
 
     private volatile boolean edge;
     private volatile int freeTicks;
+    private volatile boolean died;
+    private volatile boolean cameBack;
+    private final SavedDash dash;
     private int met;
 
     private final Allowance doubles = new Allowance(10, 2500L);
@@ -109,6 +112,7 @@ final class CheckGaps {
 
     CheckGaps(Disabler module) {
         this.module = module;
+        this.dash = new SavedDash(this, module);
         PacketHub.registerSide(SHIELD, this.answers::size);
         PacketHolds.register(() -> {
             int count = this.answers.size();
@@ -122,7 +126,7 @@ final class CheckGaps {
 
             @Override
             public long ceilingMs() {
-                return CheckGaps.this.module.shieldMost.getValue() + 2L * PacketHolds.LEASE_MARGIN_MS;
+                return CheckGaps.this.shield.most() + SHORTLY + 2L * PacketHolds.LEASE_MARGIN_MS;
             }
 
             @Override
@@ -167,20 +171,20 @@ final class CheckGaps {
         if (packet instanceof S07PacketRespawn) {
             this.past.offer(event);
             this.hurry = true;
-            this.freeTicks = HAWK_TICKS;
+            this.cameBack = this.died;
             this.climb.reset();
         } else if (packet instanceof S08PacketPlayerPosLook) {
             this.hurry = true;
-            if (LagGuard.distanceTo((S08PacketPlayerPosLook) packet) > LONG_WAY) {
-                this.freeTicks = HAWK_TICKS;
-            }
-        } else if (packet instanceof S06PacketUpdateHealth && ((S06PacketUpdateHealth) packet).getHealth() <= 0.0F) {
-            this.hurry = true;
+        } else if (packet instanceof S06PacketUpdateHealth) {
+            this.died = ((S06PacketUpdateHealth) packet).getHealth() <= 0.0F;
+            this.hurry |= this.died;
         } else if (side != 0 && packet instanceof S12PacketEntityVelocity && HeldArrivals.isPush(packet) && this.leavesOut()) {
             this.pushed(event, (S12PacketEntityVelocity) packet, side);
         } else if (side != 0 && side != HAWK && packet instanceof S27PacketExplosion && HeldArrivals.isPush(packet)
                 && this.module.noExplosions.getValue() && this.leavesOut()) {
             this.blownAway((S27PacketExplosion) packet, side);
+        } else if (this.shield.up() && HeldArrivals.isPush(packet)) {
+            this.hurry = true;
         } else if (side == HAWK && this.module.hisPast.getValue() > 0 && ofOthers(packet)) {
             this.past.offer(event);
         }
@@ -222,6 +226,10 @@ final class CheckGaps {
     }
 
     private boolean raise(long now) {
+        return this.raise(now, this.module.shieldMost.getValue());
+    }
+
+    private boolean raise(long now, long most) {
         if (!this.module.isEnabled() || mc.thePlayer.getHealth() <= 0.0F || this.hurry && this.shield.up()) {
             return false;
         }
@@ -229,7 +237,7 @@ final class CheckGaps {
             if (now - this.attacked < FIGHT) {
                 return false;
             }
-            this.shield = this.next();
+            this.shield = this.next(most);
             this.line = connection();
             this.began = now;
             this.hurry = false;
@@ -238,12 +246,30 @@ final class CheckGaps {
         return this.shield.push(now);
     }
 
+    boolean holds() {
+        return this.shield.up();
+    }
+
+    boolean hold(long now, long most) {
+        synchronized (this.gate) {
+            return this.raise(now, most);
+        }
+    }
+
+    void letGo() {
+        synchronized (this.gate) {
+            if (this.shield.up() && this.pending.isEmpty()) {
+                this.letOut();
+            }
+        }
+    }
+
     private final Object gate = new Object();
     private Shield spare;
 
-    private Shield next() {
-        if (this.spare == null || this.spare.quiet() != this.module.shieldQuiet.getValue() || this.spare.most() != this.module.shieldMost.getValue()) {
-            this.spare = new Shield(this.module.shieldQuiet.getValue(), this.module.shieldMost.getValue(), PAUSE);
+    private Shield next(long most) {
+        if (this.spare == null || this.spare.quiet() != this.module.shieldQuiet.getValue() || this.spare.most() != most) {
+            this.spare = new Shield(this.module.shieldQuiet.getValue(), most, PAUSE);
         }
         return this.spare;
     }
@@ -417,12 +443,14 @@ final class CheckGaps {
     void tick() {
         long now = System.currentTimeMillis();
         int side = this.side();
-        if (this.shield.up() && (this.hurry || !shields(side) || this.shield.over(now) && !this.waits(now))) {
+        if (this.shield.up() && (this.hurry || !shields(side) || this.shield.over(now) && !this.waits(now)
+                && !(this.dash.spends() && this.shield.age(now) < this.shield.most() + SHORTLY))) {
             this.lower();
         }
         this.edge = side != 0 && this.module.onlyEdges.getValue() && atAnEdge();
         this.pastTick(side, now);
         this.clock(side);
+        this.dash.tick(side, now);
         if (this.push != null && ++this.pushAge > 4) {
             this.push = null;
         }
@@ -503,7 +531,14 @@ final class CheckGaps {
         mc.thePlayer.motionY = PushAnswer.JUMP;
     }
 
+    void arrived() {
+        this.freeTicks = this.cameBack ? 0 : HAWK_TICKS;
+    }
+
     void gone() {
+        this.dash.forget();
+        this.died = false;
+        this.cameBack = false;
         synchronized (this.gate) {
             this.answers.clear();
             this.shield.down(System.currentTimeMillis());
@@ -522,6 +557,7 @@ final class CheckGaps {
     }
 
     void close() {
+        this.dash.stop();
         if (this.shield.up()) {
             this.lower();
         }
@@ -535,6 +571,9 @@ final class CheckGaps {
     String state() {
         int side = this.side();
         String name = this.module.against.getModeString();
+        if (this.dash.saved() > 0) {
+            return name + " +" + this.dash.saved();
+        }
         return this.shield.up() ? name + " " + this.shield.age(System.currentTimeMillis()) / 1000L + "s" : side == HAWK && this.freeTicks > 0 && this.module.clock.getValue()
                 ? name + " x" + this.module.clockSpeed.getValue() : name;
     }

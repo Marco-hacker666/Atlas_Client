@@ -74,6 +74,10 @@ public class Disabler extends Module {
     public final BooleanProperty clock = new BooleanProperty("clock", false,
             () -> this.against.getValue() == CheckGaps.NCP || this.against.getValue() == CheckGaps.HAWK);
     public final FloatProperty clockSpeed = new FloatProperty("clock-speed", 1.5F, 1.1F, 3.0F, () -> this.against.getValue() == CheckGaps.HAWK);
+    public final BooleanProperty savedDash = new BooleanProperty("saved-dash", false,
+            () -> this.against.getValue() != 0 && this.against.getValue() != CheckGaps.NCP);
+    public final FloatProperty dashSpeed = new FloatProperty("dash-speed", 2.0F, 1.2F, 3.0F,
+            () -> this.against.getValue() != 0 && this.against.getValue() != CheckGaps.NCP && this.savedDash.getValue());
     private final CheckGaps gaps;
     public final BooleanProperty lifeboat = new BooleanProperty("lifeboat", false);
     public final BooleanProperty grimPlace = new BooleanProperty("grim-place", false);
@@ -540,6 +544,8 @@ public class Disabler extends Module {
     public void onLoadWorld(LoadWorldEvent event) {
         if (event.isUnload()) {
             this.gaps.gone();
+        } else {
+            this.gaps.arrived();
         }
         if (this.isEnabled()) {
             this.isOnCombat = false;

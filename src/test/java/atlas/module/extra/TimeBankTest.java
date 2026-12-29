@@ -58,4 +58,22 @@ public class TimeBankTest {
         bank.spend();
         assertEquals("normal speed uses nothing", 1.0, bank.saved(), 0.0);
     }
+
+    @Test
+    public void theReserveIsNeverTouched() {
+        for (float speed : new float[]{1.5F, 2.0F, 3.0F}) {
+            for (int there = 1; there <= 38; there++) {
+                TimeBank bank = new TimeBank();
+                bank.most = 38;
+                bank.speed = speed;
+                for (int i = 0; i < there; i++) {
+                    bank.save();
+                }
+                for (int i = 0; i < 200; i++) {
+                    bank.spend(4);
+                }
+                assertTrue(speed + " from " + there + ": " + bank.saved(), bank.saved() >= Math.min(there, 4) - 1.0E-6);
+            }
+        }
+    }
 }

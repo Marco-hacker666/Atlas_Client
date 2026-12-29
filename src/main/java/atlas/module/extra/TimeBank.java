@@ -32,12 +32,13 @@ public final class TimeBank {
 
     /** @param keep ticks that are not used up, for a server that counts closely */
     public void spend(int keep) {
+        if (this.fast) {
+            // the tick that has just passed
+            this.saved = Math.max(0.0, this.saved - (1.0 - 1.0 / this.speed));
+        }
         if (this.saved < 1.0 + keep || this.speed <= 1.0F) {
             this.normal();
             return;
-        }
-        if (this.fast) {
-            this.saved -= 1.0 - 1.0 / this.speed;
         }
         this.fast = true;
         TimerControl.set(this, this.speed);

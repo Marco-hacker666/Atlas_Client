@@ -38,6 +38,8 @@ final class OmniFly {
     private int late;
     /** Steps into the ground whose answers are still to come: on a line that stalls the second one is asked for before the first one is there. */
     private volatile int asked;
+    /** Asked about it twice in a row, by whoever comes first. */
+    private Object seen;
     private volatile double askedX;
     private volatile double askedY;
     private volatile double askedZ;
@@ -104,9 +106,10 @@ final class OmniFly {
 
     /** Off the thread of the game. */
     void packet(PacketEvent event) {
-        if (event.getType() != EventType.RECEIVE || !(event.getPacket() instanceof S08PacketPlayerPosLook) || event.isCancelled()) {
+        if (event.getType() != EventType.RECEIVE || !(event.getPacket() instanceof S08PacketPlayerPosLook) || event.isCancelled() || event.getPacket() == this.seen) {
             return;
         }
+        this.seen = event.getPacket();
         S08PacketPlayerPosLook place = (S08PacketPlayerPosLook) event.getPacket();
         if (place.func_179834_f().isEmpty() && this.back.expected(place.getX(), place.getY(), place.getZ())) {
             // answered when it was asked for; answering again would take him back there
@@ -230,7 +233,8 @@ final class OmniFly {
             return;
         }
         boolean keys = mc.currentScreen == null;
-        double across = keys && MoveUtil.isMoving() ? this.fly.omniSpeed.getValue() : 0.0;
+        // the keys, not whether he still moves: without one he stops
+        double across = keys && (MoveUtil.getForwardValue() != 0 || MoveUtil.getLeftValue() != 0) ? this.fly.omniSpeed.getValue() : 0.0;
         float yaw = MoveUtil.adjustYaw(mc.thePlayer.rotationYaw, MoveUtil.getForwardValue(), MoveUtil.getLeftValue());
         double wanted = this.ticks <= 4 ? 0.3 : this.jumps() ? this.fly.omniUp.getValue()
                 : keys && mc.gameSettings.keyBindSneak.isKeyDown() ? -this.fly.omniUp.getValue() : 0.0;

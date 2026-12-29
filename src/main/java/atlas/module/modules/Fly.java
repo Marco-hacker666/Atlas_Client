@@ -663,6 +663,11 @@ public class Fly extends Module {
             event.setCancelled(true);
             return;
         }
+        this.omniFly.packet(event);
+        if (event.getType() == EventType.RECEIVE && event.isCancelled() && event.getPacket() instanceof S08PacketPlayerPosLook) {
+            // answered long ago: whatever flies by now has not been put back
+            return;
+        }
         this.stored.packet(event);
         if (this.bowing) {
             this.bow.packet(event);

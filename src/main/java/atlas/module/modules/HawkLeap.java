@@ -215,7 +215,7 @@ final class HawkLeap {
             // the look goes down to the ground then, and nobody runs on sideways to his look
             mc.thePlayer.movementInput.moveForward = 0.0F;
             mc.thePlayer.movementInput.moveStrafe = 0.0F;
-        } else if (mc.currentScreen != null || !MoveUtil.isMoving()) {
+        } else if (mc.currentScreen != null || MoveUtil.getForwardValue() == 0 && MoveUtil.getLeftValue() == 0) {
             // without a key he flies on where he looks
             mc.thePlayer.movementInput.moveForward = 1.0F;
         }

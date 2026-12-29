@@ -1,6 +1,7 @@
 package atlas.module.modules;
 
 import atlas.Atlas;
+import atlas.enums.BlinkModules;
 import atlas.event.types.EventType;
 import atlas.events.KnockbackEvent;
 import atlas.events.PacketEvent;
@@ -65,7 +66,8 @@ final class CheckGaps {
     private static final String SHIELD = "Shield";
     private static final String PAST = "HawkPast";
     private static final int MOST_ANSWERS = 4000;
-    private static final long PAUSE = 300L;
+
+    private static final long PAUSE = 0L;
 
     private static final int DROP = 4;
 
@@ -265,11 +267,7 @@ final class CheckGaps {
                 this.lower();
             } else if (isAttack(packet)) {
                 this.hurry = true;
-            } else if (packet instanceof C0FPacketConfirmTransaction && PacketHub.take(event, SHIELD)) {
-                this.answers.add(packet);
-                if (this.answers.size() > MOST_ANSWERS) {
-                    this.hurry = true;
-                }
+            } else if (packet instanceof C0FPacketConfirmTransaction && this.keepBack(event)) {
                 return;
             }
         }
@@ -281,6 +279,24 @@ final class CheckGaps {
         } else if (side == NCP && this.module.doubleHit.getValue() && isAttack(packet)) {
             this.twice((C02PacketUseEntity) packet);
         }
+    }
+
+    private boolean keepBack(PacketEvent event) {
+        synchronized (this.gate) {
+            if (!this.shield.up() || !PacketHub.take(event, SHIELD)) {
+                return false;
+            }
+            this.answers.add(event.getPacket());
+            if (this.answers.size() > MOST_ANSWERS) {
+                this.hurry = true;
+            }
+            return true;
+        }
+    }
+
+    private static boolean kept() {
+        return PacketHub.holding() != null || Atlas.blinkManager != null && Atlas.blinkManager.getBlinkingModule() != BlinkModules.NONE
+                || Atlas.lagManager != null && !Atlas.lagManager.packetQueue.isEmpty();
     }
 
     private static boolean aimsAtSomebody() {
@@ -359,7 +375,7 @@ final class CheckGaps {
         Entity target = attack.getEntityFromWorld(mc.theWorld);
         long now = System.currentTimeMillis();
         if (!(target instanceof EntityLivingBase) || !hurtsByOne() || now - this.lastDouble < BETWEEN_HITS || !this.doubles.has(now)
-                || mc.thePlayer.isInWater() || mc.thePlayer.isOnLadder() || mc.thePlayer.isRiding()) {
+                || mc.thePlayer.isInWater() || mc.thePlayer.isOnLadder() || mc.thePlayer.isRiding() || kept()) {
             return;
         }
         boolean falls = !mc.thePlayer.onGround && mc.thePlayer.fallDistance > 0.0F;

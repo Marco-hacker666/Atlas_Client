@@ -129,6 +129,8 @@ public class Fly extends Module {
     public final ModeProperty probeSet = new ModeProperty("probe-set", 0, new String[]{"MOVES", "CLOCK", "PACKETS", "BLOCKS", "ALL"}, () -> this.mode.getValue() == PROBE);
     /** Only the one with this number in its set, 0 = all. */
     public final IntProperty probeOnly = new IntProperty("probe-only", 0, 0, 20, () -> this.mode.getValue() == PROBE);
+    /** Switches itself off again. */
+    public final BooleanProperty probeAgain = new BooleanProperty("probe-again", false, () -> this.mode.getValue() == PROBE);
     private final HoleProbe holeProbe = new HoleProbe(this);
     private boolean probing;
     private final NcpLeap ncpLeap = new NcpLeap(this);

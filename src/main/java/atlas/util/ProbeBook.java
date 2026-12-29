@@ -156,6 +156,10 @@ public final class ProbeBook {
                 }
             }
         }
+        // water runs over the place where the others stand, so it comes when they are done
+        if (plan.size() > 1 && plan.remove(Probe.WATER)) {
+            plan.add(Probe.WATER);
+        }
         return plan;
     }
 

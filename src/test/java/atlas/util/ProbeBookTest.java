@@ -50,6 +50,16 @@ public class ProbeBookTest {
         assertTrue(ProbeBook.plan(Group.BLOCKS, 20).isEmpty());
     }
 
+    @Test
+    public void waterComesLast() {
+        List<Probe> moves = ProbeBook.plan(Group.MOVES, 0);
+        assertEquals(Probe.WATER, moves.get(moves.size() - 1));
+        List<Probe> all = ProbeBook.plan(null, 0);
+        assertEquals(Probe.WATER, all.get(all.size() - 1));
+        assertEquals("M16", Probe.WATER.key());
+        assertEquals(Probe.WATER, ProbeBook.plan(Group.MOVES, 16).get(0));
+    }
+
     /** Somebody who runs one set only must have in it what its probes are compared with. */
     @Test
     public void whatIsComparedIsInTheSameSet() {

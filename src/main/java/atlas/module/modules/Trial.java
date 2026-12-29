@@ -13,6 +13,8 @@ abstract class Trial {
     protected boolean jump;
     protected boolean sneak;
     protected boolean sprint;
+    /** Where he is to walk to by himself, or null. */
+    protected net.minecraft.util.Vec3 toward;
 
     Need need() {
         return Need.NOTHING;
@@ -57,6 +59,11 @@ abstract class Trial {
     /** While the answer is waited for. @return null = as long as nobody puts him back it has passed */
     Result verdict(boolean time) {
         return time ? Result.PASSED : null;
+    }
+
+    /** How many ticks the clearing away may take. */
+    int patience() {
+        return 60;
     }
 
     /** Clears away after itself. @return whether that is done */

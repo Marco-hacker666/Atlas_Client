@@ -90,11 +90,11 @@ public final class ProbeProgress {
         return this.moved.contains(probe);
     }
 
-    /** Forgets these. @return the lines to keep */
-    public List<String> again(List<Probe> probes) {
+    /** Forgets these. @param unfinished also that he was taken to another world during one without a result @return the lines to keep */
+    public List<String> again(List<Probe> probes, boolean unfinished) {
         List<String> lines = new ArrayList<String>();
         for (Probe probe : probes) {
-            if (this.results.containsKey(probe) || this.moved.contains(probe)) {
+            if (this.results.containsKey(probe) || unfinished && this.moved.contains(probe)) {
                 lines.add(this.line(probe.name(), AGAIN));
             }
         }

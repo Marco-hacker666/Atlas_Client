@@ -62,7 +62,7 @@ public class ProbeProgressTest {
         ProbeProgress progress = new ProbeProgress("a");
         file.add(progress.note(Probe.JUMP, Result.PASSED));
         file.add(progress.note(Probe.PLACE, Result.PASSED));
-        file.addAll(progress.again(ProbeBook.plan(Group.MOVES, 0)));
+        file.addAll(progress.again(ProbeBook.plan(Group.MOVES, 0), true));
         assertEquals(3, file.size());
         ProbeProgress later = from("a", file);
         assertNull(later.results().get(Probe.JUMP));
@@ -78,6 +78,22 @@ public class ProbeProgressTest {
         List<String> file = Arrays.asList(progress.moved(Probe.QUIET_8));
         assertTrue(from("a", file).movedBefore(Probe.QUIET_8));
         assertTrue(from("a", file).left(ProbeBook.plan(Group.CLOCK, 0)).contains(Probe.QUIET_8));
+    }
+
+    /** Who tries one of them alone again and again has to find out as well that it is what takes him away. */
+    @Test
+    public void oneAloneKeepsWhatIsKnownOfAnUnfinishedOne() {
+        List<Probe> one = ProbeBook.plan(Group.CLOCK, 11);
+        ProbeProgress progress = new ProbeProgress("a");
+        progress.moved(one.get(0));
+        assertTrue(progress.again(one, false).isEmpty());
+        assertTrue(progress.movedBefore(one.get(0)));
+        progress.note(one.get(0), Result.KICKED);
+        assertEquals(1, progress.again(one, false).size());
+        assertNull(progress.results().get(one.get(0)));
+        progress.moved(one.get(0));
+        assertEquals(1, progress.again(one, true).size());
+        assertFalse(progress.movedBefore(one.get(0)));
     }
 
     @Test

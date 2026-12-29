@@ -33,7 +33,9 @@ import java.nio.file.Files;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Tries on a server with an unknown anticheat which small odd things it lets pass, one after the other with a pause between them, and
@@ -83,10 +85,15 @@ final class HoleProbe {
     private boolean tired;
     private File file;
     private ProbeProgress progress;
+    /** Of every server since the game was started: what is in the file may lag behind. */
+    private final Map<String, ProbeProgress> seen = new HashMap<String, ProbeProgress>();
     /** Somebody hit him in the middle of it: that one says nothing. */
     private boolean hit;
     private float fell;
     private int tries;
+    /** Has to clear away first, and is then done again from the start. */
+    private boolean redo;
+    private boolean ran;
     /** Measured before the first probe, with what the client asks for when somebody opens the statistics. */
     private volatile long askedAt;
     private static volatile int trip = -1;
@@ -132,15 +139,16 @@ final class HoleProbe {
             return;
         }
         this.load();
-        if (this.fly.probeAgain.getValue() || only > 0) {
+        boolean anew = this.fly.probeAgain.getValue();
+        if (anew || only > 0) {
             this.fly.probeAgain.setValue(false);
-            for (String line : this.progress.again(wanted)) {
+            for (String line : this.progress.again(wanted, anew)) {
                 this.keep(line);
             }
         }
         this.plan = this.progress.left(wanted);
         this.book.clear();
-        for (java.util.Map.Entry<Probe, Result> each : this.progress.results().entrySet()) {
+        for (Map.Entry<Probe, Result> each : this.progress.results().entrySet()) {
             this.book.note(each.getKey(), each.getValue());
         }
         String report = this.progress.report();
@@ -173,10 +181,12 @@ final class HoleProbe {
         net.minecraft.client.multiplayer.ServerData server = mc.getCurrentServerData();
         String address = server == null ? String.valueOf(mc.getNetHandler().getNetworkManager().getRemoteAddress()) : server.serverIP;
         String key = ProbeProgress.key(mc.isSingleplayer() ? null : address);
-        if (this.progress != null && this.progress.server().equals(key)) {
+        this.progress = this.seen.get(key);
+        if (this.progress != null) {
             return;
         }
         this.progress = new ProbeProgress(key);
+        this.seen.put(key, this.progress);
         try {
             if (PROGRESS.isFile()) {
                 for (String line : Files.readAllLines(PROGRESS.toPath(), StandardCharsets.UTF_8)) {
@@ -212,6 +222,7 @@ final class HoleProbe {
         TimerControl.release(this);
         Trial now = this.trial;
         this.trial = null;
+        this.redo = false;
         if (now != null) {
             now.end();
         }
@@ -311,9 +322,11 @@ final class HoleProbe {
         String brief = result == Result.SKIPPED ? "" : this.replies.brief();
         this.say(line + (brief.isEmpty() || result == Result.PASSED && brief.startsWith(ReplyLog.BLOCK) ? "" : " &8" + brief));
         this.write(line);
-        if (result != Result.SKIPPED) {
+        if (result != Result.SKIPPED || this.ran) {
+            // also of one that came to nothing: they say why
             this.writeReplies();
         }
+        this.ran = false;
         this.pause = result == Result.BACK ? LONG_PAUSE : PAUSE;
         this.tries = 0;
         if (++this.at >= this.plan.size()) {
@@ -405,14 +418,21 @@ final class HoleProbe {
         if (this.stage == Stage.PAUSED) {
             boolean stands = mc.currentScreen == null && mc.thePlayer.isEntityAlive() && mc.thePlayer.onGround;
             this.still = stands ? this.still + 1 : 0;
-            if (this.still >= WAIT) {
+            if (this.still >= WAIT && this.trial != null) {
+                this.next(Stage.TIDY);
+            } else if (this.still >= WAIT) {
                 this.settle();
             }
             return;
         }
         if (mc.currentScreen != null || !mc.thePlayer.isEntityAlive()) {
             // the one that was running is done again afterwards
-            this.endTrial();
+            if (this.trial != null && this.trial.owes()) {
+                TimerControl.release(this);
+                this.redo |= this.stage != Stage.TIDY;
+            } else {
+                this.endTrial();
+            }
             this.build.stop();
             this.next(Stage.PAUSED);
             this.say("waits, and goes on with " + this.probe().key() + " when the window is closed");
@@ -470,7 +490,10 @@ final class HoleProbe {
                 break;
             default:
                 if (this.trial.tidy(this.ticks) || this.ticks > this.trial.patience()) {
-                    if (this.hit && ++this.tries < TRIES) {
+                    if (this.redo) {
+                        this.endTrial();
+                        this.settle();
+                    } else if (this.hit && ++this.tries < TRIES) {
                         this.endTrial();
                         this.say(this.probe().key() + ": somebody hit you, once more");
                         this.next(Stage.READY);
@@ -597,6 +620,7 @@ final class HoleProbe {
         this.fell = 0.0F;
         this.reason = null;
         this.replies.begin(System.currentTimeMillis());
+        this.ran = true;
         this.next(Stage.GO);
         this.trial.begin();
     }
@@ -609,10 +633,10 @@ final class HoleProbe {
             this.build.input();
             return;
         }
-        mc.thePlayer.movementInput.moveStrafe = 0.0F;
         if (this.stage == Stage.PAUSED) {
             return;
         }
+        mc.thePlayer.movementInput.moveStrafe = 0.0F;
         if (this.stage == Stage.HOME) {
             walk(this.homeX, this.homeZ);
             return;

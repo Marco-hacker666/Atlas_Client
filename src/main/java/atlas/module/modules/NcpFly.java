@@ -59,7 +59,11 @@ final class NcpFly {
     }
 
     void start() {
-        this.leaves = false;
+        if (this.leaves) {
+            // on again before he came out of it: goes on from here
+            this.leaves = false;
+            return;
+        }
         this.went = false;
         this.turned = false;
         this.next(Stage.LAND);
@@ -85,6 +89,11 @@ final class NcpFly {
 
     boolean running() {
         return this.stage != Stage.OFF;
+    }
+
+    /** Off already, and only coming out of the last rest. */
+    boolean leaves() {
+        return this.leaves;
     }
 
     private void over(String why) {

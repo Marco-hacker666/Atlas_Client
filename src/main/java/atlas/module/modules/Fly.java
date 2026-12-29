@@ -420,6 +420,7 @@ public class Fly extends Module {
     public void onAnyPacket(PacketEvent event) {
         this.tunnel.arrives(event);
         this.omniFly.packet(event);
+        this.ncpFly.packet(event);
         if (event.getType() == EventType.RECEIVE && event.getPacket() instanceof net.minecraft.network.play.server.S01PacketJoinGame) {
             this.intaveLeap.joined();
             this.omniLeap.joined();
@@ -447,6 +448,11 @@ public class Fly extends Module {
         if (event.getType() == EventType.PRE && mc.thePlayer != null && mc.theWorld != null) {
             this.storing(this.isEnabled() && (this.keepsPushes() || this.mode.getValue() == CHAIN));
             this.modeChanged();
+            if (this.ncpFly.leaves() && this.mode.getValue() != NCP_FREE) {
+                // another mode waits until he has come out of the rest, or both would send
+                this.ncpFly.tick();
+                return;
+            }
             // at normal speed nothing would ever use it up
             this.bank.most = this.flightSpeed.getValue() <= 1.0F ? 0 : this.mode.getValue() == HAWK ? this.ladderBank.getValue() : this.timeBank.getValue();
             this.bank.speed = this.flightSpeed.getValue();
@@ -601,7 +607,6 @@ public class Fly extends Module {
         }
         this.omniLeap.input();
         this.omniFly.input();
-        this.ncpFly.input();
         this.holeProbe.input();
         this.ncpLeap.input();
         this.hawkLeap.input();
@@ -695,7 +700,6 @@ public class Fly extends Module {
             event.setCancelled(true);
             return;
         }
-        this.ncpFly.packet(event);
         this.omniFly.packet(event);
         if (event.getType() == EventType.RECEIVE && event.isCancelled() && event.getPacket() instanceof S08PacketPlayerPosLook) {
             // answered long ago: whatever flies by now has not been put back
@@ -736,7 +740,6 @@ public class Fly extends Module {
     @EventTarget(Priority.LOWEST)
     public void onOutgoing(PacketEvent event) {
         this.omniFly.send(event);
-        this.ncpFly.send(event);
         this.holeProbe.send(event);
     }
 
@@ -749,7 +752,35 @@ public class Fly extends Module {
     public void onTickAnyway(TickEvent event) {
         if (event.getType() == EventType.PRE && mc.thePlayer != null && mc.theWorld != null) {
             this.death.tick();
+            boolean closes = !this.isEnabled() && this.ncpFly.running();
+            if (closes) {
+                this.ncpFly.tick();
+            }
+            if (closes != this.closing) {
+                this.closing = closes;
+                this.moving(closes);
+            }
         }
+    }
+
+    /** Switched off during a rest in the air, the flight for NoCheatPlus comes out of it first: these go on for it. */
+    private boolean closing;
+
+    @EventTarget(value = Priority.LOWEST, whenDisabled = true)
+    public void onNcpKeys(atlas.events.MoveInputEvent event) {
+        if (mc.thePlayer != null) {
+            this.ncpFly.input();
+        }
+    }
+
+    @EventTarget(value = Priority.LOWEST, whenDisabled = true)
+    public void onNcpStrafe(StrafeEvent event) {
+        this.ncpFly.strafe(event);
+    }
+
+    @EventTarget(value = Priority.LOWEST, whenDisabled = true)
+    public void onNcpOutgoing(PacketEvent event) {
+        this.ncpFly.send(event);
     }
 
     @EventTarget(whenDisabled = true)
@@ -857,6 +888,9 @@ public class Fly extends Module {
 
     @EventTarget
     public void onStrafe(StrafeEvent event) {
+        if (this.ncpFly.running()) {
+            return;
+        }
         if (this.isEnabled() && this.omniLeaping) {
             this.omniLeap.strafe(event);
             return;
@@ -871,11 +905,6 @@ public class Fly extends Module {
         }
         if (this.isEnabled() && this.omniFlying) {
             this.omniFly.strafe(event);
-            return;
-        }
-        if (this.ncpFly.running()) {
-            // also for the one rest after it was switched off in the air
-            this.ncpFly.strafe(event);
             return;
         }
         if (this.isEnabled() && this.ncpLeaping) {

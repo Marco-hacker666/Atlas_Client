@@ -61,6 +61,11 @@ abstract class Trial {
         return time ? Result.PASSED : null;
     }
 
+    /** Whether it has left something in the world that it has to take away again. */
+    boolean owes() {
+        return false;
+    }
+
     /** How many ticks the clearing away may take. */
     int patience() {
         return 60;

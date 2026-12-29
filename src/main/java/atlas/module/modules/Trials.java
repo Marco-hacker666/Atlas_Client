@@ -164,8 +164,13 @@ final class Trials {
         return slot(stack -> ItemUtil.isBlock(stack) && stack.stackSize > 2 && ((ItemBlock) stack.getItem()).getBlock().isFullBlock());
     }
 
+    /** A Bukkit server drops the first turn after it has put somebody somewhere, so one that stays the same might never get there. */
+    private static final double SWAYS = 0.02;
+    private static boolean sway;
+
     private static boolean look(Object who, Vec3 at) {
-        Vec3 way = at.subtract(mc.thePlayer.getPositionEyes(1.0F));
+        sway = !sway;
+        Vec3 way = at.addVector(sway ? SWAYS : 0.0, 0.0, 0.0).subtract(mc.thePlayer.getPositionEyes(1.0F));
         return RotationHelper.request(who, (float) -Math.toDegrees(Math.atan2(way.xCoord, way.zCoord)),
                 (float) -Math.toDegrees(Math.atan2(way.yCoord, Math.hypot(way.xCoord, way.zCoord))), PRIORITY, RotationHelper.MOVE_LOOK, false,
                 RotationHelper.NO_LIMIT, FULL_TURN) != null;
@@ -670,6 +675,8 @@ final class Trials {
     private static final class WaterStep extends Trial {
         private static final int TRIES = 5;
         private static final int TURN = 4;
+        /** Killed or taken elsewhere in between: it is out of his reach then. */
+        private static final double FAR = 8.0;
         private final HoleProbe run;
         private int slotBefore = -1;
         private int wet;
@@ -739,21 +746,42 @@ final class Trials {
             return TRIES * (HoleProbe.answer() + 2 * TURN) + 120;
         }
 
+        private boolean full() {
+            net.minecraft.block.state.IBlockState there = mc.theWorld.getBlockState(this.source);
+            return there.getBlock().getMaterial() == net.minecraft.block.material.Material.water && there.getBlock().getMetaFromState(there) == 0;
+        }
+
+        @Override
+        boolean owes() {
+            return this.source != null;
+        }
+
         /** Takes the water back, from wherever it has pushed him to, and waits until the last of it has run dry. */
         @Override
         boolean tidy(int t) {
             if (this.source == null) {
                 return true;
             }
+            if (t == 1) {
+                // again from the start, also after it was interrupted
+                this.tries = 0;
+                this.next = TURN;
+                if (mc.thePlayer.getDistanceSq(this.source) > FAR * FAR) {
+                    this.source = null;
+                    return true;
+                }
+            }
             this.toward = this.middle(0.0);
-            net.minecraft.block.state.IBlockState there = mc.theWorld.getBlockState(this.source);
-            boolean full = there.getBlock().getMaterial() == net.minecraft.block.material.Material.water && there.getBlock().getMetaFromState(there) == 0;
-            if (!full) {
+            if (!this.full()) {
                 return t > TURN && !HoleProbe.wet(HoleProbe.waterRuns());
             }
             int empty = bucket(Items.bucket);
-            if (empty < 0 || this.tries >= TRIES) {
+            if (empty < 0) {
                 return t > TURN + HoleProbe.answer();
+            }
+            if (this.tries >= TRIES) {
+                // the last one has its time for an answer as well
+                return t >= this.next;
             }
             if (mc.thePlayer.inventory.currentItem != empty) {
                 hand(empty);
@@ -1196,6 +1224,8 @@ final class Trials {
         private BlockPos block;
         private int from;
         private int length;
+        /** Chosen before one is placed: afterwards there may be too few left to choose them again. */
+        private Block kind;
 
         Break(HoleProbe run, boolean blind) {
             super(run);
@@ -1203,13 +1233,11 @@ final class Trials {
         }
 
         /** One of his own, the topmost of a pile, so that nothing else hangs on it. */
-        private static BlockPos own() {
+        private BlockPos own() {
             BlockPos feet = LeapBuild.feet();
-            int slot = blocks();
-            Block own = slot < 0 ? null : ((ItemBlock) mc.thePlayer.inventory.getStackInSlot(slot).getItem()).getBlock();
             BlockPos found = null;
             for (BlockPos at : BlockPos.getAllInBox(feet.add(-3, 0, -3), feet.add(3, 2, 3))) {
-                if (own != null && mc.theWorld.getBlockState(at).getBlock() == own) {
+                if (mc.theWorld.getBlockState(at).getBlock() == this.kind) {
                     found = at;
                     if (mc.theWorld.isAirBlock(at.up())) {
                         break;
@@ -1221,7 +1249,9 @@ final class Trials {
 
         @Override
         boolean ready() {
-            return blocks() >= 0;
+            int slot = blocks();
+            this.kind = slot < 0 ? null : ((ItemBlock) mc.thePlayer.inventory.getStackInSlot(slot).getItem()).getBlock();
+            return this.kind != null;
         }
 
         @Override

@@ -7,6 +7,7 @@ import atlas.event.types.EventType;
 import atlas.event.types.Priority;
 import atlas.events.AttackEvent;
 import atlas.events.LoadWorldEvent;
+import atlas.events.KnockbackEvent;
 import atlas.events.PacketEvent;
 import atlas.events.StrafeEvent;
 import atlas.events.TickEvent;
@@ -62,7 +63,8 @@ public class Disabler extends Module {
             () -> this.against.getValue() != 0 && this.against.getValue() != CheckGaps.HAWK && this.noKnockback.getValue());
     public final IntProperty shieldQuiet = new IntProperty("shield-quiet", 1500, 500, 5000, this::shields);
     public final IntProperty shieldMost = new IntProperty("shield-most", 10000, 1000, 20000, this::shields);
-    public final BooleanProperty takeLast = new BooleanProperty("take-the-last", true, this::shields);
+    public final BooleanProperty takeLast = new BooleanProperty("take-the-last", true,
+            () -> this.shields() || this.against.getValue() == CheckGaps.HAWK);
     public final BooleanProperty doubleHit = new BooleanProperty("double-hit", false, () -> this.against.getValue() == CheckGaps.NCP);
     public final BooleanProperty hitEveryone = new BooleanProperty("hit-everyone", false,
             () -> this.against.getValue() == CheckGaps.NCP && this.doubleHit.getValue());
@@ -200,6 +202,11 @@ public class Disabler extends Module {
         if (event.getType() == EventType.PRE) {
             this.gaps.tick();
         }
+    }
+
+    @EventTarget(Priority.LOW)
+    public void onGapKnockback(KnockbackEvent event) {
+        this.gaps.knockback(event);
     }
 
     @EventTarget(Priority.LOW)

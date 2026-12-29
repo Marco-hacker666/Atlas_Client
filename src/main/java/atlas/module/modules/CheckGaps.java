@@ -2,6 +2,7 @@ package atlas.module.modules;
 
 import atlas.Atlas;
 import atlas.event.types.EventType;
+import atlas.events.KnockbackEvent;
 import atlas.events.PacketEvent;
 import atlas.events.StrafeEvent;
 import atlas.management.LagGuard;
@@ -424,6 +425,16 @@ final class CheckGaps {
             TimerControl.set(this, speed);
         } else if (owner == this) {
             TimerControl.release(this);
+        }
+    }
+
+    void knockback(KnockbackEvent event) {
+        if (this.side() == HAWK && this.push != null && this.leavesOut() && !event.isCancelled()
+                && (!this.module.takeLast.getValue() || !KnockbackMerge.landsWell(event.getX(), event.getY(), event.getZ(), DROP))) {
+            this.push = null;
+            event.setX(mc.thePlayer.motionX);
+            event.setY(mc.thePlayer.motionY);
+            event.setZ(mc.thePlayer.motionZ);
         }
     }
 

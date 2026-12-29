@@ -2,10 +2,9 @@ package atlas.util;
 
 import java.util.List;
 
-/** Where the kept pushes would take a player who holds forward and sprint: the first is used on the ground, each of the others when he is back at the height he started from. */
 public final class PushForecast {
     public final double blocks;
-    /** Health points on a plain server, which adds up every fall of the flight. */
+
     public final double damage;
     public final double highest;
     public final int ticks;
@@ -17,7 +16,6 @@ public final class PushForecast {
         this.ticks = ticks;
     }
 
-    /** @param pushes entries of arrival, x, y, z, oldest first */
     public static PushForecast of(List<double[]> pushes, float yaw) {
         double fx = -Math.sin(Math.toRadians(yaw));
         double fz = Math.cos(Math.toRadians(yaw));

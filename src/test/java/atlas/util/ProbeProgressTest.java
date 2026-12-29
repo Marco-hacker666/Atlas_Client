@@ -80,7 +80,6 @@ public class ProbeProgressTest {
         assertTrue(from("a", file).left(ProbeBook.plan(Group.CLOCK, 0)).contains(Probe.QUIET_8));
     }
 
-    /** Who tries one of them alone again and again has to find out as well that it is what takes him away. */
     @Test
     public void oneAloneKeepsWhatIsKnownOfAnUnfinishedOne() {
         List<Probe> one = ProbeBook.plan(Group.CLOCK, 11);

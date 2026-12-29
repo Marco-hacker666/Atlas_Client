@@ -41,7 +41,7 @@ public class TimeBankTest {
             ticks++;
             assertTrue(ticks < 100);
         }
-        // the first one only switches the clock
+
         assertEquals(20, ticks);
         assertTrue("never more than there was", bank.saved() >= 0.0);
     }

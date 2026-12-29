@@ -8,18 +8,13 @@ import atlas.util.MoveUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.BlockPos;
 
-/**
- * A flight that nothing has to push. Some anticheats compare each step with the one before it and forgive a single step that does
- * not fit. So the speed is set in single steps, a few ticks apart, and everything in between is an ordinary jump.
- */
 final class OmniLeap {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final double LOOK_AHEAD = 24.0;
-    /** One running step is 0.28 blocks. */
+
     private static final double AT_EDGE = 0.45;
     private static final int LONGEST_RUN = 120;
 
-    /** Tried: five minutes are enough after a leap without a jump in the air, nine are not after one with it. */
     private static final long REMEMBERS_MS = 5L * 60L * 1000L;
     private long lastLeap = -1L;
     private boolean lastLifted;
@@ -92,7 +87,6 @@ final class OmniLeap {
         return -1.0;
     }
 
-    /** Start of a tick. */
     void tick() {
         this.jump = false;
         if (this.stage == Stage.OFF) {
@@ -130,7 +124,7 @@ final class OmniLeap {
         if (this.stage == Stage.OFF) {
             return;
         }
-        // he steers with the mouse; keys to the side and sneaking do not fit to the plan
+
         mc.thePlayer.movementInput.moveForward = mc.gameSettings.keyBindBack.isKeyDown() && mc.currentScreen == null ? 0.0F : 1.0F;
         mc.thePlayer.movementInput.moveStrafe = 0.0F;
         mc.thePlayer.movementInput.jump = this.jump;

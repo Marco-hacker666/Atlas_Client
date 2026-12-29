@@ -1,18 +1,15 @@
 package atlas.util;
 
-/** Straight up at a given speed, then an ordinary fall: how high, how long and how far. */
 public final class LadderArc {
     private static final double GRAVITY = 0.08;
     private static final double DRAG = 0.98;
-    /** Sprinting in the air from a standstill. */
+
     private static final double PUSH = 0.0254;
     private static final double SLOWS = 0.91;
 
-    /** One tick after the other. */
     public static final class Step {
-        /** Up in the next step. */
         public double speed;
-        /** Blocks ahead so far. */
+
         public double ahead;
         private double across;
 
@@ -48,7 +45,6 @@ public final class LadderArc {
         this.blocks = step.ahead;
     }
 
-    /** Half hearts lost where he comes down on the height he started from. */
     public int damage() {
         return Math.max(0, (int) Math.ceil(this.height - 3.0));
     }

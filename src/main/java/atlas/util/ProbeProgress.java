@@ -11,10 +11,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * What the probe has found out about one server so far, so that it can go on after it was interrupted. It is kept as lines that are only
- * ever added to a file, and the last one about a probe counts: nothing is lost if the game closes in between.
- */
 public final class ProbeProgress {
     private static final String AGAIN = "AGAIN";
     private static final String MOVED = "MOVED";
@@ -33,13 +29,11 @@ public final class ProbeProgress {
         return this.server;
     }
 
-    /** Tells servers apart without writing down where somebody plays. */
     public static String key(String address) {
         String plain = address == null ? "" : address.trim().toLowerCase(Locale.ROOT);
         return plain.isEmpty() ? "local" : Integer.toHexString(plain.hashCode());
     }
 
-    /** A line of the file; those of other servers or of another version are passed over. */
     public void read(String line) {
         String[] parts = line.trim().split(" ");
         if (parts.length != 3 || !parts[0].equals(this.server)) {
@@ -76,12 +70,10 @@ public final class ProbeProgress {
         return line;
     }
 
-    /** @return the line to keep, or null: what he had no item or no room for is tried again next time */
     public String note(Probe probe, Result result) {
         return result == Result.SKIPPED ? null : this.line(probe.name(), result.name());
     }
 
-    /** He was in another world while this one ran. Once can be chance. @return the line to keep */
     public String moved(Probe probe) {
         return this.line(probe.name(), MOVED);
     }
@@ -90,7 +82,6 @@ public final class ProbeProgress {
         return this.moved.contains(probe);
     }
 
-    /** Forgets these. @param unfinished also that he was taken to another world during one without a result @return the lines to keep */
     public List<String> again(List<Probe> probes, boolean unfinished) {
         List<String> lines = new ArrayList<String>();
         for (Probe probe : probes) {
@@ -105,7 +96,6 @@ public final class ProbeProgress {
         return this.line(REPORT, name);
     }
 
-    /** The file all of it is written to, or null if there is none yet. */
     public String report() {
         return this.report;
     }
@@ -114,7 +104,6 @@ public final class ProbeProgress {
         return this.results;
     }
 
-    /** Those that have no result yet, in the same order. */
     public List<Probe> left(List<Probe> plan) {
         List<Probe> left = new ArrayList<Probe>();
         for (Probe probe : plan) {

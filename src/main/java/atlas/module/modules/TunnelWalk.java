@@ -45,7 +45,6 @@ final class TunnelWalk implements TunnelFlight.Blocks {
 
     private enum Stage { OFF, LOCK, STILL, SAVE, POST, FLY }
 
-    /** With saved time nothing at all comes in until it is used up; then the longest wait there may be. */
     private static final long LONGEST = 8000L;
     private boolean held;
     private boolean laidNow;
@@ -116,7 +115,7 @@ final class TunnelWalk implements TunnelFlight.Blocks {
         this.stage = Stage.OFF;
         this.flight = null;
         this.fly.bank.close();
-        // a block of this tick is compared with the look and the blocks around it in the step that follows: nothing may come in between
+
         this.ending = true;
         if (!this.laidNow) {
             this.finish();
@@ -125,14 +124,12 @@ final class TunnelWalk implements TunnelFlight.Blocks {
         }
     }
 
-    /** Until {@link #finish()} whatever comes in stays behind what waits already. */
     void arrives(PacketEvent event) {
         if (this.ending && event.getType() == atlas.event.types.EventType.RECEIVE) {
             this.hold.offer(event);
         }
     }
 
-    /** What is left to do after it was switched off; at the start of the next tick at the latest. */
     void finish() {
         this.laidNow = false;
         if (!this.ending) {
@@ -480,7 +477,7 @@ final class TunnelWalk implements TunnelFlight.Blocks {
             }
             this.lay(step.x, step.y, step.z, EnumFacing.getFront(step.face), step.cx, step.cy, step.cz);
             int least = Math.max(150, LIFE - Math.max(0, Ping.own()));
-// while everything waits anyway the blocks live as long as they like; afterwards the time gets shorter step by step
+
             if (this.placed > 4 && !this.held && this.delay > least) {
                 this.delay = Math.max(least, this.delay - 45);
                 this.hold.delay(this.delay);
@@ -490,7 +487,7 @@ final class TunnelWalk implements TunnelFlight.Blocks {
 
     private void spend() {
         this.fly.bank.spend();
-        // what has waited comes in with the next tick that lets anything in, before this one sends something
+
         if (this.held && this.fly.bank.saved() < 1.0) {
             this.held = false;
             this.hold.delay(this.delay);
@@ -502,7 +499,6 @@ final class TunnelWalk implements TunnelFlight.Blocks {
     }
 
     void input() {
-        // whoever runs up to the edge stands still from the first moment, not only once the server has answered
         if (this.stage == Stage.OFF || (this.stage == Stage.LOCK || this.stage == Stage.STILL) && !MoveUtil.isForwardPressed()) {
             return;
         }

@@ -27,7 +27,7 @@ public class AntiVoid extends Module {
     private double[] lastSafePosition = null;
     public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"BLINK", "TAKE_BACK"});
     private static final int TAKE_BACK = 1;
-    /** TAKE_BACK: how many ticks may be held before it is decided. */
+
     public final IntProperty takeBackTicks = new IntProperty("take-back-ticks", 18, 8, 60, () -> this.mode.getValue() == TAKE_BACK);
     private int heldTicks;
     private boolean safeBefore;
@@ -144,10 +144,8 @@ public class AntiVoid extends Module {
         }
     }
 
-    /** After this tick's move, before it is sent: held until there is ground below again, or taken back once it is clear that there will be none. */
     private void decide() {
         if (Atlas.blinkManager.getBlinkingModule() != BlinkModules.ANTI_VOID) {
-            // the first move that leads over the void is the first one that is held: the server still sees him on the edge
             if (this.isInVoid && this.safeBefore && this.canUseAntiVoid()) {
                 Atlas.blinkManager.setBlinkState(false, BlinkModules.AUTO_BLOCK);
                 Atlas.blinkManager.setBlinkState(true, BlinkModules.ANTI_VOID);
@@ -181,7 +179,6 @@ public class AntiVoid extends Module {
         if (event.getType() == atlas.event.types.EventType.PRE && this.wantsBack) {
             this.wantsBack = false;
             if (this.isEnabled() && mc.thePlayer != null) {
-                // he may step over the edge again at once
                 this.safeBefore = Atlas.blinkManager.takeBack(BlinkModules.ANTI_VOID);
             }
         }

@@ -15,11 +15,6 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Sends the start and the end of a block itself. The anticheats look at the aim only for those two, so a block that is
- * not under the crosshair needs a look for two single ticks and none in between.
- * A block that is stopped too early is finished by the server in the background, one at a time: that is the second block.
- */
 public final class FastMine {
     public static final class Target {
         public final BlockPos pos;
@@ -32,30 +27,26 @@ public final class FastMine {
     }
 
     public interface Helper {
-        /** A block of this kind next to main that can be hit from here, or null. */
         Target other(BlockPos main, Block kind, Set<BlockPos> skip);
 
-        /** Whether this block may be mined, also when the crosshair rests on it. */
         boolean wanted(BlockPos pos);
 
-        /** A look at this block in this tick's movement packet only; null when it cannot be hit or this tick looks elsewhere already. */
         Target look(Target target);
 
-        /** Takes the block away on the screen, at once or a little later; what the crosshair rests on now, or null. */
         Target broken(Target target);
     }
 
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final int UNKNOWN_PING = 250;
     private static final int HIDDEN_TICKS = 3;
-    /** A crosshair that rests on a block for this long is meant for it; before that it may only be passing. */
+
     private static final int MEANT_TICKS = 8;
 
     private final MineRules rules;
     private final Helper helper;
-    /** Two blocks at a time. */
+
     public boolean two = true;
-    /** Goes on next to the crosshair when nothing useful is under it. */
+
     public boolean silent = true;
     public int margin = 1;
 
@@ -71,10 +62,9 @@ public final class FastMine {
     private Block kind;
     private int hidden;
     private int rested;
-    /** Finished or in the background and not confirmed yet: hands off until that tick. */
+
     private final Map<BlockPos, Integer> waiting = new HashMap<BlockPos, Integer>();
 
-    /** One for each connection: the anticheat's sums live as long as the connection does. */
     public FastMine(MineRules.Kind kind, Helper helper) {
         this.rules = new MineRules(kind);
         this.helper = helper;
@@ -110,12 +100,6 @@ public final class FastMine {
         return (int) Math.ceil(Math.max(50, Math.min(1000, ping <= 0 ? UNKNOWN_PING : ping)) / 50.0);
     }
 
-    /**
-     * Once a tick while attack is held, before the movement packet.
-     *
-     * @param cross the block under the crosshair or null
-     * @return whether there is anything to swing at
-     */
     public boolean tick(Target cross) {
         this.tick++;
         this.rested = cross != null && this.cross != null && cross.pos.equals(this.cross.pos) ? this.rested + 1 : 0;
@@ -133,14 +117,12 @@ public final class FastMine {
         return true;
     }
 
-    /** On ticks without mining, so that pauses are counted. */
     public void idle() {
         this.tick++;
         this.last = null;
         this.drop();
     }
 
-    /** Only at the start of a tick: digging after the movement packet is out of order. */
     public void drop() {
         if (this.target != null && !gone(this.target.pos)) {
             BlockPos pos = this.target.pos;
@@ -150,9 +132,7 @@ public final class FastMine {
         this.hidden = 0;
     }
 
-    /** As the server will see it hit in this tick: by the crosshair itself or by a look. */
     private Target facing(Target t) {
-        // with a look at another block in this tick the server does not see him looking at the crosshair's one
         if (this.lookedAside != this.tick && this.cross != null && this.cross.pos.equals(t.pos)) {
             return this.cross;
         }
@@ -178,7 +158,6 @@ public final class FastMine {
         return this.begin(main);
     }
 
-    /** Hands a second block to the server's background. Takes the whole tick, so that the look goes there and back in two. */
     private boolean launch(BlockPos main) {
         Target second = this.helper.other(main, kindOf(main), this.waiting.keySet());
         if (!this.usable(second)) {
@@ -212,17 +191,17 @@ public final class FastMine {
             return false;
         }
         this.rules.mayStart(gap);
-        // no ABORT between them: the server would answer each with the block as it still is
+
         for (int i = this.rules.pairs(gap); i > 0; i--) {
             send(Action.START_DESTROY_BLOCK, next.pos, next.side);
             mc.thePlayer.swingItem();
         }
         this.last = next.pos;
         this.kind = kindOf(next.pos);
-        if (damage(next.pos) >= 1.0F) { // breaks at the START, a STOP would hit air
+        if (damage(next.pos) >= 1.0F) {
             send(Action.START_DESTROY_BLOCK, next.pos, next.side);
             this.atOnce = this.tick;
-            // on Intave it stays on the screen for some ticks
+
             this.waiting.put(next.pos, this.tick + pingTicks() + 4);
             this.helper.broken(next);
             return false;
@@ -233,7 +212,6 @@ public final class FastMine {
         return true;
     }
 
-    /** Between a worn tool's update and our answer Intave does not know the held item and takes any START or ABORT for a finished block; it is shown another slot. */
     private void otherHand(Runnable packets) {
         int tool = mc.thePlayer.inventory.currentItem;
         int other = this.rules.kind() == MineRules.Kind.INTAVE ? otherSlot(tool) : -1;
@@ -250,7 +228,6 @@ public final class FastMine {
         this.otherHand(() -> send(Action.START_DESTROY_BLOCK, next.pos, next.side));
     }
 
-    /** Intave forgets the timing of a block at any ABORT, whatever block it names. The server answers with that block, so it names one that stays. */
     private void stop(Target done) {
         if (this.rules.kind() == MineRules.Kind.INTAVE) {
             BlockPos at = this.neutral(done.pos);
@@ -284,7 +261,7 @@ public final class FastMine {
             return;
         }
         Target done = this.facing(this.target);
-        if (done == null) { // walked past it, or something is in the way
+        if (done == null) {
             if (++this.hidden > HIDDEN_TICKS) {
                 this.drop();
             }

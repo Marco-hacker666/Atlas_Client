@@ -32,7 +32,6 @@ public class PutBackTest {
         assertTrue(back.due());
     }
 
-    /** The server compares the square of the step, less the square of how fast he falls by its own count, with a hundred. */
     @Test
     public void farEnoughHoweverLongHeFlies() {
         double fall = 0.0;

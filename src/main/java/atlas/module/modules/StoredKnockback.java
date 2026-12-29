@@ -31,7 +31,6 @@ final class StoredKnockback {
     private static final Minecraft mc = Minecraft.getMinecraft();
     static final String NAME = "Fly";
 
-
     private static final Map<String, Integer> LIMITS = new ConcurrentHashMap<String, Integer>();
 
     private final Fly fly;
@@ -123,14 +122,11 @@ final class StoredKnockback {
         return learnt == null ? this.fly.mostPushes() : Math.min(learnt, this.fly.mostPushes());
     }
 
-    /** Another module saves him; the steps that are built to collect pushes are no reason to let them go. */
     private boolean othersCatch() {
         String catcher = Arbiter.catcher();
         return catcher != null && !Fly.BUILDS.equals(catcher);
     }
 
-    /** A kept push has been used and he has not landed since. */
-    /** In the air at the end of a flight, with no push left to catch him. */
     boolean comingDown() {
         boolean chained = this.chain != null && this.chain.stage() != FireballChain.Stage.OFF;
         return this.on && this.store.pushes() == 0 && (chained ? this.chain.stage() == FireballChain.Stage.FLY || this.chain.stage() == FireballChain.Stage.LAND : this.flown);
@@ -140,7 +136,6 @@ final class StoredKnockback {
         return this.store.pushes();
     }
 
-    /** When the first push that is kept came in, 0 with none. */
     long oldestPush() {
         java.util.List<double[]> kept = this.store.list();
         return kept.isEmpty() ? 0L : (long) kept.get(0)[0];
@@ -154,7 +149,6 @@ final class StoredKnockback {
         String count = (this.store.pushes() > 0 ? "&c" : "") + this.store.pushes() + "/" + this.limit();
         java.util.List<double[]> kept = this.store.list();
         if (kept.isEmpty() || mc.thePlayer == null) {
-            // a pull-back stops the store for a while, or for the whole world after two of them: say so instead of silently keeping nothing
             return LagGuard.capMs(NAME) <= 0L ? count + " paused" : count;
         }
         atlas.util.PushForecast there = this.forecast();
@@ -166,7 +160,6 @@ final class StoredKnockback {
         return atlas.util.PushForecast.of(this.store.list(), mc.thePlayer.rotationYaw);
     }
 
-    /** While the world stands still the last fireball hangs in front of the crosshair, although the server has long blown it up: click what is behind it. */
     void seeThrough() {
         if (this.on && !this.store.isEmpty() && mc.objectMouseOver != null && mc.objectMouseOver.entityHit instanceof net.minecraft.entity.projectile.EntityFireball) {
             mc.objectMouseOver = mc.thePlayer.rayTrace(mc.playerController.getBlockReachDistance(), 1.0F);
@@ -296,7 +289,6 @@ final class StoredKnockback {
         return packet.func_149149_c() != 0.0F || packet.func_149144_d() != 0.0F || packet.func_149147_e() != 0.0F;
     }
 
-    /** Set while the fireball chain decides when to let go. */
     FireballChain chain;
 
     FireballChain.Store asStore() {
@@ -316,7 +308,7 @@ final class StoredKnockback {
                 this.chain.tick();
                 return;
             }
-            // lets everything go; below is what follows from it
+
             this.chain.stop(mc.thePlayer.isDead ? "you died" : "stopped for " + Arbiter.catcher());
         }
         if (!this.on) {
@@ -381,8 +373,7 @@ final class StoredKnockback {
         synchronized (this.lock) {
             long oldest = this.store.oldest();
             LagGuard.pushLetGo(NAME, oldest == 0L ? 0L : System.currentTimeMillis() - oldest);
-            // what comes after the last push waits until he has landed, as long as saved time is left; but a server that has
-            // stopped sending waits for the answers, and there may be more pushes to come
+
             boolean sends = System.currentTimeMillis() - this.lastArrival < SILENT_MS;
             this.handOver(sends && this.fly.bank.saved() >= 1.0 ? () -> this.store.next(held -> held.packet instanceof S32PacketConfirmTransaction) : this.store::next);
         }

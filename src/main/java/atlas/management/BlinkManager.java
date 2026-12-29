@@ -35,14 +35,13 @@ public class BlinkManager {
     public volatile BlinkModules blinkModule = BlinkModules.NONE;
     public volatile boolean blinking = false;
     public Deque<Packet<?>> blinkedPackets = new ConcurrentLinkedDeque<>();
-    /** The thread that lets packets out at this moment. Only its own packets pass: an answer that another thread sends meanwhile would overtake the ones still held. */
+
     private volatile Thread releasing;
 
     private final Object queueLock = new Object();
 
     private volatile long blinkSince;
 
-    /** The state at the start of this tick; after this tick's movement packet has gone out it is the present one. */
     private LastSent tickStart;
     private boolean movedThisTick;
     private LastSent holdStart;
@@ -52,7 +51,7 @@ public class BlinkManager {
     private volatile boolean draining;
     private int drainPerTick;
     private long drainSince;
-    /** Whoever never stands still never catches up: after this long the rest goes at once. */
+
     private static final long LONGEST_DRAIN_MS = 60000L;
 
     public BlinkManager() {
@@ -68,7 +67,7 @@ public class BlinkManager {
             @Override
             public String owner() {
                 BlinkModules owner = blinkModule;
-                // a long hold goes on running out after its module has been switched off
+
                 return owner == BlinkModules.NONE || draining ? null : owner.moduleName();
             }
 
@@ -137,10 +136,6 @@ public class BlinkManager {
         this.end(packet -> false);
     }
 
-    /**
-     * Sends what may still go, in order, and drops the rest. The hold ends only after that, so that an answer given on the thread of
-     * the network meanwhile stays behind them. @return how many there were
-     */
     private int end(java.util.function.Predicate<Packet<?>> goes) {
         synchronized (this.queueLock) {
             int count = 0;
@@ -177,7 +172,6 @@ public class BlinkManager {
                 return false;
             }
             if (this.draining && this.blinkModule != module) {
-                // its module is off already: what is left goes at once, whoever needs the hold now must not be turned away for it
                 releaseAll();
             }
             if (this.blinkModule != BlinkModules.NONE && this.blinkModule != module) {
@@ -213,7 +207,7 @@ public class BlinkManager {
             end();
             return;
         }
-        // the hold ends with the last packet that goes out, not before the first: what another thread adds meanwhile stays behind them
+
         synchronized (this.queueLock) {
             if (!this.blinkedPackets.isEmpty()) {
                 ActionLedger.note(module.moduleName(), "release", this.blinkedPackets.size());
@@ -231,13 +225,12 @@ public class BlinkManager {
         }
     }
 
-    /** As if it had not happened: only the answers and slot changes go out, and the player stands where the server still sees him. At the start of a tick or from a send. */
     public boolean takeBack(BlinkModules module) {
         if (this.blinkModule != module || this.draining || this.holdStart == null || mc.thePlayer == null) {
             return false;
         }
         ActionLedger.note(module.moduleName(), "taken back", this.blinkedPackets.size());
-        // as in releaseAll: an answer that comes meanwhile stays behind the ones that go out here
+
         synchronized (this.queueLock) {
             Thread before = this.releasing;
             this.releasing = Thread.currentThread();
@@ -256,13 +249,11 @@ public class BlinkManager {
         return true;
     }
 
-    /** What has nothing to do with where he went: the answers, and what he did to his inventory, which has already happened on his screen. */
     static boolean outlivesTakeBack(Packet<?> packet) {
         return packet instanceof C0FPacketConfirmTransaction || packet instanceof C00PacketKeepAlive || packet instanceof C09PacketHeldItemChange
                 || packet instanceof C0EPacketClickWindow || packet instanceof C0DPacketCloseWindow;
     }
 
-    /** Lets a long hold out in steps: some at once, then a few each tick. Ticks spent standing still meanwhile are not sent at all, that is how it catches up. */
     public boolean drain(BlinkModules module, int first, int perTick) {
         if (this.blinkModule != module) {
             return false;
@@ -279,7 +270,6 @@ public class BlinkManager {
     }
 
     private void letOut(int moves) {
-        // the answers behind a move go with it
         for (Packet<?> packet; (packet = this.blinkedPackets.peek()) != null && (moves > 0 || !(packet instanceof C03PacketPlayer)); ) {
             this.blinkedPackets.poll();
             release(packet);
@@ -348,7 +338,6 @@ public class BlinkManager {
     @EventTarget
     public void onPacket(PacketEvent event) {
         if (event.getType() == EventType.RECEIVE && this.draining && event.getPacket() instanceof net.minecraft.network.play.server.S08PacketPlayerPosLook) {
-            // the module may be off by now, so nobody else throws away the steps that lead to where he no longer is
             mc.addScheduledTask(() -> {
                 if (this.draining) {
                     this.abortForSetback();

@@ -37,31 +37,27 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/**
- * Tries on a server with an unknown anticheat which small odd things it lets pass, one after the other with a pause between them, and
- * says so. Nothing in it does anything to other players or to the server, and nothing leaves the ground by more than a few blocks.
- */
 final class HoleProbe {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final File DIR = new File("./config/Atlas/");
     private static final File PROGRESS = new File(DIR, "probe-progress.txt");
     private static final int ROOM = 8;
     private static final int PAUSE = 30;
-    /** After a put-back: some servers hold him in place for three seconds then. */
+
     private static final int LONG_PAUSE = 100;
     private static final int LONGEST = 260;
     private static final int UNKNOWN = 500;
-    /** Farther away than this he goes back to where he began, without turning round. */
+
     private static final double AWAY = 0.3;
     private static final double NEAR = 0.12;
     private static final double SLOWLY = 1.2;
     private static final int EDGE = 3;
-    /** Water runs this far. */
+
     private static final int RUNS = 8;
-    /** After a window was closed. */
+
     private static final int WAIT = 30;
     private static final int TRIES = 3;
-    /** He hurts himself only from higher than this. */
+
     private static final float FALL = 3.0F;
     private static final String WET = "there is water where you stand: take it away or go somewhere dry, then switch it on again, it goes on from here";
 
@@ -85,20 +81,20 @@ final class HoleProbe {
     private boolean tired;
     private File file;
     private ProbeProgress progress;
-    /** Of every server since the game was started: what is in the file may lag behind. */
+
     private final Map<String, ProbeProgress> seen = new HashMap<String, ProbeProgress>();
-    /** Somebody hit him in the middle of it: that one says nothing. */
+
     private boolean hit;
     private float fell;
     private int tries;
-    /** Has to clear away first, and is then done again from the start. */
+
     private boolean redo;
     private boolean ran;
-    /** Measured before the first probe, with what the client asks for when somebody opens the statistics. */
+
     private volatile long askedAt;
     private static volatile int trip = -1;
     private String later;
-    /** What the server said when it threw him out. */
+
     private volatile String reason;
 
     HoleProbe(Fly fly) {
@@ -169,7 +165,6 @@ final class HoleProbe {
         this.say(String.format("%s%d probes, about %d seconds: keep your hands off", done > 0 ? "goes on with " + this.probe().key() + ", " : "", this.plan.size(), this.plan.size() * 8));
     }
 
-    /** Here is where he begins each of them: in the middle of the block, where water runs away from him to all sides alike. */
     private void settle() {
         this.homeX = Math.floor(mc.thePlayer.posX) + 0.5;
         this.homeZ = Math.floor(mc.thePlayer.posZ) + 0.5;
@@ -236,12 +231,11 @@ final class HoleProbe {
         this.fly.setEnabled(false);
     }
 
-    /** Also when the connection is gone: then the one that was running is what he was thrown out for. */
     void newWorld() {
         if (this.stage != Stage.OFF) {
             Probe now = this.probe();
             boolean ran = this.stage == Stage.GO || this.stage == Stage.WATCH;
-            // a game that ends takes him to another world as well: only what happens twice, or with a reason given, counts
+
             boolean tried = ran && (this.reason != null || this.progress.movedBefore(now));
             if (ran && !tried) {
                 this.keep(this.progress.moved(now));
@@ -323,7 +317,6 @@ final class HoleProbe {
         this.say(line + (brief.isEmpty() || result == Result.PASSED && brief.startsWith(ReplyLog.BLOCK) ? "" : " &8" + brief));
         this.write(line);
         if (result != Result.SKIPPED || this.ran) {
-            // also of one that came to nothing: they say why
             this.writeReplies();
         }
         this.ran = false;
@@ -336,7 +329,6 @@ final class HoleProbe {
         }
     }
 
-    /** Off the thread of the game. */
     void packet(PacketEvent event) {
         this.build.packet(event);
         if (this.stage != Stage.OFF && trip < 0 && event.getType() == EventType.RECEIVE && event.getPacket() instanceof S37PacketStatistics) {
@@ -358,7 +350,6 @@ final class HoleProbe {
         }
     }
 
-    /** The odd thing goes out now: what comes in after it is the answer. */
     void sent(String what) {
         this.replies.sent(what, System.currentTimeMillis());
     }
@@ -387,29 +378,24 @@ final class HoleProbe {
         return true;
     }
 
-    /** There and back, in milliseconds. */
     private static int trip() {
         return trip > 0 ? trip : Ping.own() > 0 ? Ping.own() : UNKNOWN;
     }
 
-    /** Ticks after which an answer is there, with some more for a line that is not steady. */
     static int answer() {
         return 14 + Math.min(2000, trip() + trip() / 2) / 50;
     }
 
-    /** Whether it is on or not: what was left to say when the connection was lost. */
     void always() {
         if (this.later != null && mc.thePlayer != null && mc.thePlayer.ticksExisted > 40) {
             this.say(this.later);
             this.later = null;
             if (this.stage == Stage.OFF && this.fly.probing()) {
-                // still on from before: the next time he switches it on it has to begin again
                 this.fly.setEnabled(false);
             }
         }
     }
 
-    /** Start of a tick. */
     void tick() {
         if (this.stage == Stage.OFF) {
             return;
@@ -426,7 +412,6 @@ final class HoleProbe {
             return;
         }
         if (mc.currentScreen != null || !mc.thePlayer.isEntityAlive()) {
-            // the one that was running is done again afterwards
             if (this.trial != null && this.trial.owes()) {
                 TimerControl.release(this);
                 this.redo |= this.stage != Stage.TIDY;
@@ -458,7 +443,6 @@ final class HoleProbe {
                 break;
             case HOME:
                 if (this.away() < NEAR || this.ticks > 80 || edge()) {
-                    // once is enough, if something is in the way he goes on from where he is
                     this.tired = this.away() > AWAY;
                     this.next(Stage.READY);
                     this.still = this.pause;
@@ -529,7 +513,6 @@ final class HoleProbe {
         }
     }
 
-    /** Whether there is water or lava within so many blocks of him. */
     static boolean wet(int far) {
         BlockPos feet = LeapBuild.feet();
         for (BlockPos at : BlockPos.getAllInBox(feet.add(-far, -1, -far), feet.add(far, 1, far))) {
@@ -555,7 +538,6 @@ final class HoleProbe {
         return Math.hypot(this.homeX - mc.thePlayer.posX, this.homeZ - mc.thePlayer.posZ);
     }
 
-    /** Nothing to stand on a few blocks from here, in any direction. */
     private static boolean edge() {
         for (EnumFacing side : EnumFacing.HORIZONTALS) {
             boolean ground = false;
@@ -651,7 +633,6 @@ final class HoleProbe {
         mc.thePlayer.movementInput.jump = now != null && now.jump;
     }
 
-    /** Towards a place without turning round. */
     private static void walk(double toX, double toZ) {
         double far = Math.hypot(toX - mc.thePlayer.posX, toZ - mc.thePlayer.posZ);
         mc.thePlayer.movementInput.moveForward = 0.0F;
@@ -664,7 +645,7 @@ final class HoleProbe {
         double yaw = Math.toRadians(mc.thePlayer.rotationYaw);
         double forward = z * Math.cos(yaw) - x * Math.sin(yaw);
         double left = x * Math.cos(yaw) + z * Math.sin(yaw);
-        // the last bit slowly, which only somebody who sneaks can do; against water it takes all he has
+
         boolean near = far < SLOWLY && !mc.thePlayer.isInWater();
         float pace = near ? 0.3F : 1.0F;
         mc.thePlayer.movementInput.moveForward = Math.abs(forward) > 0.38 ? (float) Math.signum(forward) * pace : 0.0F;

@@ -37,7 +37,7 @@ public class Blink extends Module {
     public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"DEFAULT", "PULSE", "LONG"});
 
     private static final int LONG = 2;
-    /** LONG: how much goes out at once when it ends, then how much each tick; and the longest hold. */
+
     public final IntProperty longFirst = new IntProperty("long-first", 18, 1, 80, () -> this.mode.getValue() == LONG);
     public final IntProperty longPerTick = new IntProperty("long-per-tick", 1, 1, 4, () -> this.mode.getValue() == LONG);
     public final IntProperty longSeconds = new IntProperty("long-seconds", 10, 1, 25, () -> this.mode.getValue() == LONG);
@@ -124,7 +124,6 @@ public class Blink extends Module {
             return;
         }
         if (this.longOn != (this.mode.getValue() == LONG)) {
-            // LONG ends in its own way and may take a while for it; from another mode it begins at once
             boolean over = this.longOn;
             this.setEnabled(false);
             if (!over) {

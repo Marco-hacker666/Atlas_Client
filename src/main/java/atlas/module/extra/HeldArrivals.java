@@ -48,7 +48,6 @@ public final class HeldArrivals {
         }, new PacketHolds.Lease() {
             @Override
             public String owner() {
-                // the module may be off for the rest of the tick in which the hold is brought to its end
                 return closing ? null : module;
             }
 
@@ -69,7 +68,6 @@ public final class HeldArrivals {
         this.on = true;
     }
 
-    /** The module is off, but {@link #end()} comes only with the next tick. */
     public void closing() {
         this.closing = true;
     }
@@ -177,7 +175,6 @@ public final class HeldArrivals {
         return up;
     }
 
-    /** Many plugins say "stop flying" before "no more flying"; the first one is already the end. Set once the flight has really begun. */
     public volatile boolean landingIsTheEnd;
 
     public boolean pumpBeforeFlightEnds() {

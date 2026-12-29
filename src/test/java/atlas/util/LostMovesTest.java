@@ -78,7 +78,6 @@ public class LostMovesTest {
         assertTrue(lost.apart());
     }
 
-    /** What goes up in one step has to come down by the same as gravity takes it, and too little for the plugins to be told. */
     @Test
     public void theHoverIsWhatGravityDoes() {
         assertEquals(-LostMoves.DOWN, (LostMoves.DOWN - 0.08) * 0.98, 1.0E-9);

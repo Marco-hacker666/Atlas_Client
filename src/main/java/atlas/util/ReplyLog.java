@@ -4,10 +4,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
-/** What the server said while something was tried, and when: each thing in its own line, only the many confirmations are counted together. */
 public final class ReplyLog {
     private static final int MOST = 40;
-    /** Said to every click on a block anyway: anything else tells more. */
+
     public static final String BLOCK = "block at ";
 
     private final List<String> lines = new ArrayList<String>();
@@ -45,10 +44,8 @@ public final class ReplyLog {
         }
     }
 
-    /** The odd thing itself. */
     public synchronized void sent(String what, long now) {
         if (this.first == null) {
-            // what is answered is the last thing before the answer
             this.asked = now;
         }
         this.add(now, ">", what);
@@ -85,7 +82,6 @@ public final class ReplyLog {
         return this.confirmed;
     }
 
-    /** How the confirmations came, or null if there were none. */
     public synchronized String rhythm() {
         if (this.confirmed == 0) {
             return null;
@@ -97,7 +93,6 @@ public final class ReplyLog {
         return this.confirmed + " confirmations" + often + ", " + ids + (this.refused > 0 && this.refused < this.confirmed ? ", " + this.refused + " say no" : "");
     }
 
-    /** The first answer to it in a few words. */
     public synchronized String brief() {
         if (this.first == null) {
             return "";

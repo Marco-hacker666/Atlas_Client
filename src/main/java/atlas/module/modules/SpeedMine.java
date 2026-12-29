@@ -107,7 +107,6 @@ public class SpeedMine extends Module implements FastMine.Helper {
         }
         this.tick++;
         if (this.mode.getValue() != FAST) {
-            // only Intave's holes open late; one that is left over would open in whatever stands there by then
             this.holes.clear();
         }
         if (this.mode.getValue() >= FAST) {
@@ -181,7 +180,6 @@ public class SpeedMine extends Module implements FastMine.Helper {
         return found == null ? null : found.target;
     }
 
-    /** While a tunnel is dug, the floor and the ceiling the crosshair sweeps over stay. Whoever stands still or keeps looking there means it. */
     @Override
     public boolean wanted(BlockPos pos) {
         return this.shape() != SecondBlock.Shape.PATH || this.sinceTunnel > TUNNEL_TICKS || mc.thePlayer.movementInput.moveForward <= 0.0F || SecondBlock.inPath(pos);
@@ -199,7 +197,6 @@ public class SpeedMine extends Module implements FastMine.Helper {
         return this.look == null ? null : this.look.target;
     }
 
-    /** Another module looks somewhere for the server. */
     private boolean turnedByOthers() {
         return RotationHelper.askedByOther(this, 0) || RotationState.isActived() && RotationState.getSmoothedYaw() != this.moveYaw;
     }
@@ -219,7 +216,6 @@ public class SpeedMine extends Module implements FastMine.Helper {
         return cross();
     }
 
-    /** Start of a tick: opens the holes that are due, and lets go when the button is up or somebody is under the crosshair. */
     private void beforeMining() {
         this.holes.entrySet().removeIf(hole -> {
             if (hole.getValue() > this.tick) {
@@ -251,7 +247,6 @@ public class SpeedMine extends Module implements FastMine.Helper {
         }
     }
 
-    /** Called every tick where the game would go on digging. */
     @EventTarget(Priority.LOW)
     public void onHitBlock(HitBlockEvent event) {
         if (!this.isEnabled() || this.mode.getValue() < FAST || event.isCancelled() || !holding()
@@ -260,7 +255,6 @@ public class SpeedMine extends Module implements FastMine.Helper {
         }
         event.setCancelled(true);
         if (((IAccessorPlayerControllerMP) mc.playerController).getIsHittingBlock()) {
-            // switched on in the middle of the game's own digging: that ends first
             mc.playerController.resetBlockRemoving();
         }
         this.mining = true;
@@ -299,7 +293,6 @@ public class SpeedMine extends Module implements FastMine.Helper {
         }
     }
 
-    /** The holes that are due belong to the old world. */
     @EventTarget(whenDisabled = true)
     public void onLoadWorld(LoadWorldEvent event) {
         this.holes.clear();
@@ -308,7 +301,6 @@ public class SpeedMine extends Module implements FastMine.Helper {
         this.fast = null;
     }
 
-    /** The game's own digging stands aside for a block that is mined here. */
     public static boolean minesItself(BlockPos pos) {
         SpeedMine module = atlas.Atlas.moduleManager == null ? null : (SpeedMine) atlas.Atlas.moduleManager.modules.get(SpeedMine.class);
         return module != null && module.isEnabled() && module.mode.getValue() >= FAST && pos != null && holding();

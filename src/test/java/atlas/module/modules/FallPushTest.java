@@ -6,7 +6,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class FallPushTest {
-    /** Jumping off a step of this height: how far down it goes, and how much of that is the last tick. */
     private static double[] jumpDown(double step) {
         double y = step;
         double up = 0.42F;

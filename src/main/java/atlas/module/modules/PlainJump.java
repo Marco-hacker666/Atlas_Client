@@ -53,13 +53,11 @@ final class PlainJump {
     private int airJumps;
     private boolean budgetOnTop;
 
-    /** What the jump belongs to. */
     interface Host {
         String name();
 
         void over();
 
-        /** 4 = fireball alone, 5 = jump, 6 = both. */
         int kind();
 
         int airJumps();
@@ -72,12 +70,10 @@ final class PlainJump {
         default void steppedFar() {
         }
 
-        /** Steered with the mouse, whatever keys are down. */
         default boolean viewOnly() {
             return false;
         }
 
-        /** A jump in the air: when he falls this fast, up and forward with that. */
         default double[] airJump() {
             return new double[]{AIR_FALL, AIR_UP, AIR_FORWARD};
         }
@@ -89,7 +85,7 @@ final class PlainJump {
     private int looked;
     private int slotBefore = -1;
     private float way;
-    /** What the server forgives is spent for every module that jumps like this. */
+
     private static volatile long used = -1L;
     private static volatile long joined = System.currentTimeMillis();
     private boolean sneaks;
@@ -102,13 +98,11 @@ final class PlainJump {
         this.end();
     }
 
-    /** How much of the big step the server forgives by now, 0 to 1. */
     static double ready() {
         long now = System.currentTimeMillis();
         return JumpBudget.part(JumpBudget.cost(FORWARD, UP), JumpBudget.there(used < 0L ? -1L : now - used, now - joined));
     }
 
-    /** Seconds until all of it is forgiven again. */
     static int readyIn() {
         long now = System.currentTimeMillis();
         return (int) Math.max(0L, Math.max(used < 0L ? 0L : used + FORGIVEN_MS - now, joined + JOINED_MS - now) + 999L) / 1000;
@@ -163,17 +157,14 @@ final class PlainJump {
         return -1;
     }
 
-    /** Off the ground for good: the run-up is over. */
     boolean away() {
         return this.stage == Stage.AWAY || this.stage == Stage.FLYING;
     }
 
-    /** No jump in the air left. */
     boolean comingDown() {
         return this.away() && this.airJumps == 0;
     }
 
-    /** The one step in which he has to sneak. */
     boolean sneaking() {
         return this.sneaks;
     }

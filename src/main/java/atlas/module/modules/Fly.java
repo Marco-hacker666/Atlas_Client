@@ -80,15 +80,15 @@ public class Fly extends Module {
     public final IntProperty maxHold = new IntProperty("max-hold", 5000, 500, 12000, () -> mode.getValue() == STORED);
 
     public final IntProperty fallMost = new IntProperty("fall-pushes", 12, 1, 12, () -> this.mode.getValue() == FALL);
-    /** How many pushes are collected by itself, with three blocks each; 0 = only by hand. */
+
     public final IntProperty fallBuild = new IntProperty("fall-build", 4, 0, 10, () -> this.mode.getValue() == FALL);
-    /** Off: also builds more than he would survive, for whoever lands in water or eats meanwhile. */
+
     public final BooleanProperty fallSafe = new BooleanProperty("fall-safe", true, () -> this.mode.getValue() == FALL && this.fallBuild.getValue() > 0);
     public final IntProperty fallHold = new IntProperty("fall-max-hold", 28000, 2000, 28000, () -> this.mode.getValue() == FALL);
     private final FallPush fallPush = new FallPush();
     private final FallBuild build = new FallBuild(this);
     private boolean collecting;
-    /** Once each time the mode is switched on. A new world does not start it again: he may stand in a lobby by then. */
+
     private boolean built;
 
     int keptPushes() {
@@ -99,7 +99,6 @@ public class Fly extends Module {
         return this.stored.oldestPush();
     }
 
-    /** No key, no movement, nothing being built: a tick that would tell the server nothing. */
     boolean standsStill() {
         return !this.build.busy() && !this.fallPush.busy() && mc.currentScreen == null && !MoveUtil.isForwardPressed() && !mc.gameSettings.keyBindBack.isKeyDown() && !mc.gameSettings.keyBindLeft.isKeyDown()
                 && !mc.gameSettings.keyBindRight.isKeyDown() && !mc.gameSettings.keyBindJump.isKeyDown() && Math.hypot(mc.thePlayer.motionX, mc.thePlayer.motionZ) < 0.003;
@@ -115,7 +114,7 @@ public class Fly extends Module {
     public final IntProperty leapLifts = new IntProperty("leap-lifts", 1, 0, 6, () -> this.mode.getValue() == OMNI);
     public final FloatProperty leapLift = new FloatProperty("leap-lift", 0.29F, 0.1F, 1.0F, () -> this.mode.getValue() == OMNI && this.leapLifts.getValue() > 0);
     public final IntProperty leapAirJumps = new IntProperty("leap-air-jumps", 5, 0, 6, () -> this.mode.getValue() == INTAVE);
-    /** Blocks in the step that comes out from under the roof. */
+
     public final FloatProperty roofSpeed = new FloatProperty("roof-speed", 4.0F, 1.0F, 8.0F, () -> this.mode.getValue() == NCP);
     public final BooleanProperty roofBuild = new BooleanProperty("roof-build", true, () -> this.mode.getValue() == NCP);
     public final FloatProperty ladderLaunch = new FloatProperty("ladder-launch", 7.0F, 1.0F, 7.5F, () -> this.mode.getValue() == HAWK);
@@ -126,17 +125,17 @@ public class Fly extends Module {
     public final FloatProperty omniUp = new FloatProperty("omni-up", 0.5F, 0.1F, 1.0F, () -> this.mode.getValue() == OMNI_FREE);
     public final BooleanProperty omniKickSafe = new BooleanProperty("omni-kick-safe", true, () -> this.mode.getValue() == OMNI_FREE);
     private final OmniFly omniFly = new OmniFly(this);
-    /** Blocks in the first tick of each glide; it slows down by itself from there. */
+
     public final FloatProperty ncpSpeed = new FloatProperty("ncp-speed", 3.0F, 0.5F, 9.0F, () -> this.mode.getValue() == NCP_FREE);
-    /** Empty packets more in each tick while he rests in the air. */
+
     public final IntProperty ncpPackets = new IntProperty("ncp-packets", 2, 0, 2, () -> this.mode.getValue() == NCP_FREE);
     private final NcpFly ncpFly = new NcpFly(this);
     private boolean ncpFlying;
     private boolean omniFlying;
     public final ModeProperty probeSet = new ModeProperty("probe-set", 0, new String[]{"MOVES", "CLOCK", "PACKETS", "BLOCKS", "ALL"}, () -> this.mode.getValue() == PROBE);
-    /** Only the one with this number in its set, 0 = all. */
+
     public final IntProperty probeOnly = new IntProperty("probe-only", 0, 0, 20, () -> this.mode.getValue() == PROBE);
-    /** Switches itself off again. */
+
     public final BooleanProperty probeAgain = new BooleanProperty("probe-again", false, () -> this.mode.getValue() == PROBE);
     private final HoleProbe holeProbe = new HoleProbe(this);
     private boolean probing;
@@ -151,12 +150,11 @@ public class Fly extends Module {
 
     private int lastMode = -1;
 
-    /** Ends what the mode before was doing before the new one begins, so that it does not stand in its way. */
     private void modeChanged() {
         int now = this.isEnabled() ? this.mode.getValue() : -1;
         if (now != this.lastMode) {
             this.lastMode = now;
-            // the mode before may have left the clock running fast; what is saved stays
+
             this.bank.normal();
             this.leaping(false, false);
             this.leapingFromBlocks(false, false);
@@ -243,7 +241,6 @@ public class Fly extends Module {
         }
     }
 
-    /** STORED_KNOCKBACK, FALL_PUSH: pushes are kept and used over a drop. */
     private boolean keepsPushes() {
         return this.mode.getValue() == STORED || this.mode.getValue() == FALL;
     }
@@ -256,7 +253,6 @@ public class Fly extends Module {
         return this.mode.getValue() == FALL ? this.fallHold.getValue() : this.maxHold.getValue();
     }
 
-    /** How far down there must be nothing before a push is used. Jumping down to collect one must not use one up. */
     double pushDrop() {
         return this.mode.getValue() == FALL ? 5.0 : 3.0;
     }
@@ -279,19 +275,16 @@ public class Fly extends Module {
         }
     }
 
-    /** Kept pushes: ticks saved while standing still, and how fast they are used in the air. */
     public final IntProperty timeBank = new IntProperty("time-bank", 18, 0, 50, this::savesTime);
     public final FloatProperty flightSpeed = new FloatProperty("flight-speed", 2.0F, 1.0F, 3.0F, () -> this.savesTime() && this.timeBank.getValue() > 0 || this.mode.getValue() == HAWK && this.ladderBank.getValue() > 0);
     final atlas.module.extra.TimeBank bank = new atlas.module.extra.TimeBank();
     public final BooleanProperty waterLanding = new BooleanProperty("water-landing", true, () -> this.keepsPushes() || this.mode.getValue() == CHAIN || this.mode.getValue() == INTAVE || this.mode.getValue() == HAWK);
     private final atlas.module.extra.WaterLanding water = new atlas.module.extra.WaterLanding();
 
-    /** Landing costs nothing: there is a bucket for it. */
     boolean landsInWater() {
         return this.waterLanding.getValue() && atlas.module.extra.WaterLanding.bucket() >= 0;
     }
 
-    /** The server is told a look that is not his: running on at full speed would not fit to it. */
     boolean pouring() {
         return this.water.busy();
     }
@@ -380,7 +373,6 @@ public class Fly extends Module {
         }
     }
 
-    /** Switched off or to another mode in the middle: no more throws, the slot he had, and what was kept goes on. */
     private void endChain() {
         this.chained = false;
         if (this.stored.chain != null && this.stored.chain.stage() != FireballChain.Stage.OFF) {
@@ -388,7 +380,6 @@ public class Fly extends Module {
         }
     }
 
-    /** Throw, keep, fly. */
     public FireballChain chain() {
         if (this.stored.chain == null) this.stored.chain = new FireballChain(this.stored.asStore(), this.bank);
         return this.stored.chain;
@@ -434,7 +425,6 @@ public class Fly extends Module {
             this.omniFly.always();
             this.holeProbe.always();
             if (!this.isEnabled()) {
-                // he may have landed and be off already: back to what he held
                 this.water.tick(false);
             }
         }
@@ -449,11 +439,10 @@ public class Fly extends Module {
             this.storing(this.isEnabled() && (this.keepsPushes() || this.mode.getValue() == CHAIN));
             this.modeChanged();
             if (this.ncpFly.leaves() && this.mode.getValue() != NCP_FREE) {
-                // another mode waits until he has come out of the rest, or both would send
                 this.ncpFly.tick();
                 return;
             }
-            // at normal speed nothing would ever use it up
+
             this.bank.most = this.flightSpeed.getValue() <= 1.0F ? 0 : this.mode.getValue() == HAWK ? this.ladderBank.getValue() : this.timeBank.getValue();
             this.bank.speed = this.flightSpeed.getValue();
             this.chaining();
@@ -474,7 +463,7 @@ public class Fly extends Module {
                 this.build.stop(null);
             }
             this.build.tick();
-            // before the pushes are looked at: with the last round done nothing else may seem to catch him
+
             this.buildingMarks(this.build.busy());
             this.stored.tick();
             this.water.tick(this.waterLanding.getValue() && this.isEnabled() && !this.build.busy() && (this.stored.comingDown() || this.intaveLeap.comingDown() || this.hawkLeap.comingDown()));
@@ -617,7 +606,6 @@ public class Fly extends Module {
             this.tunnel.input();
         }
         if (this.isEnabled() && this.mode.getValue() == CHAIN && this.chain().throwsNow()) {
-            // stay where the blasts are meant for
             mc.thePlayer.movementInput.moveForward = 0.0F;
             mc.thePlayer.movementInput.moveStrafe = 0.0F;
             mc.thePlayer.movementInput.jump = false;
@@ -649,7 +637,6 @@ public class Fly extends Module {
         }
     }
 
-    /** While the chain throws or the steps are built, the view for the server is not the player's: his clicks and slot changes would go to the wrong place. */
     private boolean loadingChain() {
         return this.build.busy() || this.ncpLeap.building() || this.hawkLeap.building() || this.holeProbe.running() || this.tunnelling && this.tunnel.flying() || this.isEnabled() && this.mode.getValue() == CHAIN && this.stored.chain != null && this.stored.chain.throwsNow();
     }
@@ -702,7 +689,6 @@ public class Fly extends Module {
         }
         this.omniFly.packet(event);
         if (event.getType() == EventType.RECEIVE && event.isCancelled() && event.getPacket() instanceof S08PacketPlayerPosLook) {
-            // answered long ago: whatever flies by now has not been put back
             return;
         }
         this.stored.packet(event);
@@ -736,7 +722,6 @@ public class Fly extends Module {
         this.window.packet(event);
     }
 
-    /** After everybody who may still want to keep the packet. */
     @EventTarget(Priority.LOWEST)
     public void onOutgoing(PacketEvent event) {
         this.omniFly.send(event);
@@ -763,7 +748,6 @@ public class Fly extends Module {
         }
     }
 
-    /** Switched off during a rest in the air, the flight for NoCheatPlus comes out of it first: these go on for it. */
     private boolean closing;
 
     @EventTarget(value = Priority.LOWEST, whenDisabled = true)
@@ -789,7 +773,7 @@ public class Fly extends Module {
         this.stored.newWorld();
         this.water.newWorld();
         this.bank.close();
-        // it stays marked as begun, so that Fly switches itself off instead of throwing again in the new world
+
         if (this.stored.chain != null && this.stored.chain.stage() != FireballChain.Stage.OFF) {
             this.stored.chain.stop("a new world");
         }

@@ -7,7 +7,6 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 public class RoofExitTest {
-    /** What the server lets him do: the first step is remembered, and each later one takes 7 percent of that. */
     private static void fits(double speed) {
         RoofExit exit = new RoofExit();
         double allowed = exit.first(speed) * 0.98;
@@ -79,11 +78,10 @@ public class RoofExitTest {
 
     @Test
     public void looksAsFarUpAsTheServer() {
-        // standing: his head ends 0.2 below a roof two blocks high
         assertEquals(6.0, 5.8 + RoofExit.margin(5.8, 0.0), 1.0E-6);
-        // on a slab under a roof that is two and a half blocks above it nothing is in the way
+
         assertTrue(6.3 + RoofExit.margin(6.3, 0.0) < 7.0);
-        // jumping he looks half a block into it
+
         assertEquals(6.5, 5.8 + RoofExit.margin(5.8, 0.42), 1.0E-6);
     }
 }

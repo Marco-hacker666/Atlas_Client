@@ -1,19 +1,14 @@
 package atlas.util;
 
-/**
- * Which place a Bukkit server last told its plugins about, going by the packets sent to it. It tells them of a move only once it adds up
- * to more than a sixteenth of a block or ten degrees. NoCheatPlus finds the beginning of a move among the last sixty packets; when it is
- * older than that it can not tell any more how somebody got away from there.
- */
 public final class LostMoves {
     private static final double FAR = 1.0 / 256.0;
     private static final float TURN = 10.0F;
-    /** So many packets it remembers, and some more in case one gets lost on the way. */
+
     private static final int REMEMBERED = 60;
     private static final int SPARE = 3;
-    /** Up by this, and gravity takes him down by the same in the next tick. */
+
     public static final double DOWN = 0.0784 / 1.98;
-    /** The least the plugins are told of, with some to spare. */
+
     public static final double SEEN = 0.09;
 
     private double toldX;
@@ -29,12 +24,10 @@ public final class LostMoves {
     private boolean known;
     private int since;
 
-    /** The server has put him somewhere: the next place he sends is the one it starts from. */
     public synchronized void putBack() {
         this.known = false;
     }
 
-    /** A movement packet that says nothing about where he is. */
     public synchronized void empty() {
         this.since++;
     }
@@ -74,12 +67,10 @@ public final class LostMoves {
         }
     }
 
-    /** Whether the server has him exactly there. */
     public synchronized boolean at(double x, double y, double z) {
         return this.known && this.x == x && this.y == y && this.z == z;
     }
 
-    /** Whether he is somewhere else for the server than for its plugins. */
     public synchronized boolean apart() {
         return this.known && (this.x != this.toldX || this.y != this.toldY || this.z != this.toldZ);
     }

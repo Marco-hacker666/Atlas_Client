@@ -11,15 +11,11 @@ import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.BlockPos;
 import net.minecraft.util.EnumFacing;
 
-/**
- * NoCheatPlus: runs out from under a roof, and the step that leaves it is as long as the speed he sets. The server takes that speed
- * for a push that he has got, so the jump goes on with it.
- */
 final class NcpLeap {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final int LONGEST_RUN = 120;
     private static final int LONGEST_WAIT = 40;
-    /** From the middle of a block until his head is out from under it. */
+
     private static final double OUT = 0.8;
     private static final double JUMP = 0.42;
 
@@ -48,7 +44,6 @@ final class NcpLeap {
         this.begin();
     }
 
-    /** As soon as he stands on the ground. */
     private void begin() {
         if (!mc.thePlayer.onGround) {
             if (this.ticks > LONGEST_WAIT) {
@@ -76,7 +71,6 @@ final class NcpLeap {
         }
     }
 
-    /** Where he stands, or one block behind: he must still be on the ground when he comes out from under the roof. */
     private BlockPos place() {
         BlockPos feet = LeapBuild.feet();
         BlockPos behind = feet.offset(EnumFacing.fromAngle(mc.thePlayer.rotationYaw).getOpposite());
@@ -114,7 +108,6 @@ final class NcpLeap {
         return this.stage != Stage.OFF;
     }
 
-    /** His clicks would go to the wrong place while it places blocks. */
     boolean building() {
         return this.stage == Stage.BUILD;
     }
@@ -131,7 +124,6 @@ final class NcpLeap {
         }
     }
 
-    /** What NoCheatPlus means by somebody whose head is under something. */
     static boolean under(double up) {
         AxisAlignedBB box = mc.thePlayer.getEntityBoundingBox();
         return !mc.theWorld.getCollidingBoundingBoxes(mc.thePlayer, new AxisAlignedBB(box.minX, box.maxY, box.minZ, box.maxX, box.maxY + RoofExit.margin(box.maxY, up)
@@ -145,7 +137,6 @@ final class NcpLeap {
         this.covered = under(0.0);
     }
 
-    /** Start of a tick. */
     void tick() {
         this.jump = false;
         if (this.stage == Stage.OFF) {
@@ -192,7 +183,6 @@ final class NcpLeap {
             default:
                 if (this.ticks > 2 && mc.thePlayer.onGround) {
                     if (mc.gameSettings.keyBindJump.isKeyDown() && mc.currentScreen == null && !mc.gameSettings.keyBindBack.isKeyDown()) {
-                        // what is left of the speed is good for another jump
                         this.jump = true;
                         return;
                     }
@@ -242,7 +232,7 @@ final class NcpLeap {
         }
         boolean keys = mc.currentScreen == null;
         boolean brake = keys && mc.gameSettings.keyBindBack.isKeyDown();
-        // he flies where he looks; the keys to the side turn it
+
         float yaw = keys ? MoveUtil.adjustYaw(mc.thePlayer.rotationYaw, MoveUtil.isForwardPressed() ? 1.0F : 0.0F, MoveUtil.getLeftValue()) : mc.thePlayer.rotationYaw;
         LimitHop.go(event, Math.toRadians(yaw), brake ? 0.0 : far, mc.thePlayer.motionY);
     }

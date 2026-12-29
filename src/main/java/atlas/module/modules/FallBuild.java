@@ -13,27 +13,20 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 
-/**
- * FALL_PUSH on flat ground: three blocks under his own feet, down beside them, and on landing a jump the way he wants to
- * fly. Each round is one push.
- * Flying along the blocks he goes one block backwards each time: the last pile stands in front of him and keeps him in
- * place, so that the jump on landing is already the first of the next pile, and the piles are the run-up in the end.
- * In any other direction he jumps down to the side.
- */
 final class FallBuild {
     enum Stage { OFF, SETTLE, UP, DOWN, AGAIN, SAVE, HOP }
 
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final int PRIORITY = 5;
-    /** Jumping off three blocks costs a heart, walking off four only half of one, but they take longer. */
+
     private static final int LOW = 3;
     private static final int TALL = 4;
     private static final int CHEAP_FROM = 5;
     private static final int MOST_EXTRA = 2;
-    /** What each push adds to the fall that is counted on landing. */
+
     private static final double FALL_EACH = 1.36;
     private static final float FULL_TURN = 360.0F;
-    /** How far a walking jump off three blocks goes. */
+
     private static final double LANDING = 3.2;
     private static final int LONGEST_STAGE = 60;
 
@@ -53,7 +46,7 @@ final class FallBuild {
     private boolean jump;
     private boolean sprint;
     private float strafe;
-    /** Piles in a row: which way the row grows, and the middle of the pile he works on. */
+
     private boolean row;
     private int high = LOW;
     private int extra;
@@ -74,7 +67,6 @@ final class FallBuild {
         ChatUtil.sendFormatted(String.format("%s%s: &e%s&r", Atlas.clientName, this.fly.getName(), what));
     }
 
-    /** @return whether it builds; if not he collects by hand */
     void start(int rounds) {
         this.stage = Stage.OFF;
         if (rounds <= 0 || mc.thePlayer == null) {
@@ -136,12 +128,10 @@ final class FallBuild {
         return this.row ? this.high == TALL ? 2550L : 2200L : 3100L;
     }
 
-    /** From the last landing until the first push is used: standing still, noticing it, running along the piles. */
     private long tailMs(int rounds) {
         return (8 + this.fly.bank.most) * 50L + 1000L + (this.row ? rounds * 200L : 0L);
     }
 
-    /** How many rounds fit into the time that the first push may be kept. */
     private int inTime(int rounds) {
         while (rounds > 0 && (rounds - 1) * this.roundMs() + this.tailMs(rounds) > this.fly.pushHoldMs()) {
             rounds--;
@@ -149,7 +139,6 @@ final class FallBuild {
         return rounds;
     }
 
-    /** The server did not see one landing and the jump after it together, so that push is missing: is there room, time and health for another? */
     private boolean oneMore() {
         long oldest = this.fly.oldestPush();
         if (this.fly.keptPushes() >= this.want || this.extra >= MOST_EXTRA || blocks() < 2 * this.high || mc.thePlayer.getHealth() < 6.0F
@@ -183,7 +172,6 @@ final class FallBuild {
         return count;
     }
 
-    /** Half a heart or a heart for each round, and the server adds up every fall of the flight. What heals meanwhile is not counted: it may be switched off. */
     private int affordable(int rounds, boolean inRow) {
         if (!this.fly.fallSafe.getValue()) {
             return rounds;
@@ -199,7 +187,6 @@ final class FallBuild {
         return rounds;
     }
 
-    /** Flying nearly along the blocks, with ground behind for all piles and nothing above it. */
     private boolean rowFits(int rounds) {
         EnumFacing ahead = EnumFacing.fromAngle(this.way);
         if (Math.abs(MathHelper.wrapAngleTo180_float(this.way - ahead.getHorizontalIndex() * 90.0F)) > 20.0F || blocks() < (rounds + 1) * this.high) {
@@ -218,7 +205,6 @@ final class FallBuild {
         return true;
     }
 
-    /** Keys that bring him to a place in the air: towards it while it is far, against his own movement once he is near. */
     private void steer(double x, double z, float yaw) {
         double wantX = MathHelper.clamp_double((x - mc.thePlayer.posX) * 0.3, -0.2, 0.2) - mc.thePlayer.motionX;
         double wantZ = MathHelper.clamp_double((z - mc.thePlayer.posZ) * 0.3, -0.2, 0.2) - mc.thePlayer.motionZ;
@@ -238,7 +224,6 @@ final class FallBuild {
         return mc.theWorld.getCollidingBoundingBoxes(mc.thePlayer, new AxisAlignedBB(x - 0.3, low, z - 0.3, x + 0.3, high, z + 0.3)).isEmpty();
     }
 
-    /** Ground where a jump that way ends, and nothing in between. */
     private boolean lands(double x, double z, float yaw, double high) {
         double dx = -Math.sin(Math.toRadians(yaw));
         double dz = Math.cos(Math.toRadians(yaw));
@@ -260,7 +245,6 @@ final class FallBuild {
         return this.steers;
     }
 
-    /** Start of every tick. */
     void tick() {
         this.steers = false;
         if (this.stage == Stage.OFF) {
@@ -276,7 +260,7 @@ final class FallBuild {
         this.strafe = 0.0F;
         this.jump = false;
         this.sprint = false;
-        // a little movement of the view, no two looks alike
+
         float shake = this.ticks % 2 == 0 ? 0.4F : 0.0F;
         if (this.stage == Stage.SETTLE) {
             this.look(this.way + 7.0F + shake, 89.0F - shake);
@@ -312,7 +296,6 @@ final class FallBuild {
         }
         if (this.stage == Stage.HOP) {
             if (this.aloft && ground && mc.thePlayer.posY < this.base + 0.5) {
-                // this jump is the first one of the next pile
                 this.done++;
                 this.next(Stage.UP);
                 this.laid = 0;
@@ -322,15 +305,13 @@ final class FallBuild {
                 this.jump = true;
             } else {
                 this.look(this.way + shake, 12.0F + shake);
-                // so far from the pile that the jump on landing does not reach it in its first tick: the server works out the
-                // place by itself, and a wall that is touched takes the speed the push is made of
+
                 this.steer(this.midX + this.backX * 0.2, this.midZ + this.backZ * 0.2, this.way + shake);
                 this.jump = ground && this.high == LOW;
             }
             return;
         }
         if (this.stage == Stage.SAVE) {
-            // a moment of standing still is what the flight is faster by
             boolean slow = Math.hypot(mc.thePlayer.motionX, mc.thePlayer.motionZ) < 0.02;
             if (this.ticks > 8 && (!slow || !this.fly.bank.save())) {
                 this.stop(this.fly.keptPushes() + (this.row ? " pushes kept: run along the blocks and jump off now" : " pushes kept: run and jump off now"));
@@ -362,14 +343,12 @@ final class FallBuild {
         }
     }
 
-    /** Beside the blocks if the next jump has ground too: then they do not stand in his way in the end. Behind them the next jump only meets them again. */
     private void chooseSide() {
         for (float turn : new float[]{90.0F, -90.0F, 180.0F}) {
             float yaw = this.way + turn;
             double x = mc.thePlayer.posX - Math.sin(Math.toRadians(yaw)) * LANDING;
             double z = mc.thePlayer.posZ + Math.cos(Math.toRadians(yaw)) * LANDING;
             if (this.lands(mc.thePlayer.posX, mc.thePlayer.posZ, yaw, this.high) && (turn == 180.0F || this.lands(x, z, this.way, 0.0))) {
-                // a little less than half a turn, so that he turns back the way he came: a full circle would end in a jump of 360 degrees
                 this.side = turn == 180.0F ? yaw - 4.0F : yaw;
                 this.next(Stage.DOWN);
                 return;

@@ -8,10 +8,6 @@ import atlas.util.LeapPoints;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 
-/**
- * The jump for Intave with its jumps in the air, played faster: he stands still for a moment and leaves ticks out while nothing
- * that comes in is answered, and uses them up on the way.
- */
 final class IntaveLeap implements PlainJump.Host {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final long LONGEST = 14000L;
@@ -20,10 +16,7 @@ final class IntaveLeap implements PlainJump.Host {
     private static final double AT_EDGE = 0.45;
     private static final double RUNNING = 0.27;
     private static final int LONGEST_RUN = 120;
-    /**
-     * A step of more than 0.7 blocks is put back once there are notes: forward and up together stay below it (0.026 more comes from
-     * the keys), and the way up is just enough to keep the height, so that the last fall does not get too fast either.
-     */
+
     private static final double[] AIR_JUMP = {-0.42, 0.42, 0.52};
 
     private enum Stage { OFF, SETTLE, SAVE, RUN, GO }
@@ -33,7 +26,7 @@ final class IntaveLeap implements PlainJump.Host {
     private final PlainJump jump = new PlainJump(this);
     private Stage stage = Stage.OFF;
     private int ticks;
-    /** Shared by all leaps of this session. */
+
     private final LeapPoints points = new LeapPoints();
     private int jumps;
     private double lastX;
@@ -80,7 +73,6 @@ final class IntaveLeap implements PlainJump.Host {
         this.points.stepped();
     }
 
-    /** Every tick, whether it is on or not: points go away only while he moves. */
     void count() {
         if (mc.thePlayer == null) {
             return;
@@ -94,7 +86,6 @@ final class IntaveLeap implements PlainJump.Host {
 
     @Override
     public boolean runUp() {
-        // three hops first would take longer than the saved time is worth anything
         return false;
     }
 
@@ -213,7 +204,6 @@ final class IntaveLeap implements PlainJump.Host {
         }
     }
 
-    /** Off the thread of the network as well. */
     void packet(PacketEvent event) {
         if (event.getType() != atlas.event.types.EventType.RECEIVE || this.stage == Stage.OFF) {
             return;
@@ -241,7 +231,6 @@ final class IntaveLeap implements PlainJump.Host {
         }
     }
 
-    /** Whatever else he presses: a step to the side or a stop would not fit to the jumps in the air. He steers with the mouse. */
     private static void ahead(boolean sneaking) {
         boolean brake = mc.gameSettings.keyBindBack.isKeyDown() && mc.currentScreen == null;
         mc.thePlayer.movementInput.moveForward = brake ? 0.0F : sneaking ? 0.3F : 1.0F;
@@ -258,7 +247,6 @@ final class IntaveLeap implements PlainJump.Host {
         }
     }
 
-    /** Before the position is sent. */
     void before() {
         if (this.stage == Stage.GO) {
             this.jump.before();
@@ -271,7 +259,6 @@ final class IntaveLeap implements PlainJump.Host {
         }
     }
 
-    /** Seconds of walking until the next leap gets through. */
     private int waitFor() {
         return Math.max((this.points.ticksUntil(this.fly.leapAirJumps.getValue()) + 19) / 20, PlainJump.ready() < 0.95 ? Math.max(1, PlainJump.readyIn()) : 0);
     }

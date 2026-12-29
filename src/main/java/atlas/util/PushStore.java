@@ -84,10 +84,6 @@ public final class PushStore<T> {
         }
     }
 
-    /**
-     * The next push as {@link #next()}, but behind the last one only as much as belongs to it: up to the first
-     * confirmation after it. The rest stays, and with it the server's idea of how late the player is.
-     */
     public synchronized List<T> next(java.util.function.Predicate<T> confirms) {
         if (this.pushes != 1) {
             return this.next();
@@ -163,7 +159,6 @@ public final class PushStore<T> {
         return this.pushes;
     }
 
-    /** Arrival and motion of every push that is kept, oldest first. */
     public synchronized List<double[]> list() {
         List<double[]> out = new ArrayList<double[]>();
         for (Entry<T> entry : this.entries) {

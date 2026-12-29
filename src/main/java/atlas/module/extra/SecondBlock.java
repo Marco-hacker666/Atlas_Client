@@ -11,12 +11,10 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 
-/** Picks the block to mine next to the one under the crosshair, and the smallest turn that really hits it. */
 public final class SecondBlock {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final double EDGE = 0.15, REACH = 4.4;
 
-    /** PATH: only what stands in the way of walking to the crosshair block. TOUCHING: any block next to it. */
     public enum Shape {
         PATH,
         TOUCHING
@@ -25,7 +23,6 @@ public final class SecondBlock {
     public FastMine.Target target;
     public float yaw, pitch;
 
-    /** itself = aim at main, otherwise at a neighbour; kind = only this block, null = any. lastYaw / lastPitch = what the server last heard; the turn is measured from there. */
     public static SecondBlock pick(
             BlockPos main,
             java.util.Set<BlockPos> skip,
@@ -44,7 +41,7 @@ public final class SecondBlock {
                     BlockPos p = main.add(dx, dy, dz);
                     if (p.equals(main) != itself
                             || skip != null && skip.contains(p)
-                            || p.getY() < feet && !itself) continue; // never the floor
+                            || p.getY() < feet && !itself) continue;
                     Block block = mc.theWorld.getBlockState(p).getBlock();
                     if (block.getMaterial() == Material.air
                             || block.getMaterial().isLiquid()
@@ -72,7 +69,6 @@ public final class SecondBlock {
         return best;
     }
 
-    /** Would the player bump into it walking straight on (feet or head height, same row)? */
     public static boolean inPath(BlockPos p) {
         int feet = MathHelper.floor_double(mc.thePlayer.posY + 0.01),
                 px = MathHelper.floor_double(mc.thePlayer.posX),
@@ -82,7 +78,6 @@ public final class SecondBlock {
                 && (alongZ ? p.getX() == px : p.getZ() == pz);
     }
 
-    /** The point of that face closest to where the player already looks, a little away from the edge. */
     private static float[] aim(BlockPos p, EnumFacing side) {
         Vec3 eye = mc.thePlayer.getPositionEyes(1), dir = mc.thePlayer.getLook(1);
         double[] min = {p.getX(), p.getY(), p.getZ()},
@@ -115,7 +110,6 @@ public final class SecondBlock {
         };
     }
 
-    /** From the position the server has (0) and from the one this tick's movement leads to (1). */
     private static boolean hits(float[] look, BlockPos p, EnumFacing side, int move) {
         double y = Math.toRadians(look[0]), q = Math.toRadians(look[1]), c = Math.cos(q);
         Vec3 eye =

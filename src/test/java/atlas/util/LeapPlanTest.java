@@ -7,7 +7,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNull;
 
 public class LeapPlanTest {
-    /** Flies the plan with ordinary physics in between. @return the moves in which the speed was set, and how high he was in the end */
     private static double[] fly(LeapPlan plan, int moves, StringBuilder fast) {
         double y = 0.42;
         double up = (0.42 - 0.08) * 0.98;

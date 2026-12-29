@@ -11,17 +11,13 @@ import net.minecraft.init.Blocks;
 import net.minecraft.util.AxisAlignedBB;
 import net.minecraft.util.EnumFacing;
 
-/**
- * Hawk does not look at how fast somebody goes up who stands in a ladder, and takes that speed for his own afterwards. So one step
- * throws him up, and the rest is an ordinary fall in which he steers as he likes.
- */
 final class HawkLeap {
     private static final Minecraft mc = Minecraft.getMinecraft();
-    /** Ticks at the end that are not used up: the server's clock and his are never quite the same. */
+
     private static final int KEEP = 4;
     private static final int SETTLE = 40;
     private static final int HANGS = 15;
-    /** After landing: somebody who sprints on while the water slows him down seems to go another way than he looks. */
+
     private static final int WALKS = 12;
 
     private enum Stage { OFF, LAND, BUILD, SETTLE, SAVE, GO, AIR, DOWN }
@@ -42,7 +38,6 @@ final class HawkLeap {
         this.begin();
     }
 
-    /** As soon as he stands on the ground or in a ladder. */
     private void begin() {
         if (!mc.thePlayer.onGround && !inLadder()) {
             if (this.ticks > SETTLE) {
@@ -96,7 +91,6 @@ final class HawkLeap {
         return this.stage != Stage.OFF;
     }
 
-    /** Nor may he click while nothing is sent: the server would take all of it for one tick. */
     boolean building() {
         return this.stage == Stage.BUILD || this.stage == Stage.SETTLE || this.stage == Stage.SAVE;
     }
@@ -121,7 +115,6 @@ final class HawkLeap {
         }
     }
 
-    /** Start of a tick. */
     void tick() {
         if (this.stage == Stage.OFF) {
             return;
@@ -178,7 +171,6 @@ final class HawkLeap {
         }
     }
 
-    /** Nothing may be in the way while he goes up. @return blocks above his head that are free, or -1 if it is all of them */
     private int blocked() {
         double way = Math.toRadians(mc.thePlayer.rotationYaw);
         AxisAlignedBB box = mc.thePlayer.getEntityBoundingBox().contract(0.05, 0.05, 0.05);
@@ -204,7 +196,7 @@ final class HawkLeap {
         }
         if (this.stage == Stage.DOWN) {
             mc.thePlayer.movementInput.moveForward = Math.min(mc.thePlayer.movementInput.moveForward, 0.7F);
-            // swimming up in his own water is taken for flying
+
             mc.thePlayer.movementInput.jump = false;
         } else if (this.stage != Stage.AIR) {
             mc.thePlayer.movementInput.moveForward = 0.0F;
@@ -212,11 +204,9 @@ final class HawkLeap {
             mc.thePlayer.movementInput.jump = false;
             mc.thePlayer.movementInput.sneak = false;
         } else if (this.fly.pouring()) {
-            // the look goes down to the ground then, and nobody runs on sideways to his look
             mc.thePlayer.movementInput.moveForward = 0.0F;
             mc.thePlayer.movementInput.moveStrafe = 0.0F;
         } else if (mc.currentScreen != null || MoveUtil.getForwardValue() == 0 && MoveUtil.getLeftValue() == 0) {
-            // without a key he flies on where he looks
             mc.thePlayer.movementInput.moveForward = 1.0F;
         }
     }

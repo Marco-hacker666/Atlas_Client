@@ -10,7 +10,6 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 public class PushForecastTest {
-    /** Fireballs at the ground behind the player, straight on. */
     private static PushForecast of(int pushes) {
         List<double[]> list = new ArrayList<double[]>();
         for (int i = 0; i < pushes; i++) {

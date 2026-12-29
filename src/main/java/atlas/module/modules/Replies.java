@@ -32,7 +32,6 @@ import net.minecraft.util.BlockPos;
 
 import java.util.Locale;
 
-/** Puts what the server sends about the player himself into words. What it says about others is left out, and so is what anybody writes in the chat. */
 final class Replies {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final int NEAR = 6;
@@ -40,7 +39,6 @@ final class Replies {
     private Replies() {
     }
 
-    /** Off the thread of the game. */
     static void note(ReplyLog log, Packet<?> packet, long now) {
         if (mc.thePlayer == null) {
             return;
@@ -143,7 +141,7 @@ final class Replies {
         }
         if (packet instanceof S2BPacketChangeGameState) {
             int state = ((S2BPacketChangeGameState) packet).getGameState();
-            // 7 and 8 are how dark the sky is and how hard it rains
+
             return state == 7 || state == 8 ? null : "game state " + ((S2BPacketChangeGameState) packet).getGameState() + " " + ((S2BPacketChangeGameState) packet).func_149137_d();
         }
         if (packet instanceof S2DPacketOpenWindow) {
@@ -161,7 +159,7 @@ final class Replies {
         if (packet instanceof S07PacketRespawn) {
             return "another world, or born again";
         }
-        // whoever writes something there is not asked: only that there was a line
+
         return packet instanceof S02PacketChat ? "a line of chat" : null;
     }
 }

@@ -11,7 +11,6 @@ import net.minecraft.util.MovingObjectPosition;
 
 import java.util.List;
 
-/** One key: throws fireballs behind the player while the pushes are kept back, then flies on them one after the other. */
 public final class FireballChain {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final int PRIORITY = 4;
@@ -23,14 +22,11 @@ public final class FireballChain {
         LAND
     }
 
-    /** What the store has to offer. Times in milliseconds. */
     public interface Store {
         int pushes();
 
-        /** milliseconds since anything at all came from the server */
         long quiet();
 
-        /** arrival, x, y, z of every kept push, oldest first */
         List<double[]> list();
 
         void releaseOne();
@@ -56,28 +52,23 @@ public final class FireballChain {
     public long maxHold = 5000;
     public float pitch = 45;
 
-    /** Milliseconds between two throws that the player asked for; 0 = as soon as the server takes the next one. */
     public long interval = 0;
 
-    /** On: every fireball goes the way of the first one, so that turning the head while loading changes nothing. Off: each goes where the player looks at that moment. */
     public boolean keepWay = true;
 
     private boolean jumpWasDown;
 
-    /** The server's own fireball cooldown. Switched on, no throw is sent before it is over; switched off, it is found out by being refused. */
     public boolean knownCooldown = true;
 
     private long cooldownLeft() {
         return this.knownCooldown ? atlas.management.FireballCooldown.left() : 0;
     }
 
-    /** Until the next throw: the server's cooldown or the player's own pause, whichever is longer. */
     private long waitLeft() {
         return Math.max(
                 this.cooldownLeft(), this.thrown == 0 ? 0 : this.interval - this.sinceThrow * 50L);
     }
 
-    /** Blocks ahead that are loaded. What the server sends during the flight, new chunks too, is only read with the last push. */
     private double loadedAhead() {
         double x = -Math.sin(Math.toRadians(this.way)), z = Math.cos(Math.toRadians(this.way));
         int d = 0;
@@ -93,19 +84,16 @@ public final class FireballChain {
                 .isEmpty();
     }
 
-    /** Servers without allow-flight kick after 80 ticks that do not go down; every push costs its climb. */
     public boolean kickSafe = true;
 
-    /** Most fall damage to accept when landing at the same height, in health points; a plain 1.8 server adds up every fall of the flight. 0 = do not care. */
     public double mostDamage = 0;
-    /** There is a bucket for the landing; only for what the display says, since water cannot be placed everywhere. */
+
     public boolean softLanding;
 
     public String why = "";
     private static final long SHORTLY_MS = 300;
     public final atlas.module.extra.TimeBank bank;
 
-    /** Off: nothing is thrown, the pushes come from somewhere else (TNT, being hit, fireballs thrown by hand). */
     public boolean throwing = true;
 
     public FireballChain(Store store, atlas.module.extra.TimeBank bank) {
@@ -160,7 +148,6 @@ public final class FireballChain {
         return -1;
     }
 
-    /** ticks from the push until the player is back at the height he was pushed at, and how many of them go up */
     static int[] arc(double up) {
         double y = 0, v = up;
         int n = 0, rise = 0;
@@ -182,7 +169,6 @@ public final class FireballChain {
         return y;
     }
 
-    /** Pushes that are worth keeping: they have to be used before they are too old, and the climbs must stay under the kick. */
     private int most() {
         List<double[]> have = this.store.list();
         if (have.isEmpty()) return this.want;
@@ -195,14 +181,13 @@ public final class FireballChain {
         return Math.max(1, n);
     }
 
-    /** Start of every tick. */
     public void tick() {
         if (this.stage == Stage.OFF) return;
         this.ticks++;
         this.sinceThrow++;
         if (this.stage == Stage.LAND) {
             this.bank.spend();
-            // no reason to wait any longer, or a chunk ahead that is among what waits
+
             if (this.bank.saved() < 1.0
                     || !loaded(
                             mc.thePlayer.posX + mc.thePlayer.motionX * 4,
@@ -225,7 +210,6 @@ public final class FireballChain {
         return i == null ? 200 : Math.max(40, Math.min(800, i.getResponseTime()));
     }
 
-    /** Would every push still be young enough when its turn comes, if one more were loaded? Each is used one arc after the one before. */
     private boolean timeForMore(List<double[]> have) {
         if (have.isEmpty()) return true;
         long arc = arc(have.get(0)[2])[0] * 50L,
@@ -242,16 +226,13 @@ public final class FireballChain {
     }
 
     private void load() {
-        // one look at the store: the network thread may let everything go at any moment
         List<double[]> have = this.store.list();
         int now = have.size();
         if (now > this.seen) {
             this.seen = now;
             this.empty = 0;
         }
-        // Some servers stop sending to whoever stops answering (Polar: "enforce latency"). The
-        // blasts still happen, and their pushes come all at once as soon as we answer again: then
-        // trust the throws.
+
         boolean silent = now > 0 && this.store.quiet() > 260;
         if (silent) this.silentThrows = Math.max(this.silentThrows, this.thrown - this.seen);
         boolean flying =
@@ -279,11 +260,10 @@ public final class FireballChain {
         if (pressed && now > 0) {
             this.go();
             return;
-        } // enough: fly with what is there
+        }
         if (!silent
                 && this.thrown > this.seen
-                && !flying) { // refused by a cooldown, or the blast did not reach us: again, a
-                              // little later each time
+                && !flying) {
             this.thrown = this.seen;
             if (++this.empty > 4) {
                 if (now > 0) {
@@ -303,7 +283,7 @@ public final class FireballChain {
             return;
         }
         if (this.thrown == 0 || !this.keepWay) this.way = mc.thePlayer.rotationYaw;
-        // nothing to do until shortly before the next throw: that time is saved for the flight
+
         if (now > 0 && this.waitLeft() > SHORTLY_MS && mc.thePlayer.onGround && this.bank.save()) return;
         this.look();
         if (this.looked >= 2
@@ -312,12 +292,10 @@ public final class FireballChain {
                 && this.waitLeft() <= 0) this.throwOne();
     }
 
-    /** Pushes from elsewhere: nothing new for this long means that there are no more. Fireballs thrown by hand cannot come faster than the cooldown. */
     private long lastOne() {
         return 700L + (this.knownCooldown ? atlas.management.FireballCooldown.length : 0);
     }
 
-    /** What the flight that has just begun should reach. */
     public atlas.util.PushForecast forecast;
 
     private void go() {
@@ -353,7 +331,6 @@ public final class FireballChain {
                 RotationHelper.NO_LIMIT);
     }
 
-    /** Blocks only: while the world stands still the last fireball hangs in front of the crosshair, although the server has long blown it up. */
     private static MovingObjectPosition ground(float yaw, float pitch) {
         double a = Math.toRadians(yaw), b = Math.toRadians(pitch), c = Math.cos(b);
         net.minecraft.util.Vec3 eye = mc.thePlayer.getPositionEyes(1);
@@ -401,7 +378,7 @@ public final class FireballChain {
         if (v >= -0.03125) this.rising++;
         List<double[]> have = this.store.list();
         int left = have.size();
-        if (left == 0) { // one that was thrown while nothing came is still on its way
+        if (left == 0) {
             if (this.thrown > this.released
                     && this.ticks < this.ping() / 50 + 14
                     && !mc.thePlayer.onGround) return;
@@ -439,7 +416,6 @@ public final class FireballChain {
         } else if (this.ticks > 3 && mc.thePlayer.onGround) this.let();
     }
 
-    /** Throws by itself just now, so that keys and clicks of the player would spoil it. */
     public boolean throwsNow() {
         return this.throwing && this.loading();
     }

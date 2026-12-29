@@ -341,7 +341,6 @@ public class BlinkManagerTest {
         assertEquals(kept.get(), sent.get());
     }
 
-    /** The game answers on the network thread. An answer that is given while a hold is let out must not overtake the ones still held. */
     private static List<Integer> answeredMeanwhile(java.util.function.Consumer<BlinkManager> letOut) throws Exception {
         final List<Integer> out = java.util.Collections.synchronizedList(new ArrayList<Integer>());
         final Thread[] answering = new Thread[1];
@@ -513,7 +512,7 @@ public class BlinkManagerTest {
             }
         };
         blink.setBlinkState(true, BlinkModules.BLINK);
-        // steps wait their turn, anything else would go out at once and end the hold by itself
+
         offerOnClientThread(blink, new net.minecraft.network.play.client.C03PacketPlayer.C04PacketPlayerPosition(1.0, 4.0, 1.0, true));
         offerOnClientThread(blink, new net.minecraft.network.play.client.C03PacketPlayer.C04PacketPlayerPosition(1.2, 4.0, 1.0, true));
         assertFalse("while the module is on nobody gets it", blink.setBlinkState(true, BlinkModules.ANTI_VOID));

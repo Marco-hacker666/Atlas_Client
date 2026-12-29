@@ -45,13 +45,12 @@ import net.minecraft.util.Vec3;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Everything {@link HoleProbe} can try. */
 final class Trials {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final int PRIORITY = 5;
     private static final float FULL_TURN = 360.0F;
     private static final double DRAG = 0.98;
-    /** Steps of somebody who begins to run, as the client takes them. */
+
     private static final double[] RUN = {0.127, 0.197, 0.235, 0.256, 0.267, 0.273, 0.277, 0.279, 0.280};
     private static final double WALKING = 0.77;
     private static final double FAR = 1.2;
@@ -164,7 +163,6 @@ final class Trials {
         return slot(stack -> ItemUtil.isBlock(stack) && stack.stackSize > 2 && ((ItemBlock) stack.getItem()).getBlock().isFullBlock());
     }
 
-    /** A Bukkit server drops the first turn after it has put somebody somewhere, so one that stays the same might never get there. */
     private static final double SWAYS = 0.02;
     private static boolean sway;
 
@@ -176,7 +174,6 @@ final class Trials {
                 RotationHelper.NO_LIMIT, FULL_TURN) != null;
     }
 
-    /** On the spot, one jump with something odd in it. */
     private static final class Hop extends Trial {
         private static final int STOPS = 16;
         private final HoleProbe run;
@@ -218,7 +215,6 @@ final class Trials {
             double falls = mc.thePlayer.motionY;
             boolean air = !mc.thePlayer.onGround;
             if (this.kind == 1) {
-                // up as usual, only down more slowly
                 this.up = !air || falls > 0.0 ? falls : this.up * DRAG - 0.05;
                 if (air && falls <= 0.0 && this.used++ == 0) {
                     this.run.sent("falls with two thirds of the gravity");
@@ -266,7 +262,6 @@ final class Trials {
         }
     }
 
-    /** Twelve steps level in the air, which nobody can walk, and what goes with them. */
     private static final class Drift extends Trial {
         private static final int STEPS = 12;
         private static final double LEVEL = 0.4;
@@ -340,7 +335,7 @@ final class Trials {
                     }
                     break;
                 case NOWHERE:
-                    // what a client in a vehicle of long ago sent: the server takes only the look from it
+
                     if (t % 3 == 1) {
                         packet = new C03PacketPlayer.C04PacketPlayerPosition(mc.thePlayer.posX, NOWHERE, mc.thePlayer.posZ, true);
                     }
@@ -449,7 +444,6 @@ final class Trials {
         }
     }
 
-    /** At a pace that is not his. */
     private static final class Pace extends Trial {
         private static final int TICKS = 16;
         private final HoleProbe run;
@@ -523,7 +517,6 @@ final class Trials {
 
         @Override
         boolean receive(PacketEvent event) {
-            // some take the thing out of his hand instead of putting him back
             this.reset |= this.uses > 0 && this.fast && event.getPacket() instanceof S30PacketWindowItems;
             return false;
         }
@@ -559,7 +552,6 @@ final class Trials {
         }
     }
 
-    /** Runs, jumps, and goes on at a right angle. */
     private static final class AirTurn extends Trial {
         private final HoleProbe run;
         private boolean turned;
@@ -591,7 +583,6 @@ final class Trials {
         }
     }
 
-    /** One step that is too long or too high. */
     private static class Step extends Trial {
         protected final HoleProbe run;
         private final double far;
@@ -635,7 +626,6 @@ final class Trials {
         }
     }
 
-    /** Up onto a block without a jump. */
     private static final class OntoBlock extends Trial {
         private final HoleProbe run;
         private double side;
@@ -651,7 +641,6 @@ final class Trials {
 
         @Override
         void begin() {
-            // the block is to the right of him, where it is in nobody's way
             this.side = Math.toRadians(EnumFacing.fromAngle(mc.thePlayer.rotationYaw).rotateY().getHorizontalIndex() * 90.0);
         }
 
@@ -671,17 +660,16 @@ final class Trials {
         }
     }
 
-    /** Water from the bucket at his feet, a step up out of it, and back into the bucket. */
     private static final class WaterStep extends Trial {
         private static final int TRIES = 5;
         private static final int TURN = 4;
-        /** Killed or taken elsewhere in between: it is out of his reach then. */
+
         private static final double FAR = 8.0;
         private final HoleProbe run;
         private int slotBefore = -1;
         private int wet;
         private boolean stepped;
-        /** The block he poured it into, the only one it can be taken out of again. */
+
         private BlockPos source;
         private int tries;
         private int next = TURN;
@@ -722,7 +710,7 @@ final class Trials {
                 click(mc.thePlayer.getHeldItem());
             }
             this.wet = mc.thePlayer.isInWater() ? this.wet + 1 : 0;
-            // off the middle the water that runs away takes him along
+
             this.toward = this.source == null || this.stepped ? null : this.middle(0.0);
             return this.stepped && mc.thePlayer.onGround || t > 60 && !this.stepped;
         }
@@ -756,14 +744,12 @@ final class Trials {
             return this.source != null;
         }
 
-        /** Takes the water back, from wherever it has pushed him to, and waits until the last of it has run dry. */
         @Override
         boolean tidy(int t) {
             if (this.source == null) {
                 return true;
             }
             if (t == 1) {
-                // again from the start, also after it was interrupted
                 this.tries = 0;
                 this.next = TURN;
                 if (mc.thePlayer.getDistanceSq(this.source) > FAR * FAR) {
@@ -780,7 +766,6 @@ final class Trials {
                 return t > TURN + HoleProbe.answer();
             }
             if (this.tries >= TRIES) {
-                // the last one has its time for an answer as well
                 return t >= this.next;
             }
             if (mc.thePlayer.inventory.currentItem != empty) {
@@ -804,7 +789,6 @@ final class Trials {
         }
     }
 
-    /** Runs out from under a roof and goes on with the speed of the step that left it. */
     private static final class FromRoof extends Trial {
         private static final int STEPS = 8;
         private static final double SPEED = 0.8;
@@ -869,7 +853,6 @@ final class Trials {
         }
     }
 
-    /** Stands still without a word, then runs faster than the clock. */
     private static final class Saved extends Trial {
         private static final int LENGTH = 20;
         private final HoleProbe run;
@@ -903,7 +886,6 @@ final class Trials {
         }
     }
 
-    /** Hops on the spot, so that a put-back shows, while the clock runs too fast. */
     private static final class Clock extends Trial {
         private final HoleProbe run;
         private final float speed;
@@ -926,7 +908,6 @@ final class Trials {
         }
     }
 
-    /** Runs for a second, and the steps go out all at once. */
     private static final class KeptSteps extends Trial {
         private static final int LENGTH = 20;
         private final HoleProbe run;
@@ -982,9 +963,7 @@ final class Trials {
         }
     }
 
-    /** Answers nothing for a while, and looks whether the server goes on talking meanwhile. */
     private static final class Quiet extends Trial {
-        /** Every server says at least once in a second what time it is. */
         private static final long NOTHING = 1600L;
         private final HoleProbe run;
         private final int length;
@@ -1045,7 +1024,6 @@ final class Trials {
         }
     }
 
-    /** Does nothing at all and counts what comes in. */
     private static final class Facts extends Trial {
         private static final int LENGTH = 80;
         private final HoleProbe run;
@@ -1089,7 +1067,6 @@ final class Trials {
         }
     }
 
-    /** Waits for what the server says about one place. */
     private abstract static class Told extends Trial {
         private static final int LASTS = 14;
         protected final HoleProbe run;
@@ -1124,12 +1101,11 @@ final class Trials {
             return !this.watched ? "" : this.stands == null ? "the server says nothing about it" : this.stands ? "a block for the server" : "air for the server";
         }
 
-        /** @return whether it is as wanted, or null as long as nobody knows */
         protected Result is(boolean wanted, boolean time) {
             if (!this.watched) {
                 return Result.SKIPPED;
             }
-            // some take a block away again a moment later
+
             this.since = this.stands != null && this.stands == wanted ? this.since + 1 : 0;
             if (this.since > LASTS && time) {
                 return Result.PASSED;
@@ -1154,7 +1130,6 @@ final class Trials {
             return blocks() >= 0;
         }
 
-        /** Beside him, each probe in its own place. */
         @Override
         void begin() {
             EnumFacing ahead = EnumFacing.fromAngle(mc.thePlayer.rotationYaw);
@@ -1188,7 +1163,6 @@ final class Trials {
                 this.clicked = true;
                 this.run.sent(this.probe.title);
                 if (this.probe == Probe.PLACE_AIR) {
-                    // nothing is there to click on: the place itself
                     this.watch(into);
                     this.click(into, EnumFacing.UP, stack);
                 } else {
@@ -1216,7 +1190,6 @@ final class Trials {
         }
     }
 
-    /** One of the blocks the probes before have placed. */
     private static final class Break extends Told {
         private static final int LONGEST = 120;
         private static final double PART = 0.75;
@@ -1224,7 +1197,7 @@ final class Trials {
         private BlockPos block;
         private int from;
         private int length;
-        /** Chosen before one is placed: afterwards there may be too few left to choose them again. */
+
         private Block kind;
 
         Break(HoleProbe run, boolean blind) {
@@ -1232,7 +1205,6 @@ final class Trials {
             this.blind = blind;
         }
 
-        /** One of his own, the topmost of a pile, so that nothing else hangs on it. */
         private BlockPos own() {
             BlockPos feet = LeapBuild.feet();
             BlockPos found = null;
@@ -1306,7 +1278,6 @@ final class Trials {
         }
     }
 
-    /** Has a sword in his hand by the server's count when he places a block, so that only he sees it, and stands on it. */
     private static final class Ghost extends Trial {
         private static final int LOCK_WAIT = 60;
         private static final int STANDS = 12;

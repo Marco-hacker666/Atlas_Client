@@ -23,7 +23,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 
-/** Places the few blocks a leap needs to start: a roof over his head, or a ladder at his feet. */
 final class LeapBuild {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final int PRIORITY = 5;
@@ -38,7 +37,7 @@ final class LeapBuild {
         private final BlockPos at;
         private final EnumFacing side;
         private final boolean ladder;
-        /** Clicked, and what the server said to it. */
+
         private volatile boolean placed;
         private volatile boolean confirmed;
 
@@ -54,7 +53,7 @@ final class LeapBuild {
     }
 
     private final List<Step> steps = new CopyOnWriteArrayList<Step>();
-    /** Each block only once the server has the one before: Hawk looks at a click before the server has done the last one. */
+
     private final boolean oneByOne;
     private volatile boolean busy;
     private boolean done;
@@ -65,7 +64,7 @@ final class LeapBuild {
     private boolean steers;
     private float lookYaw;
     private BlockPos stand;
-    /** Where he goes when everything stands. */
+
     private BlockPos goal;
 
     LeapBuild(boolean oneByOne) {
@@ -76,7 +75,6 @@ final class LeapBuild {
         return this.busy;
     }
 
-    /** The server always tells what stands there after a click. Off the thread of the game. */
     void packet(PacketEvent event) {
         if (!this.busy || event.getType() != EventType.RECEIVE) {
             return;
@@ -100,7 +98,6 @@ final class LeapBuild {
         }
     }
 
-    /** Everything stands, and the server had the time to say no. */
     boolean done() {
         return this.done;
     }
@@ -122,7 +119,6 @@ final class LeapBuild {
         return block.isReplaceable(mc.theWorld, at) && !block.getMaterial().isLiquid();
     }
 
-    /** A block two above the ground over the place he stands on, held by what is there or by a post beside it. */
     boolean roof(BlockPos stand, EnumFacing ahead) {
         BlockPos roof = stand.up(2);
         List<Step> best = null;
@@ -156,7 +152,6 @@ final class LeapBuild {
         return this.begin(stand, best);
     }
 
-    /** What is missing for a post this high, or null if something stands in its way. */
     private List<Step> post(BlockPos foot, int high) {
         List<Step> post = new ArrayList<Step>();
         for (int up = 0; up < high; up++) {
@@ -172,10 +167,6 @@ final class LeapBuild {
         return !post.isEmpty() && full(post.get(0).against()) ? post : null;
     }
 
-    /**
-     * A ladder in the place beside him, into which he walks once the server has it. Around his own feet the server might not know of
-     * it yet when he already hangs in it.
-     */
     boolean ladder(BlockPos stand, EnumFacing ahead) {
         List<Step> best = null;
         BlockPos into = null;
@@ -203,7 +194,6 @@ final class LeapBuild {
         return true;
     }
 
-    /** One block on the ground beside him. */
     boolean block(BlockPos stand, EnumFacing side) {
         List<Step> post = this.post(stand.offset(side), 1);
         return post == null ? this.fail("no room for a block here") : this.begin(stand, post);
@@ -274,12 +264,10 @@ final class LeapBuild {
         this.stop();
     }
 
-    /** Whether it has been placed already. */
     private static boolean stands(Step step) {
         return step.ladder ? mc.theWorld.getBlockState(step.at).getBlock() == Blocks.ladder : full(step.at);
     }
 
-    /** Start of a tick. */
     void tick() {
         this.jump = false;
         this.steers = false;
@@ -322,7 +310,6 @@ final class LeapBuild {
         }
         Vec3 spot = spot(step);
         if (spot == null) {
-            // the top of the second block is higher than his eyes
             this.jump = mc.thePlayer.onGround && step.side == EnumFacing.UP;
             this.look(this.towards(step), 50.0F);
             return;
@@ -335,7 +322,6 @@ final class LeapBuild {
                 (float) -Math.toDegrees(Math.atan2(way.yCoord, Math.hypot(way.xCoord, way.zCoord))));
     }
 
-    /** His keys count from this look then. */
     private void look(float yaw, float pitch) {
         this.lookYaw = yaw;
         this.steers = RotationHelper.request(this, yaw, pitch, PRIORITY, RotationHelper.MOVE_LOOK, false, RotationHelper.NO_LIMIT, FULL_TURN) != null;
@@ -345,7 +331,6 @@ final class LeapBuild {
         return (float) -Math.toDegrees(Math.atan2(step.at.getX() + 0.5 - mc.thePlayer.posX, step.at.getZ() + 0.5 - mc.thePlayer.posZ));
     }
 
-    /** A place on the side to click that he can see from here. */
     private static Vec3 spot(Step step) {
         BlockPos against = step.against();
         Vec3 eye = mc.thePlayer.getPositionEyes(1.0F);
@@ -390,7 +375,7 @@ final class LeapBuild {
         }
         mc.thePlayer.inventory.currentItem = slot;
         ((IAccessorPlayerControllerMP) mc.playerController).callSyncCurrentPlayItem();
-        // the answer can be there before this returns
+
         step.confirmed = false;
         step.placed = true;
         if (!mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, mc.thePlayer.getHeldItem(), hit.getBlockPos(), hit.sideHit, hit.hitVec)) {
@@ -413,7 +398,6 @@ final class LeapBuild {
         return Math.max(Math.abs(this.stand.getX() + 0.5 - mc.thePlayer.posX), Math.abs(this.stand.getZ() + 0.5 - mc.thePlayer.posZ));
     }
 
-    /** Stays on, or walks to, the middle of his block. */
     void input() {
         if (!this.busy) {
             return;
@@ -430,7 +414,7 @@ final class LeapBuild {
             ahead = Math.abs(forward) > 0.38 ? (float) Math.signum(forward) : 0.0F;
             left = Math.abs(side) > 0.38 ? (float) Math.signum(side) : 0.0F;
         }
-        // the last bit slowly, which only somebody who sneaks can do
+
         boolean near = this.offMiddle() < 0.5;
         mc.thePlayer.movementInput.moveForward = ahead * (near ? 0.3F : 1.0F);
         mc.thePlayer.movementInput.moveStrafe = left * (near ? 0.3F : 1.0F);

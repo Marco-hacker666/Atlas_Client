@@ -11,13 +11,7 @@ import net.minecraft.network.play.server.S00PacketKeepAlive;
 import net.minecraft.network.play.server.S01PacketJoinGame;
 import net.minecraft.network.play.server.S32PacketConfirmTransaction;
 
-/**
- * Whether a keep-alive may go ahead of what is being held back. A slow connection delays keep-alives and confirmations alike, so an answered keep-alive between unanswered confirmations gives the hold away.
- * Only a server that asks for no confirmations leaves nothing to compare with; there keep-alives go on, because some anticheats count them (NoCheatPlus).
- * It is decided once for each server: were it to change in the middle of a hold, a later keep-alive would overtake one that is held.
- */
 public final class ConfirmOrder {
-    /** So many within this time are an anticheat's; a refused click in the inventory asks for one now and then, too. */
     private static final int MANY = 10;
     private static final long WITHIN = 5000L;
 

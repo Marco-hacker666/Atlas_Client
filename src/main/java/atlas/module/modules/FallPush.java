@@ -9,16 +9,11 @@ import net.minecraft.network.play.client.C0FPacketConfirmTransaction;
 import java.util.ArrayDeque;
 import java.util.Deque;
 
-/**
- * A fall that hurts makes the server tell the player his speed, as every damage does, and the speed is the one the
- * server has worked out itself. When the landing and the next jump reach it in the same tick, that is a whole jump:
- * a push to keep and to use in the air. The landing therefore waits one tick for the jump.
- */
 final class FallPush {
     private static final Minecraft mc = Minecraft.getMinecraft();
-    /** What a plain server lets a player fall before it hurts. */
+
     private static final double HARMLESS = 3.0;
-    /** Landing and jump go out together; what follows waits a little, or it might come in the same server tick and take from the jump. */
+
     private static final int JUMPED = 2;
     private static final int ROOM = 3;
 
@@ -30,16 +25,10 @@ final class FallPush {
     private boolean groundBefore = true;
     int landings;
 
-    /** The server does not count the last step, the one that ends on the ground. */
     static boolean hurts(double fallen, double lastStep) {
         return fallen - lastStep > HARMLESS;
     }
 
-    /**
-     * After this tick's move, before it is sent.
-     *
-     * @param collect false while kept pushes are being used: that landing is the end of the flight
-     */
     synchronized void moved(boolean collect) {
         double down = mc.thePlayer.lastTickPosY - mc.thePlayer.posY;
         boolean ground = mc.thePlayer.onGround;
@@ -63,7 +52,6 @@ final class FallPush {
         return this.holding && this.since < JUMPED && mc.thePlayer.onGround;
     }
 
-    /** @return true = kept for a tick */
     synchronized boolean offer(Packet<?> packet) {
         if (!this.holding || this.sending == Thread.currentThread()) {
             return false;
@@ -72,7 +60,6 @@ final class FallPush {
         return true;
     }
 
-    /** End of every tick. */
     synchronized void tickEnd() {
         if (!this.holding) {
             return;
@@ -85,7 +72,6 @@ final class FallPush {
         }
     }
 
-    /** Switched on: a fall from before then is none of ours. */
     synchronized void begin() {
         this.flush();
         this.fallen = 0.0;
@@ -93,11 +79,6 @@ final class FallPush {
         this.landings = 0;
     }
 
-    /**
-     * Steps of the old world mean nothing in a new one.
-     *
-     * @param sameServer whether the answers it still waits for go out
-     */
     synchronized void newWorld(boolean sameServer) {
         this.held.removeIf(packet -> !sameServer || !(packet instanceof C0FPacketConfirmTransaction || packet instanceof C00PacketKeepAlive));
         this.begin();

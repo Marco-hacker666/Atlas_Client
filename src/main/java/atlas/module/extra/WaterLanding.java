@@ -16,22 +16,18 @@ import net.minecraft.util.MathHelper;
 import net.minecraft.util.MovingObjectPosition;
 import net.minecraft.util.Vec3;
 
-/**
- * Empties a water bucket where a flight is about to come down, so that landing costs no health. The server looks along the
- * last look it was told, from the last place it was told: one tick for the look, the next one for the bucket.
- */
 public final class WaterLanding {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final int PRIORITY = 95;
-    /** Yaw and pitch together can be more than half a circle. */
+
     private static final float FULL_TURN = 360.0F;
-    /** A fall up to here costs at most half a heart. */
+
     private static final double HARMLESS = 4.0;
     private static final int SOON = 3;
     private static final int LATEST = 2;
-    /** The server looks for five blocks. */
+
     private static final double REACH = 4.8;
-    /** One step before the ground there is no better chance to come. */
+
     private static final double LAST_REACH = 4.95;
     private static final int BACK_AFTER = 3;
     private static final double SERVER_REACH = 5.0;
@@ -56,12 +52,10 @@ public final class WaterLanding {
         return -1;
     }
 
-    /** Looks down, or holds the bucket still. */
     public boolean busy() {
         return this.slotBefore >= 0;
     }
 
-    /** At the start of a tick. @param comingDown nothing will catch him any more */
     public void tick(boolean comingDown) {
         if (mc.thePlayer == null) {
             this.newWorld();
@@ -123,7 +117,6 @@ public final class WaterLanding {
         }
     }
 
-    /** The block he comes down on, or one beside it that he touches as well, if that one is air. */
     private void choose(int bucket, Vec3 eye, double x, double top, double z, double reach) {
         int floor = MathHelper.floor_double(top - 0.01);
         double[][] corners = {{0.0, 0.0}, {0.25, 0.25}, {0.25, -0.25}, {-0.25, 0.25}, {-0.25, -0.25}};
@@ -158,7 +151,6 @@ public final class WaterLanding {
         }
     }
 
-    /** The server looks along the look it was told last, which another module or a step that was too long may have changed. */
     private boolean aimed() {
         double yaw = Math.toRadians(RotationHelper.serverYaw());
         double pitch = Math.toRadians(RotationHelper.serverPitch());
@@ -176,14 +168,14 @@ public final class WaterLanding {
                 || !this.aimed()) {
             return false;
         }
-        // what a click with a bucket is: first on the block, which does nothing, then with the item
+
         PacketUtil.sendPacket(new C08PacketPlayerBlockPlacement(this.ground, EnumFacing.UP.getIndex(), stack, (float) (target.xCoord - this.ground.getX()),
                 1.0F, (float) (target.zCoord - this.ground.getZ())));
         PacketUtil.sendPacket(new C08PacketPlayerBlockPlacement(stack));
         mc.theWorld.setBlockState(this.ground.up(), Blocks.flowing_water.getDefaultState());
         mc.thePlayer.inventory.setInventorySlotContents(this.slot, new ItemStack(Items.bucket));
         this.poured = true;
-        // a click is compared with the look before it and the one after it
+
         SimPlayer.Snapshot now = SimPlayer.snapshot(mc.thePlayer, PlayerSim.Stage.START);
         now.sim.tick(now.world, now.input);
         this.ask(target.subtract(new Vec3(now.sim.x(), now.sim.y() + mc.thePlayer.getEyeHeight(), now.sim.z())));
@@ -201,7 +193,6 @@ public final class WaterLanding {
         ((IAccessorPlayerControllerMP) mc.playerController).callSyncCurrentPlayItem();
     }
 
-    /** Back to what he held. */
     public void close() {
         this.aim = null;
         if (this.slotBefore >= 0 && mc.thePlayer != null && mc.thePlayer.inventory.currentItem == this.slot) {

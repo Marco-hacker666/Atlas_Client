@@ -19,23 +19,18 @@ import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.network.play.server.S12PacketEntityVelocity;
 import net.minecraft.network.play.server.S27PacketExplosion;
 
-/**
- * Hits that arrive while the first one is still kept back all take effect in the same tick. A velocity packet replaces the motion instead of adding to it, so only the last one moves the player: one push instead of two or three.
- * Every push is taken in full and in order, as on a slow connection. The world stands still for as long as the hold lasts, which costs hits in a fair fight:
- * EDGE therefore only starts when a push would throw the player off, and ends as soon as the last push would not: because a later one points another way, or because the player has walked back meanwhile.
- */
 public class KnockbackMerge extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final String NAME = "KnockbackMerge";
 
     private static final int EDGE = 0;
     public final ModeProperty mode = new ModeProperty("mode", EDGE, new String[]{"EDGE", "ALWAYS"});
-    /** How far down there must be nothing to call it an edge. */
+
     public final IntProperty drop = new IntProperty("drop", 4, 2, 20, () -> this.mode.getValue() == EDGE);
     public final IntProperty maxHold = new IntProperty("max-hold", 1500, 300, 2000);
     public final IntProperty hits = new IntProperty("hits", 4, 2, 6);
     public final BooleanProperty onlyNearPlayers = new BooleanProperty("only-near-players", true);
-    /** Fireballs, TNT and the like are wanted for jumps: never keep them. */
+
     public final IntProperty strongest = new IntProperty("strongest-push", 90, 40, 400);
 
     private final HeldArrivals hold = new HeldArrivals(NAME, NAME, 2500L, "the hits of the last moment count as one");
@@ -58,7 +53,6 @@ public class KnockbackMerge extends Module {
         return fly == null || !fly.isEnabled();
     }
 
-    /** Where this push alone would put the player, without any key pressed: is there something to land on? */
     private boolean landsWell(S12PacketEntityVelocity push) {
         double vx = push.getMotionX() / 8000.0;
         double vy = push.getMotionY() / 8000.0;
@@ -78,7 +72,7 @@ public class KnockbackMerge extends Module {
                 break;
             }
         }
-        // the rest of the slide on the ground
+
         x += vx * 2.2;
         z += vz * 2.2;
         return this.ground(x, z) && this.ground(x * 0.6, z * 0.6);
@@ -100,11 +94,9 @@ public class KnockbackMerge extends Module {
         return false;
     }
 
-    /** Whether a packet is kept is decided under this lock, and so is the end of a hold: what comes meanwhile waits until the older ones are through. */
     private final Object lock = new Object();
 
     private void letGo() {
-        // inside a task the game holds the lock of its tasks, which the network thread asks for second
         if (PacketQueue.insideTaskRun()) {
             this.end();
         } else {
@@ -125,10 +117,6 @@ public class KnockbackMerge extends Module {
         this.fresh = false;
     }
 
-    /**
-     * Start of every tick, before he moves. A push is kept as it comes and judged here, on the thread the world belongs
-     * to; one that is let go here still works in the tick it would have worked in.
-     */
     @EventTarget(Priority.HIGHEST)
     public void onTick(TickEvent event) {
         if (event.getType() != EventType.PRE || this.since == 0L) {
@@ -155,7 +143,6 @@ public class KnockbackMerge extends Module {
         }
         synchronized (this.lock) {
             if (event.getPacket() instanceof S08PacketPlayerPosLook || event.getPacket() instanceof S27PacketExplosion && HeldArrivals.isPush(event.getPacket())) {
-                // a blast is wanted for a jump and comes at once, behind what was kept before it
                 this.end();
                 return;
             }

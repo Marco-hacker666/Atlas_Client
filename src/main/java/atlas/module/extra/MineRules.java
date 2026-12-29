@@ -60,7 +60,6 @@ public final class MineRules {
         return PAIRS;
     }
 
-    /** Whether the pause before the next START can be paid for. Changes nothing yet. */
     public boolean canStart(int gap) {
         return this.kind == Kind.INTAVE ? gap >= 1 : this.kind == Kind.NCP || gap >= PAUSE || this.pauses + 300.0 - gap * 50.0 <= MOST;
     }
@@ -69,10 +68,6 @@ public final class MineRules {
         return gap < PAUSE ? 300.0 - gap * 50.0 : 0.0;
     }
 
-    /**
-     * A second block is started and stopped in the same tick; the server then finishes it by itself.
-     * The block after it follows one tick later and needs its own share of the pauses.
-     */
     public boolean maySecond(int gap, double share) {
         if (this.kind == Kind.NCP || share >= 1.0) {
             return false;

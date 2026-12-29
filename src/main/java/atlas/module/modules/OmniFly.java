@@ -14,16 +14,12 @@ import net.minecraft.network.play.client.C03PacketPlayer;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.util.AxisAlignedBB;
 
-/**
- * Omni leaves somebody alone for a second whom the server has just put somewhere. The server does that by itself to a player who
- * steps a little into the ground, and in the air to one who steps too far; so the second never ends.
- */
 final class OmniFly {
     private static final Minecraft mc = Minecraft.getMinecraft();
-    /** How far into the ground, one try after the other. */
+
     private static final double[] INTO = {0.0784, 0.2, 0.31};
     private static final int LONGEST_WAIT = 40;
-    /** Ticks after the end in which answers to the last steps can still come. */
+
     private static final int LATE = 60;
     private static final double WALKING = 0.25;
 
@@ -36,9 +32,9 @@ final class OmniFly {
     private int tries;
     private boolean into;
     private int late;
-    /** Steps into the ground whose answers are still to come: on a line that stalls the second one is asked for before the first one is there. */
+
     private volatile int asked;
-    /** Asked about it twice in a row, by whoever comes first. */
+
     private Object seen;
     private volatile double askedX;
     private volatile double askedY;
@@ -92,7 +88,6 @@ final class OmniFly {
         this.fly.setEnabled(false);
     }
 
-    /** The server has put him somewhere, on its own account. */
     private void put(boolean asked) {
         if (asked && this.stage != Stage.LAND && this.stage != Stage.OFF) {
             this.back.begin();
@@ -104,7 +99,6 @@ final class OmniFly {
         }
     }
 
-    /** Off the thread of the game. */
     void packet(PacketEvent event) {
         if (event.getType() != EventType.RECEIVE || !(event.getPacket() instanceof S08PacketPlayerPosLook) || event.isCancelled() || event.getPacket() == this.seen) {
             return;
@@ -112,7 +106,6 @@ final class OmniFly {
         this.seen = event.getPacket();
         S08PacketPlayerPosLook place = (S08PacketPlayerPosLook) event.getPacket();
         if (place.func_179834_f().isEmpty() && this.back.expected(place.getX(), place.getY(), place.getZ())) {
-            // answered when it was asked for; answering again would take him back there
             event.setCancelled(true);
         } else if (this.stage != Stage.OFF) {
             boolean asked = this.asked > 0 && Math.abs(place.getX() - this.askedX) < 0.1 && Math.abs(place.getY() - this.askedY) < 0.1
@@ -120,12 +113,11 @@ final class OmniFly {
             if (asked) {
                 this.asked--;
             }
-            // after the client has taken the place and answered
+
             mc.addScheduledTask(() -> this.put(asked));
         }
     }
 
-    /** Every movement packet of the client while he flies. */
     void send(PacketEvent event) {
         if (this.stage == Stage.OFF || event.getType() != EventType.SEND || event.isCancelled() || !(event.getPacket() instanceof C03PacketPlayer)) {
             return;
@@ -158,7 +150,7 @@ final class OmniFly {
             PacketUtil.sendPacketNoEvent(new C03PacketPlayer.C04PacketPlayerPosition(this.x - Math.sin(way) * PutBack.FAR, this.y, this.z + Math.cos(way) * PutBack.FAR, true));
             PacketUtil.sendPacketNoEvent(new C03PacketPlayer.C04PacketPlayerPosition(this.x, this.y, this.z, true));
         }
-        // on the ground as far as the server is told: so no fall adds up
+
         PacketUtil.sendPacketNoEvent(new C03PacketPlayer.C06PacketPlayerPosLook(nowX, nowY, nowZ, mc.thePlayer.rotationYaw, mc.thePlayer.rotationPitch, true));
         AxisAlignedBB box = mc.thePlayer.getEntityBoundingBox().expand(0.0625, 0.0625, 0.0625).addCoord(0.0, -0.55, 0.0);
         this.back.went(nowY - this.y, mc.theWorld.checkBlockCollision(box));
@@ -167,14 +159,12 @@ final class OmniFly {
         this.z = nowZ;
     }
 
-    /** Start of a tick, whether it is on or not. */
     void always() {
         if (this.stage == Stage.OFF && this.late > 0 && --this.late == 0) {
             this.back.forget();
         }
     }
 
-    /** Start of a tick. */
     void tick() {
         if (this.stage == Stage.OFF) {
             return;
@@ -233,7 +223,7 @@ final class OmniFly {
             return;
         }
         boolean keys = mc.currentScreen == null;
-        // the keys, not whether he still moves: without one he stops
+
         double across = keys && (MoveUtil.getForwardValue() != 0 || MoveUtil.getLeftValue() != 0) ? this.fly.omniSpeed.getValue() : 0.0;
         float yaw = MoveUtil.adjustYaw(mc.thePlayer.rotationYaw, MoveUtil.getForwardValue(), MoveUtil.getLeftValue());
         double wanted = this.ticks <= 4 ? 0.3 : this.jumps() ? this.fly.omniUp.getValue()

@@ -31,11 +31,6 @@ import net.minecraft.network.play.server.S14PacketEntity;
 import net.minecraft.network.play.server.S18PacketEntityTeleport;
 import net.minecraft.util.AxisAlignedBB;
 
-/**
- * Stops the world as the opponent stands now and goes on hitting that image. An anticheat that works out from the
- * confirmations what the player sees takes it for a slow connection; the server itself only asks for six blocks to
- * where the opponent really is, which is read out of what is held back.
- */
 public class LongBackTrack extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final String NAME = "LongBackTrack";
@@ -43,7 +38,7 @@ public class LongBackTrack extends Module {
 
     public final IntProperty maxFreeze = new IntProperty("max-freeze", 2000, 100, 20000);
     public final FloatProperty maxReal = new FloatProperty("max-real-distance", 5.5F, 3.0F, 5.7F);
-    /** A real place that is this much nearer than the image makes the better image. */
+
     public final BooleanProperty swapImage = new BooleanProperty("swap-image", true);
     public final BooleanProperty showReal = new BooleanProperty("show-real-position", true);
     public final IntProperty pause = new IntProperty("pause", 250, 0, 2000);
@@ -105,7 +100,7 @@ public class LongBackTrack extends Module {
             }
             if (packet instanceof S14PacketEntity) {
                 S14PacketEntity move = (S14PacketEntity) packet;
-                // by its number: the world belongs to the other thread
+
                 if (((IAccessorS14PacketEntity) move).getEntityId() == t.getEntityId()) {
                     this.x += move.func_149062_c() / 32.0;
                     this.y += move.func_149061_d() / 32.0;
@@ -147,14 +142,12 @@ public class LongBackTrack extends Module {
         }
     }
 
-    /** Somebody else holds what comes in: then his moves no longer pass here and the place would be wrong. */
     private static boolean othersHold() {
         String holder = PacketHub.holdingIncoming();
         return holder != null && !NAME.equals(holder);
     }
 
     private void end() {
-        // inside a task the game holds the lock of its tasks, which the network thread asks for second
         if (PacketQueue.insideTaskRun()) {
             this.letAllGo();
         } else {
@@ -164,7 +157,6 @@ public class LongBackTrack extends Module {
         }
     }
 
-    /** The older packets are through before a new one can pass. */
     private void letAllGo() {
         this.hold.end();
         this.target = null;

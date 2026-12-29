@@ -60,7 +60,6 @@ public class ProbeBookTest {
         assertEquals(Probe.WATER, ProbeBook.plan(Group.MOVES, 16).get(0));
     }
 
-    /** Somebody who runs one set only must have in it what its probes are compared with. */
     @Test
     public void whatIsComparedIsInTheSameSet() {
         for (Probe probe : Probe.values()) {

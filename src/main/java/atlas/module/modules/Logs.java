@@ -81,7 +81,6 @@ public class Logs extends Module {
         String name = file.getName();
         String prefix = sessionPrefix(name);
         if (prefix != null) {
-            // a probe is asked for by hand, and its report is what it is for
             return "flags".equals(prefix) || "probe".equals(prefix);
         }
 

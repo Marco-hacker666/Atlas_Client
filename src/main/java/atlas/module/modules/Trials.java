@@ -147,6 +147,34 @@ final class Trials {
                 return new AfterPutBack(run, new Clock(run, 1.5F, 30));
             case DRIFT_UNANSWERED:
                 return new Unanswered(new Drift(run, Probe.DRIFT));
+            case JUMP_44:
+                return new Idea(run, probe, 0.44);
+            case JUMP_48:
+                return new Idea(run, probe, 0.48);
+            case JUMP_52:
+                return new Idea(run, probe, 0.52);
+            case JUMP_56:
+                return new Idea(run, probe, 0.56);
+            case JUMP_60:
+                return new Idea(run, probe, 0.60);
+            case FALL_1:
+                return new Idea(run, probe, 0.0008);
+            case FALL_3:
+                return new Idea(run, probe, 0.0024);
+            case FALL_10:
+                return new Idea(run, probe, 0.008);
+            case RUN_1:
+                return new Pace(run, 1.01, false, false, 0);
+            case RUN_3:
+                return new Pace(run, 1.03, false, false, 0);
+            case RUN_5:
+                return new Pace(run, 1.05, false, false, 0);
+            case CLOCK_1:
+                return new Clock(run, 1.01F, 100);
+            case CLOCK_3:
+                return new Clock(run, 1.03F, 100);
+            case CLOCK_5:
+                return new Clock(run, 1.05F, 100);
             case LONG_UNANSWERED:
                 return new Unanswered(new Hops(run));
             case FAST_UNANSWERED:
@@ -235,9 +263,16 @@ final class Trials {
         private double fromY;
         private double fromZ;
 
+        private final double amount;
+
         Idea(HoleProbe run, Probe probe) {
+            this(run, probe, 0.0);
+        }
+
+        Idea(HoleProbe run, Probe probe, double amount) {
             this.run = run;
             this.probe = probe;
+            this.amount = amount;
             this.runs = probe != Probe.CLIMB && probe != Probe.CREEP && probe != Probe.CREEP_FAST && probe != Probe.OUT_BACK
                     && probe != Probe.REST_STEP && probe != Probe.SILENT_STEP && probe != Probe.FORGOTTEN;
         }
@@ -314,8 +349,20 @@ final class Trials {
                     }
                     break;
                 case POTION_JUMP:
+                case JUMP_44:
+                case JUMP_48:
+                case JUMP_52:
+                case JUMP_56:
+                case JUMP_60:
                     if (lifts) {
-                        mc.thePlayer.motionY = POTION;
+                        mc.thePlayer.motionY = this.amount > 0.0 ? this.amount : POTION;
+                    }
+                    break;
+                case FALL_1:
+                case FALL_3:
+                case FALL_10:
+                    if (this.inAir > 1) {
+                        mc.thePlayer.motionY += this.amount;
                     }
                     break;
                 case LOW_ROOF:
@@ -509,6 +556,9 @@ final class Trials {
             send(new net.minecraft.network.play.client.C07PacketPlayerDigging(back
                     ? net.minecraft.network.play.client.C07PacketPlayerDigging.Action.ABORT_DESTROY_BLOCK
                     : net.minecraft.network.play.client.C07PacketPlayerDigging.Action.START_DESTROY_BLOCK, under, EnumFacing.UP));
+        } else if (kind == Pace.SNEAKS) {
+            send(new C0BPacketEntityAction(mc.thePlayer, back ? C0BPacketEntityAction.Action.STOP_SNEAKING
+                    : C0BPacketEntityAction.Action.START_SNEAKING));
         } else {
             send(new C0BPacketEntityAction(mc.thePlayer, back ? C0BPacketEntityAction.Action.STOP_SPRINTING
                     : C0BPacketEntityAction.Action.START_SPRINTING));
@@ -820,16 +870,11 @@ final class Trials {
                     }
                     break;
                 case SPRINTS:
-                    packet = new C0BPacketEntityAction(mc.thePlayer, t % 2 == 1 ? C0BPacketEntityAction.Action.START_SPRINTING
-                            : C0BPacketEntityAction.Action.STOP_SPRINTING);
-                    break;
                 case DRIFT_SLOTS:
                 case DRIFT_DIG:
-                    meanwhile(this.probe == Probe.DRIFT_DIG ? Pace.DIG : Pace.SLOTS, t - 1, t >= this.from + STEPS);
-                    break;
                 case DRIFT_SNEAKS:
-                    packet = new C0BPacketEntityAction(mc.thePlayer, t % 2 == 1 ? C0BPacketEntityAction.Action.START_SNEAKING
-                            : C0BPacketEntityAction.Action.STOP_SNEAKING);
+                    meanwhile(this.probe == Probe.DRIFT_DIG ? Pace.DIG : this.probe == Probe.DRIFT_SNEAKS ? Pace.SNEAKS
+                            : this.probe == Probe.SPRINTS ? Pace.SPRINTS : Pace.SLOTS, t - 1, t >= this.from + STEPS);
                     break;
                 case SAME_SLOT:
                     packet = new C09PacketHeldItemChange(mc.thePlayer.inventory.currentItem);
@@ -917,6 +962,7 @@ final class Trials {
         static final int SLOTS = 2;
         static final int DIG = 3;
         static final int SPRINTS = 4;
+        static final int SNEAKS = 5;
         private final HoleProbe run;
         private final double part;
         private final boolean backwards;
@@ -1423,6 +1469,11 @@ final class Trials {
                 Trials.send(packet);
             }
             this.kept.clear();
+        }
+
+        @Override
+        void putBack() {
+            this.flush();
         }
 
         @Override

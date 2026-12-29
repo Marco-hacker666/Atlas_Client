@@ -7,7 +7,7 @@ import java.util.Map;
 
 public final class ProbeBook {
     public enum Group {
-        MOVES("M"), CLOCK("C"), PACKETS("P"), BLOCKS("B"), IDEAS("I"), SWITCHES("S");
+        MOVES("M"), CLOCK("C"), PACKETS("P"), BLOCKS("B"), IDEAS("I"), SWITCHES("S"), LIMITS("L");
 
         public final String letter;
 
@@ -105,7 +105,22 @@ public final class ProbeBook {
         DRIFT_SNEAKS(Group.SWITCHES, "drift while switching sneak", false),
         DRIFT_UNANSWERED(Group.SWITCHES, "drift while no confirmation is answered", false),
         FAST_UNANSWERED(Group.SWITCHES, "8 percent too fast while no confirmation is answered", false),
-        LONG_UNANSWERED(Group.SWITCHES, "ordinary hops for 8 s while no confirmation is answered", false);
+        LONG_UNANSWERED(Group.SWITCHES, "ordinary hops for 8 s while no confirmation is answered", false),
+
+        JUMP_44(Group.LIMITS, "jump 0.44", false),
+        JUMP_48(Group.LIMITS, "jump 0.48", false),
+        JUMP_52(Group.LIMITS, "jump 0.52", false),
+        JUMP_56(Group.LIMITS, "jump 0.56", false),
+        JUMP_60(Group.LIMITS, "jump 0.60", false),
+        RUN_1(Group.LIMITS, "1 percent too fast", false),
+        RUN_3(Group.LIMITS, "3 percent too fast", false),
+        RUN_5(Group.LIMITS, "5 percent too fast", false),
+        FALL_1(Group.LIMITS, "gravity 1 percent weaker", false),
+        FALL_3(Group.LIMITS, "gravity 3 percent weaker", false),
+        FALL_10(Group.LIMITS, "gravity 10 percent weaker", false),
+        CLOCK_1(Group.LIMITS, "clock 1 percent fast", false),
+        CLOCK_3(Group.LIMITS, "clock 3 percent fast", false),
+        CLOCK_5(Group.LIMITS, "clock 5 percent fast", false);
 
         public final Group group;
         public final String title;

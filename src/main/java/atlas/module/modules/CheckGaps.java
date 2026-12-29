@@ -35,6 +35,7 @@ import net.minecraft.network.play.client.C03PacketPlayer;
 import net.minecraft.network.play.client.C0APacketAnimation;
 import net.minecraft.network.play.client.C0FPacketConfirmTransaction;
 import net.minecraft.network.play.server.S04PacketEntityEquipment;
+import net.minecraft.network.play.server.S06PacketUpdateHealth;
 import net.minecraft.network.play.server.S07PacketRespawn;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
 import net.minecraft.network.play.server.S0CPacketSpawnPlayer;
@@ -88,7 +89,7 @@ final class CheckGaps {
     private volatile long attacked;
     private volatile double[] push;
     private volatile int pushAge;
-    private final PendingPush pending = new PendingPush();
+    private volatile PendingPush pending = new PendingPush();
     private final HeldArrivals past = new HeldArrivals(PAST, "Disabler", 5000L, "the others are shown a little late");
     private final Deque<Object[]> beats = new ArrayDeque<Object[]>();
     private final PingClimb climb = new PingClimb();
@@ -164,6 +165,8 @@ final class CheckGaps {
             if (LagGuard.distanceTo((S08PacketPlayerPosLook) packet) > LONG_WAY) {
                 this.freeTicks = HAWK_TICKS;
             }
+        } else if (packet instanceof S06PacketUpdateHealth && ((S06PacketUpdateHealth) packet).getHealth() <= 0.0F) {
+            this.hurry = true;
         } else if (side != 0 && packet instanceof S12PacketEntityVelocity && HeldArrivals.isPush(packet) && this.leavesOut()) {
             this.pushed(event, (S12PacketEntityVelocity) packet, side);
         } else if (side != 0 && side != HAWK && packet instanceof S27PacketExplosion && HeldArrivals.isPush(packet)
@@ -210,7 +213,7 @@ final class CheckGaps {
     }
 
     private boolean raise(long now) {
-        if (!this.module.isEnabled()) {
+        if (!this.module.isEnabled() || mc.thePlayer.getHealth() <= 0.0F || this.hurry && this.shield.up()) {
             return false;
         }
         if (!this.shield.up()) {
@@ -309,13 +312,27 @@ final class CheckGaps {
         }
         this.shield.down(System.currentTimeMillis());
         this.hurry = false;
-        if (here && this.module.takeLast.getValue() && mc.thePlayer != null) {
-            double[] push = this.pending.on(mc.thePlayer.motionX, mc.thePlayer.motionY, mc.thePlayer.motionZ);
-            if (push != null && KnockbackMerge.landsWell(push[0], push[1], push[2], DROP)) {
-                mc.thePlayer.setVelocity(push[0], push[1], push[2]);
-            }
+        PendingPush left = this.pending;
+        this.pending = new PendingPush();
+        if (!here || !this.module.takeLast.getValue()) {
+            return;
         }
-        this.pending.clear();
+        Object line = this.line;
+        if (mc.isCallingFromMinecraftThread()) {
+            take(left, line);
+        } else {
+            mc.addScheduledTask(() -> take(left, line));
+        }
+    }
+
+    private static void take(PendingPush left, Object line) {
+        if (mc.thePlayer == null || mc.theWorld == null || line != connection() || mc.thePlayer.getHealth() <= 0.0F) {
+            return;
+        }
+        double[] push = left.on(mc.thePlayer.motionX, mc.thePlayer.motionY, mc.thePlayer.motionZ);
+        if (push != null && KnockbackMerge.landsWell(push[0], push[1], push[2], DROP)) {
+            mc.thePlayer.setVelocity(push[0], push[1], push[2]);
+        }
     }
 
     private void twice(C02PacketUseEntity attack) {

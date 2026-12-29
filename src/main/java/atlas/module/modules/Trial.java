@@ -41,6 +41,9 @@ abstract class Trial {
         return false;
     }
 
+    void putBack() {
+    }
+
     void end() {
     }
 

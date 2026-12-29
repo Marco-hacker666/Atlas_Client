@@ -39,6 +39,8 @@ public class ProbeBookTest {
         assertEquals("S1", Probe.DRIFT_SWITCHES.key());
         assertEquals("S13", Probe.FAST_UNANSWERED.key());
         assertEquals("S14", Probe.LONG_UNANSWERED.key());
+        assertEquals("L1", Probe.JUMP_44.key());
+        assertEquals("L14", Probe.CLOCK_5.key());
     }
 
     @Test

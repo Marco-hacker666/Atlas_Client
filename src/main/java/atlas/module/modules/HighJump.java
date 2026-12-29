@@ -19,16 +19,18 @@ public class HighJump extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static volatile HighJump instance;
     private static final int INTAVE = 0;
+    private static final int OMNI = 1;
 
-    private static final double[][] MOST = {{0.53, 0.025}, {0.57, 0.0}};
+    private static final double[][] MOST = {{0.53, 0.025}, {0.57, 0.0}, {0.6, 0.0}};
 
     private static final double FENCE = 1.503;
+    private static final double TWO = 2.003;
     private static final double BESIDE = 0.05;
     private static final double SAME = 1.0E-4;
     private static final long WATCHED = 1500L;
     private static final long PAUSE = 5000L;
 
-    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"INTAVE", "OMNI"});
+    public final ModeProperty mode = new ModeProperty("mode", 0, new String[]{"INTAVE", "OMNI", "POLAR_UNTESTED"});
     public final BooleanProperty onlyWalls = new BooleanProperty("only-walls", true);
     public final BooleanProperty noNotes = new BooleanProperty("no-notes", true, () -> this.mode.getValue() == INTAVE);
 
@@ -77,9 +79,12 @@ public class HighJump extends Module {
     private double[] over(double[] most) {
         SimPlayer.Snapshot now = SimPlayer.snapshot(mc.thePlayer, PlayerSim.Stage.MOVE);
         JumpHeight.Landing ordinary = JumpHeight.land(now.sim, now.world, now.input, JumpHeight.ORDINARY, 0.0, BESIDE);
-        for (double[] way : new double[][]{{JumpHeight.first(FENCE), 0.0}, most}) {
+        for (double[] way : new double[][]{{JumpHeight.first(FENCE), 0.0}, {JumpHeight.first(TWO), 0.0}, most}) {
+            if (way[0] > most[0]) {
+                continue;
+            }
             JumpHeight.Landing high = JumpHeight.land(now.sim, now.world, now.input, way[0], way[1], BESIDE);
-            if (JumpHeight.needed(ordinary, high) && (this.mode.getValue() == INTAVE || !high.along)) {
+            if (JumpHeight.needed(ordinary, high) && (this.mode.getValue() != OMNI || !high.along)) {
                 return way;
             }
         }

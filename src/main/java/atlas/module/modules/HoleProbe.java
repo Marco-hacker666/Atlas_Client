@@ -72,6 +72,7 @@ final class HoleProbe {
     private volatile Stage stage = Stage.OFF;
     private volatile Trial trial;
     private volatile boolean back;
+    private volatile boolean told;
     private volatile int ticks;
     private int still;
     private int pause = PAUSE;
@@ -345,6 +346,7 @@ final class HoleProbe {
         }
         boolean known = now.receive(event);
         if (!known && event.getPacket() instanceof S08PacketPlayerPosLook && (this.stage == Stage.GO || this.stage == Stage.WATCH) && !this.back) {
+            this.told = false;
             this.back = true;
         }
     }
@@ -359,6 +361,10 @@ final class HoleProbe {
 
     void send(PacketEvent event) {
         Trial now = this.trial;
+        if (now != null && this.back && !this.told && event.getType() == EventType.SEND) {
+            this.told = true;
+            now.putBack();
+        }
         if (now != null && !this.back && this.stage == Stage.GO && event.getType() == EventType.SEND && !event.isCancelled()) {
             now.send(event);
         }

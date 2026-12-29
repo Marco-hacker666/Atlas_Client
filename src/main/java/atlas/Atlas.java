@@ -118,6 +118,7 @@ public class Atlas {
         moduleManager.modules.put(TargetOrbit.class, new TargetOrbit());
         moduleManager.modules.put(AutoHeal.class, new AutoHeal());
         moduleManager.modules.put(JumpReset.class, new JumpReset());
+        moduleManager.modules.put(HighJump.class, new HighJump());
         moduleManager.modules.put(NoDelay.class, new NoDelay());
         moduleManager.modules.put(MLG.class, new MLG());
         moduleManager.modules.put(BlockESP.class, new BlockESP());

@@ -355,6 +355,10 @@ final class ModuleDocsEn {
         help("WallClimb", "lean", "How far you lean into the wall, in ten-thousandths of a block.");
         help("WallClimb", "only-after-falling", "Does nothing until you have fallen.");
         help("WallClimb", "fall-first", "How many blocks to fall before it takes hold.");
+        d("HighJump", "Jumps onto walls of two blocks without a block or a potion. Hold a movement key towards the wall and jump. Only for Intave and Omni; Grim, Hawk and NoCheatPlus pull you back.");
+        help("HighJump", "mode", "INTAVE: from right in front of the wall. OMNI: with a run-up from about two blocks away; right in front of the wall the jump stays ordinary, because Omni does not let anybody rise along a wall.");
+        help("HighJump", "only-walls", "On = jumps high only where an ordinary jump does not get you up and a high one does. Off = every jump is high, which is pulled back sooner.");
+        help("HighJump", "no-notes", "INTAVE: leaves nothing in the log of Intave. Two jumps in a row, then one every ten seconds; without one left the jump is ordinary. Off = no limit, but it is noted.");
         d("KnockbackMerge", "Several hits push you only once. Knockback sets your speed, so pushes that are held and let go together count as the last one alone. EDGE: holds only when a hit would throw you off, and lets go once you are safe again or a later hit goes a safe way. Use it or EdgeGuard, not both.");
         help("KnockbackMerge", "mode", "EDGE: for edges, does nothing otherwise. ALWAYS: less knockback while you are chased, but the picture stands still, and you land fewer hits in a fight.");
         help("KnockbackMerge", "drop", "EDGE: no block for this far down means you would fall.");
@@ -390,7 +394,7 @@ final class ModuleDocsEn {
         help("Fly", "fall-safe", "Fewer rounds if the landing would kill you. With a water bucket in the hotbar the landing is not counted.");
         help("Fly", "ncp-speed", "NCP_FLY: blocks in the first tick of each glide, which slows down by itself. 3 = about 13 blocks a second on average, 9 = about 30. Too fast leaves no time to turn.");
         help("Fly", "ncp-packets", "NCP_FLY: empty packets more in each tick of a rest. 2 = it takes about 1 second, 1 = 1.5, 0 = 3.");
-        help("Fly", "probe-set", "PROBE: which set. MOVES = 19 ways to move, about three minutes; CLOCK = time and delay, such as saved time or no answer for some seconds; PACKETS = more packets, odd ones or in another order, which look most like a changed client, so try them last; BLOCKS = placing and breaking; ALL = everything, about eight minutes.");
+        help("Fly", "probe-set", "PROBE: which set. MOVES = 19 ways to move, about three minutes; CLOCK = time and delay, such as saved time or no answer for some seconds; PACKETS = more packets, odd ones or in another order, which look most like a changed client, so try them last; BLOCKS = placing and breaking; IDEAS = 17 things an anticheat may take for granted, such as that a small mistake does not matter, that silence is a bad line, or that somebody may be where the game moves him differently; ALL = everything, about eleven minutes.");
         help("Fly", "probe-again", "PROBE: on = forget what this set has found on this server and begin anew; switches itself off again.");
         help("Fly", "probe-only", "PROBE: only the one with this number in its set, also if it is done already, 0 = all. To make sure of one of them.");
         help("Fly", "omni-speed", "OMNI_FLY: blocks a tick. 1 = 20 blocks a second, 2 = 40.");

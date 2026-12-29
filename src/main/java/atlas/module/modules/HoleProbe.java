@@ -235,7 +235,6 @@ final class HoleProbe {
         if (this.stage != Stage.OFF) {
             Probe now = this.probe();
             boolean ran = this.stage == Stage.GO || this.stage == Stage.WATCH;
-
             boolean tried = ran && (this.reason != null || this.progress.movedBefore(now));
             if (ran && !tried) {
                 this.keep(this.progress.moved(now));
@@ -360,7 +359,7 @@ final class HoleProbe {
 
     void send(PacketEvent event) {
         Trial now = this.trial;
-        if (now != null && this.stage == Stage.GO && event.getType() == EventType.SEND && !event.isCancelled()) {
+        if (now != null && !this.back && this.stage == Stage.GO && event.getType() == EventType.SEND && !event.isCancelled()) {
             now.send(event);
         }
     }
@@ -645,7 +644,6 @@ final class HoleProbe {
         double yaw = Math.toRadians(mc.thePlayer.rotationYaw);
         double forward = z * Math.cos(yaw) - x * Math.sin(yaw);
         double left = x * Math.cos(yaw) + z * Math.sin(yaw);
-
         boolean near = far < SLOWLY && !mc.thePlayer.isInWater();
         float pace = near ? 0.3F : 1.0F;
         mc.thePlayer.movementInput.moveForward = Math.abs(forward) > 0.38 ? (float) Math.signum(forward) * pace : 0.0F;

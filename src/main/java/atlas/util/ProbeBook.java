@@ -7,7 +7,7 @@ import java.util.Map;
 
 public final class ProbeBook {
     public enum Group {
-        MOVES("M"), CLOCK("C"), PACKETS("P"), BLOCKS("B");
+        MOVES("M"), CLOCK("C"), PACKETS("P"), BLOCKS("B"), IDEAS("I");
 
         public final String letter;
 
@@ -63,7 +63,6 @@ public final class ProbeBook {
         ALIVE(Group.PACKETS, "drift with a keep-alive nobody asked for", false),
         ANSWERS(Group.PACKETS, "drift with answers nobody asked for", false),
         ODD_ORDER(Group.PACKETS, "drift with two answers swapped", false),
-
         EXTRA_STEPS(Group.PACKETS, "three empty steps in one tick", false),
 
         PLACE(Group.BLOCKS, "ordinary block", true),
@@ -73,11 +72,28 @@ public final class ProbeBook {
         PLACE_AIR(Group.BLOCKS, "block in the air", false),
         BREAK_EARLY(Group.BLOCKS, "break a block early", false),
         BREAK_BLIND(Group.BLOCKS, "break a block without looking", false),
-        GHOST(Group.BLOCKS, "stand on a refused block", false);
+        GHOST(Group.BLOCKS, "stand on a refused block", false),
+
+        DRIFT_IDEAS(Group.IDEAS, "drift", true),
+        SMALL_UP(Group.IDEAS, "once 0.1 more up", false),
+        SMALL_AHEAD(Group.IDEAS, "once 0.1 more ahead", false),
+        WEAK_6(Group.IDEAS, "gravity 6 percent weaker", false),
+        WEAK_25(Group.IDEAS, "gravity 25 percent weaker", false),
+        POTION_JUMP(Group.IDEAS, "jump as with a potion", false),
+        POTION_RUN(Group.IDEAS, "run as with a potion", false),
+        LOW_ROOF(Group.IDEAS, "hop as under a low roof", false),
+        PULSE(Group.IDEAS, "a push every fifth tick", false),
+        NO_CHUNK(Group.IDEAS, "fall as in a chunk that is not there", false),
+        CLIMB(Group.IDEAS, "climb in the air as on a ladder", false),
+        CREEP(Group.IDEAS, "level steps too small to be told", false),
+        CREEP_FAST(Group.IDEAS, "three small steps in one tick", false),
+        OUT_BACK(Group.IDEAS, "out and back in one tick", false),
+        REST_STEP(Group.IDEAS, "a step after 2 s of rest in the air", false),
+        SILENT_STEP(Group.IDEAS, "a step after 2 s of silence in the air", false),
+        FORGOTTEN(Group.IDEAS, "a step whose beginning is forgotten", false);
 
         public final Group group;
         public final String title;
-
         public final boolean control;
 
         Probe(Group group, String title, boolean control) {
@@ -109,6 +125,12 @@ public final class ProbeBook {
                     return DRIFT_CLOCK;
                 case EXTRA_STEPS:
                     return null;
+                case CREEP:
+                case CREEP_FAST:
+                case REST_STEP:
+                case SILENT_STEP:
+                case FORGOTTEN:
+                    return DRIFT_IDEAS;
                 default:
                     return this.group == Group.PACKETS && !this.control ? DRIFT_PACKETS : null;
             }
@@ -150,7 +172,6 @@ public final class ProbeBook {
                 }
             }
         }
-
         if (plan.size() > 1 && plan.remove(Probe.WATER)) {
             plan.add(Probe.WATER);
         }
@@ -195,7 +216,7 @@ public final class ProbeBook {
         if (this.of(Probe.PLACE) == Result.REFUSED) {
             return "you may not place blocks here: the block probes say nothing";
         }
-        if (this.passed(Probe.DRIFT) || this.passed(Probe.DRIFT_CLOCK) || this.passed(Probe.DRIFT_PACKETS)) {
+        if (this.passed(Probe.DRIFT) || this.passed(Probe.DRIFT_CLOCK) || this.passed(Probe.DRIFT_PACKETS) || this.passed(Probe.DRIFT_IDEAS)) {
             return "even the plain drift passed: this server counts first and puts back later, or does not look at all";
         }
         if (this.passed(Probe.FAR_STEP) || this.passed(Probe.SLOW_FALL) && this.passed(Probe.AIR_JUMP)) {

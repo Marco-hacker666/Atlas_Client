@@ -674,11 +674,15 @@ public final class ModuleDocs {
         help("WallClimb", "lean", "身體壓進牆裡多少（萬分之一格）。");
         help("WallClimb", "only-after-falling", "平常不作用，掉下去之後才抓牆。");
         help("WallClimb", "fall-first", "掉多少格之後才抓。");
+        d("HighJump", "跳上兩格高的牆，不用方塊也不用藥水。按著方向鍵朝牆跳就好。只給 Intave 和 Omni，Grim、Hawk、NoCheatPlus 會拉回。");
+        help("HighJump", "mode", "INTAVE：貼著牆跳就能上兩格。OMNI：要從大約兩格外助跑起跳，貼著牆跳會變成普通跳，因為它不准貼著牆升高。");
+        help("HighJump", "only-walls", "開啟 = 先算普通跳上不上得去，上不去、而且跳高剛好上得去時才跳高，其他時候是普通跳。關閉 = 每一跳都跳高，比較容易被拉回。");
+        help("HighJump", "no-notes", "INTAVE：讓 Intave 一筆紀錄都不留。可以連跳 2 次，之後每 10 秒 1 次，沒額度時是普通跳。關閉就不限次數，但會留下紀錄。");
         help("Fly", "water-landing", "FIREBALL_CHAIN、FALL_PUSH、STORED_KNOCKBACK、HAWK_LEAP：快捷欄有水桶時，快落地前自動算好落點倒水，落地不扣血。不保證一定成功：開著畫面（背包、聊天）時、落點不是完整方塊時倒不了水。沒有水桶的話，一般伺服器上 2 顆火焰彈落地扣 9 顆心，3 顆會摔死。地獄不能用。");
         help("Fly", "fall-safe", "先算血量夠不夠，落地會死的話就少疊幾次。快捷欄有水桶就不算落地的傷害。");
         help("Fly", "ncp-speed", "NCP_FLY：每一段第一格時間衝幾格，之後自己慢下來。3 = 平均每秒約 13 格，9 = 約 30 格。太快會來不及轉彎。");
         help("Fly", "ncp-packets", "NCP_FLY：停在空中時每格時間多送幾個空封包。2 = 停約 1 秒，1 = 約 1.5 秒，0 = 約 3 秒。");
-        help("Fly", "probe-set", "PROBE：測哪一組。MOVES = 19 種移動（約 3 分鐘）；CLOCK = 時間和延遲，例如存時間、停止回應幾秒；PACKETS = 多送、亂送、換順序的封包，最容易被當成改過的客戶端，最後再測；BLOCKS = 放方塊和挖方塊；ALL = 全部，約 8 分鐘。");
+        help("Fly", "probe-set", "PROBE：測哪一組。MOVES = 19 種移動（約 3 分鐘）；CLOCK = 時間和延遲，例如存時間、停止回應幾秒；PACKETS = 多送、亂送、換順序的封包，最容易被當成改過的客戶端，最後再測；BLOCKS = 放方塊和挖方塊；IDEAS = 17 個概念，每個都是反作弊可能理所當然相信的事，例如「誤差小就沒關係」「安靜就是網路差」「他可能在別的環境」；ALL = 全部，約 11 分鐘。");
         help("Fly", "probe-again", "PROBE：打開 = 把這一組在這個伺服器的進度清掉，從頭再測一次。清掉後會自己關回去。");
         help("Fly", "probe-only", "PROBE：只測這一組裡的第幾項，測過的也會再測一次，0 = 全部。想再確認某一項時用。");
         help("Fly", "omni-speed", "OMNI_FLY：每刻幾格。1 = 每秒 20 格，2 = 每秒 40 格。");

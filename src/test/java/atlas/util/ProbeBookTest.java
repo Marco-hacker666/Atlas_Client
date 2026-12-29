@@ -34,6 +34,8 @@ public class ProbeBookTest {
         assertEquals("C1", Probe.DRIFT_CLOCK.key());
         assertEquals("P1", Probe.FACTS.key());
         assertEquals("B1", Probe.PLACE.key());
+        assertEquals("I1", Probe.DRIFT_IDEAS.key());
+        assertEquals("I17", Probe.FORGOTTEN.key());
     }
 
     @Test
@@ -98,6 +100,18 @@ public class ProbeBookTest {
         assertTrue(book.opening(Probe.STEER));
         book.note(Probe.DRIFT_PACKETS, Result.PASSED);
         assertFalse(book.opening(Probe.STEER));
+    }
+
+    @Test
+    public void ideasAboutStepsAreComparedWithTheDrift() {
+        ProbeBook book = all(Result.BACK);
+        book.note(Probe.CREEP, Result.PASSED);
+        book.note(Probe.POTION_JUMP, Result.PASSED);
+        assertTrue(book.opening(Probe.CREEP));
+        assertTrue(book.opening(Probe.POTION_JUMP));
+        book.note(Probe.DRIFT_IDEAS, Result.PASSED);
+        assertFalse(book.opening(Probe.CREEP));
+        assertTrue(book.opening(Probe.POTION_JUMP));
     }
 
     @Test

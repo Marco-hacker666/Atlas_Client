@@ -9,6 +9,7 @@ import atlas.module.extra.HeldArrivals;
 import atlas.module.extra.LockedInventory;
 import atlas.util.ItemUtil;
 import atlas.util.KeyBindUtil;
+import atlas.util.LostMoves;
 import atlas.util.PacketUtil;
 import atlas.util.ProbeBook.Probe;
 import atlas.util.ProbeBook.Result;
@@ -131,6 +132,24 @@ final class Trials {
                 return new Break(run, probe == Probe.BREAK_BLIND);
             case GHOST:
                 return new Ghost(run);
+            case POTION_RUN:
+                return new Pace(run, 1.2, false, false, 0);
+            case SMALL_UP:
+            case SMALL_AHEAD:
+            case WEAK_6:
+            case WEAK_25:
+            case POTION_JUMP:
+            case LOW_ROOF:
+            case PULSE:
+            case NO_CHUNK:
+            case CLIMB:
+            case CREEP:
+            case CREEP_FAST:
+            case OUT_BACK:
+            case REST_STEP:
+            case SILENT_STEP:
+            case FORGOTTEN:
+                return new Idea(run, probe);
             default:
                 return new Drift(run, probe);
         }
@@ -172,6 +191,193 @@ final class Trials {
         return RotationHelper.request(who, (float) -Math.toDegrees(Math.atan2(way.xCoord, way.zCoord)),
                 (float) -Math.toDegrees(Math.atan2(way.yCoord, Math.hypot(way.xCoord, way.zCoord))), PRIORITY, RotationHelper.MOVE_LOOK, false,
                 RotationHelper.NO_LIMIT, FULL_TURN) != null;
+    }
+
+    private static final class Idea extends Trial {
+        private static final int RUN_UP = 8;
+        private static final double ONCE = 0.1;
+        private static final double POTION = 0.52;
+        private static final double ROOF_HOP = 0.2;
+        private static final double FALLS = -0.0784;
+        private static final double NO_CHUNK_FALL = -0.098;
+        private static final double LADDER = 0.1176;
+        private static final double SMALL = 0.055;
+        private static final double STEP = 0.6;
+        private static final double OUT = 0.8;
+        private static final int PER_TICK = 3;
+        private final HoleProbe run;
+        private final Probe probe;
+        private final boolean runs;
+        private int since;
+        private int hops;
+        private int inAir;
+        private boolean jumped;
+        private double fromX;
+        private double fromY;
+        private double fromZ;
+
+        Idea(HoleProbe run, Probe probe) {
+            this.run = run;
+            this.probe = probe;
+            this.runs = probe != Probe.CLIMB && probe != Probe.CREEP && probe != Probe.CREEP_FAST && probe != Probe.OUT_BACK
+                    && probe != Probe.REST_STEP && probe != Probe.SILENT_STEP && probe != Probe.FORGOTTEN;
+        }
+
+        @Override
+        boolean goes() {
+            return true;
+        }
+
+        private int hopsWanted() {
+            return this.probe == Probe.LOW_ROOF ? 4 : this.probe == Probe.PULSE ? 2 : 1;
+        }
+
+        private int length() {
+            switch (this.probe) {
+                case CLIMB:
+                case OUT_BACK:
+                    return 12;
+                case CREEP:
+                    return 30;
+                case CREEP_FAST:
+                    return 14;
+                case FORGOTTEN:
+                    return 24;
+                case REST_STEP:
+                case SILENT_STEP:
+                    return 42;
+                default:
+                    return 0;
+            }
+        }
+
+        @Override
+        boolean tick(int t) {
+            int start = this.runs ? RUN_UP : 1;
+            this.ahead = this.runs ? 1.0F : 0.0F;
+            this.sprint = this.runs;
+            boolean ground = mc.thePlayer.onGround;
+            this.inAir = ground ? 0 : this.inAir + 1;
+            if (t >= start && ground && this.hops < this.hopsWanted()) {
+                this.jump = true;
+                this.jumped = true;
+                this.hops++;
+            } else if (this.jumped && !ground && mc.thePlayer.motionY < 0.0 || this.since > 0) {
+                this.since++;
+            }
+            if (this.since == 1) {
+                this.run.sent(this.probe.title);
+            }
+            this.fromX = mc.thePlayer.posX;
+            this.fromY = feet();
+            this.fromZ = mc.thePlayer.posZ;
+            return this.hops >= this.hopsWanted() && ground && this.since > Math.max(1, this.length()) || t > 160;
+        }
+
+        @Override
+        void strafe(StrafeEvent event, int t, double way) {
+            boolean lifts = this.jumped && !mc.thePlayer.onGround && this.inAir == 0 || this.jump;
+            switch (this.probe) {
+                case SMALL_UP:
+                    if (this.since == 3) {
+                        mc.thePlayer.motionY += ONCE;
+                    }
+                    break;
+                case SMALL_AHEAD:
+                    if (this.since == 3) {
+                        this.push(way, ONCE);
+                    }
+                    break;
+                case WEAK_6:
+                case WEAK_25:
+                    if (this.inAir > 1) {
+                        mc.thePlayer.motionY += this.probe == Probe.WEAK_6 ? 0.005 : 0.02;
+                    }
+                    break;
+                case POTION_JUMP:
+                    if (lifts) {
+                        mc.thePlayer.motionY = POTION;
+                    }
+                    break;
+                case LOW_ROOF:
+                    if (lifts) {
+                        mc.thePlayer.motionY = ROOF_HOP;
+                    } else if (this.inAir == 1) {
+                        mc.thePlayer.motionY = FALLS;
+                    }
+                    break;
+                case PULSE:
+                    if (t % 5 == 0) {
+                        this.push(way, 0.12);
+                    }
+                    break;
+                case NO_CHUNK:
+                    if (this.since > 0) {
+                        mc.thePlayer.motionY = NO_CHUNK_FALL;
+                    }
+                    break;
+                default:
+                    this.still(event, way);
+            }
+        }
+
+        private void push(double way, double by) {
+            mc.thePlayer.motionX -= Math.sin(way) * by;
+            mc.thePlayer.motionZ += Math.cos(way) * by;
+        }
+
+        private void still(StrafeEvent event, double way) {
+            int k = this.since;
+            int last = this.length();
+            if (k < 1 || k > last) {
+                return;
+            }
+            switch (this.probe) {
+                case CLIMB:
+                    LimitHop.go(event, way, 0.0, LADDER);
+                    break;
+                case CREEP:
+                    LimitHop.go(event, way, SMALL, 0.0);
+                    break;
+                case CREEP_FAST:
+                    LimitHop.go(event, way, SMALL * PER_TICK, 0.0);
+                    break;
+                case OUT_BACK:
+                    LimitHop.go(event, way, 0.0, -SMALL);
+                    break;
+                default:
+                    LimitHop.go(event, way, k == last ? STEP : 0.0, k == 1 ? -LostMoves.DOWN : k == last ? LostMoves.DOWN : 0.0);
+            }
+        }
+
+        @Override
+        void send(PacketEvent event) {
+            int k = this.since;
+            if (!(event.getPacket() instanceof C03PacketPlayer) || k < 1 || k > this.length()) {
+                return;
+            }
+            double x = mc.thePlayer.posX;
+            double y = feet();
+            double z = mc.thePlayer.posZ;
+            boolean rests = k > 1 && k < this.length();
+            if (this.probe == Probe.SILENT_STEP && rests) {
+                event.setCancelled(true);
+            } else if (this.probe == Probe.FORGOTTEN && rests) {
+                event.setCancelled(true);
+                for (int i = 0; i < PER_TICK; i++) {
+                    Trials.send(new C03PacketPlayer(false));
+                }
+            } else if (this.probe == Probe.CREEP_FAST) {
+                event.setCancelled(true);
+                for (int i = 1; i <= PER_TICK; i++) {
+                    double part = i / (double) PER_TICK;
+                    Trials.send(new C03PacketPlayer.C04PacketPlayerPosition(this.fromX + (x - this.fromX) * part, y, this.fromZ + (z - this.fromZ) * part, false));
+                }
+            } else if (this.probe == Probe.OUT_BACK) {
+                double way = Math.toRadians(mc.thePlayer.rotationYaw);
+                Trials.send(new C03PacketPlayer.C04PacketPlayerPosition(x - Math.sin(way) * OUT, this.fromY, z + Math.cos(way) * OUT, false));
+            }
+        }
     }
 
     private static final class Hop extends Trial {
@@ -335,7 +541,6 @@ final class Trials {
                     }
                     break;
                 case NOWHERE:
-
                     if (t % 3 == 1) {
                         packet = new C03PacketPlayer.C04PacketPlayerPosition(mc.thePlayer.posX, NOWHERE, mc.thePlayer.posZ, true);
                     }
@@ -663,13 +868,11 @@ final class Trials {
     private static final class WaterStep extends Trial {
         private static final int TRIES = 5;
         private static final int TURN = 4;
-
         private static final double FAR = 8.0;
         private final HoleProbe run;
         private int slotBefore = -1;
         private int wet;
         private boolean stepped;
-
         private BlockPos source;
         private int tries;
         private int next = TURN;
@@ -710,7 +913,6 @@ final class Trials {
                 click(mc.thePlayer.getHeldItem());
             }
             this.wet = mc.thePlayer.isInWater() ? this.wet + 1 : 0;
-
             this.toward = this.source == null || this.stepped ? null : this.middle(0.0);
             return this.stepped && mc.thePlayer.onGround || t > 60 && !this.stepped;
         }
@@ -1105,7 +1307,6 @@ final class Trials {
             if (!this.watched) {
                 return Result.SKIPPED;
             }
-
             this.since = this.stands != null && this.stands == wanted ? this.since + 1 : 0;
             if (this.since > LASTS && time) {
                 return Result.PASSED;
@@ -1197,7 +1398,6 @@ final class Trials {
         private BlockPos block;
         private int from;
         private int length;
-
         private Block kind;
 
         Break(HoleProbe run, boolean blind) {

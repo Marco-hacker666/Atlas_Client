@@ -26,7 +26,7 @@ public final class ModuleCategories {
                 InventoryClicker.class, FastUse.class, ItemUseFix.class,
                 FakeLag.class, AutoRod.class, AutoHeal.class, FastBow.class, ArmorBreaker.class, PearlSaver.class, ThrowAura.class, ProjectileAimBot.class);
         put(Category.MOVEMENT,
-                Fly.class, WallClimb.class, Speed.class, LongJump.class, Jesus.class, NoSlow.class, NoItemRelease.class, SafeWalk.class, AntiBounce.class, Eagle.class, InvWalk.class, TargetStrafe.class, MoveFix.class,
+                Fly.class, WallClimb.class, HighJump.class, Speed.class, LongJump.class, Jesus.class, NoSlow.class, NoItemRelease.class, SafeWalk.class, AntiBounce.class, Eagle.class, InvWalk.class, TargetStrafe.class, MoveFix.class,
                 Stasis.class, Tower.class,
                 FastAccel.class, InstantStop.class, NullMove.class, KeepSprint.class);
         put(Category.RENDER,

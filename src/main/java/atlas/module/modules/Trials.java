@@ -135,8 +135,6 @@ final class Trials {
             case USE_PLAIN:
             case USE_SPRINTS:
                 return new Pace(run, WALKING, false, false, probe == Probe.USE_PLAIN ? 1 : Pace.SPRINTS);
-            case USE_SLOTS:
-                return new Pace(run, WALKING, false, false, Pace.SLOTS);
             case USE_DIG:
                 return new Pace(run, WALKING, false, false, Pace.DIG);
             case USE_UNANSWERED:
@@ -149,6 +147,8 @@ final class Trials {
                 return new AfterPutBack(run, new Clock(run, 1.5F, 30));
             case DRIFT_UNANSWERED:
                 return new Unanswered(new Drift(run, Probe.DRIFT));
+            case LONG_UNANSWERED:
+                return new Unanswered(new Hops(run));
             case FAST_UNANSWERED:
                 return new Unanswered(new Pace(run, 1.08, false, false, 0));
             case POTION_RUN:
@@ -503,6 +503,24 @@ final class Trials {
         } else {
             send(new C0BPacketEntityAction(mc.thePlayer, back ? C0BPacketEntityAction.Action.STOP_SPRINTING
                     : C0BPacketEntityAction.Action.START_SPRINTING));
+        }
+    }
+
+    private static final class Hops extends Trial {
+        private static final int TICKS = 130;
+        private final HoleProbe run;
+
+        Hops(HoleProbe run) {
+            this.run = run;
+        }
+
+        @Override
+        boolean tick(int t) {
+            if (t == 1) {
+                this.run.sent("hops for " + TICKS / 20 + " s more");
+            }
+            this.jump = t < TICKS - 15 && mc.thePlayer.onGround;
+            return t > TICKS;
         }
     }
 

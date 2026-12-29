@@ -37,7 +37,8 @@ public class ProbeBookTest {
         assertEquals("I1", Probe.DRIFT_IDEAS.key());
         assertEquals("I17", Probe.FORGOTTEN.key());
         assertEquals("S1", Probe.DRIFT_SWITCHES.key());
-        assertEquals("S14", Probe.FAST_UNANSWERED.key());
+        assertEquals("S13", Probe.FAST_UNANSWERED.key());
+        assertEquals("S14", Probe.LONG_UNANSWERED.key());
     }
 
     @Test
@@ -119,13 +120,13 @@ public class ProbeBookTest {
     @Test
     public void switchesAreComparedWithTheSameThingAlone() {
         ProbeBook book = all(Result.PASSED);
-        assertFalse(book.opening(Probe.USE_SLOTS));
+        assertFalse(book.opening(Probe.USE_UNANSWERED));
         assertFalse(book.opening(Probe.CLOCK_PUT_BACK));
         assertFalse(book.opening(Probe.DRIFT_DIG));
         book.note(Probe.USE_PLAIN, Result.REFUSED);
         book.note(Probe.CLOCK_PLAIN, Result.BACK);
         book.note(Probe.DRIFT_SWITCHES, Result.BACK);
-        assertTrue(book.opening(Probe.USE_SLOTS));
+        assertTrue(book.opening(Probe.USE_UNANSWERED));
         assertTrue(book.opening(Probe.CLOCK_PUT_BACK));
         assertTrue(book.opening(Probe.DRIFT_DIG));
     }
@@ -139,7 +140,7 @@ public class ProbeBookTest {
         }
         assertFalse(ProbeBook.plan(Group.PACKETS, 0, false).contains(Probe.SAME_SLOT));
         assertTrue(ProbeBook.plan(Group.PACKETS, 0, true).contains(Probe.SAME_SLOT));
-        assertTrue(ProbeBook.plan(Group.SWITCHES, 0, false).contains(Probe.USE_SLOTS));
+        assertTrue(ProbeBook.plan(Group.SWITCHES, 0, false).contains(Probe.USE_UNANSWERED));
     }
 
     @Test

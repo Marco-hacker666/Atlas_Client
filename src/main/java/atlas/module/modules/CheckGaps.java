@@ -10,11 +10,13 @@ import atlas.mixin.IAccessorEntityPlayerSP;
 import atlas.module.Module;
 import atlas.module.extra.HeldArrivals;
 import atlas.util.Allowance;
+import atlas.util.Auras;
 import atlas.util.MoveUtil;
 import atlas.util.PacketUtil;
 import atlas.util.PingClimb;
 import atlas.util.PushAnswer;
 import atlas.util.Shield;
+import atlas.util.TeamUtil;
 import atlas.util.TimerControl;
 import net.minecraft.client.Minecraft;
 import net.minecraft.enchantment.EnchantmentHelper;
@@ -22,10 +24,12 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.EnumCreatureAttribute;
 import net.minecraft.entity.SharedMonsterAttributes;
+import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.network.Packet;
 import net.minecraft.network.play.client.C00PacketKeepAlive;
 import net.minecraft.network.play.client.C02PacketUseEntity;
 import net.minecraft.network.play.client.C03PacketPlayer;
+import net.minecraft.network.play.client.C0APacketAnimation;
 import net.minecraft.network.play.client.C0FPacketConfirmTransaction;
 import net.minecraft.network.play.server.S07PacketRespawn;
 import net.minecraft.network.play.server.S08PacketPlayerPosLook;
@@ -35,6 +39,7 @@ import net.minecraft.network.play.server.S13PacketDestroyEntities;
 import net.minecraft.network.play.server.S14PacketEntity;
 import net.minecraft.network.play.server.S18PacketEntityTeleport;
 import net.minecraft.network.play.server.S19PacketEntityHeadLook;
+import net.minecraft.util.MovingObjectPosition;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -45,11 +50,17 @@ final class CheckGaps {
     static final int INTAVE = 2;
     static final int NCP = 3;
     static final int HAWK = 4;
+
+    static final int POLAR = 5;
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final String SHIELD = "Shield";
     private static final String PAST = "HawkPast";
     private static final int MOST_ANSWERS = 4000;
     private static final long PAUSE = 300L;
+
+    private static final int DROP = 4;
+
+    private static final long FIGHT = 2000L;
 
     private static final float NCP_CLOCK = 1.05F;
 
@@ -67,6 +78,7 @@ final class CheckGaps {
     private volatile Object line;
     private volatile long began;
     private volatile boolean hurry;
+    private volatile long attacked;
     private volatile double[] push;
     private volatile int pushAge;
     private volatile S12PacketEntityVelocity last;
@@ -106,6 +118,10 @@ final class CheckGaps {
 
     private int side() {
         return this.module.isEnabled() ? this.module.against.getValue() : 0;
+    }
+
+    static boolean shields(int side) {
+        return side == GRIM || side == INTAVE || side == POLAR;
     }
 
     private static boolean on(Class<? extends Module> type) {
@@ -157,6 +173,9 @@ final class CheckGaps {
         } else {
             long now = System.currentTimeMillis();
             if (!this.shield.up()) {
+                if (now - this.attacked < FIGHT) {
+                    return;
+                }
                 this.shield = this.next();
                 this.line = connection();
                 this.began = now;
@@ -185,10 +204,15 @@ final class CheckGaps {
 
     private void leaves(PacketEvent event) {
         Packet<?> packet = event.getPacket();
+        if (isAttack(packet)) {
+            this.attacked = System.currentTimeMillis();
+        }
         if (this.shield.up()) {
-            boolean attack = isAttack(packet);
-            if (this.hurry && (packet instanceof C0FPacketConfirmTransaction || packet instanceof C03PacketPlayer) || attack && this.side() == INTAVE) {
+            if (this.hurry && (packet instanceof C0FPacketConfirmTransaction || packet instanceof C03PacketPlayer)
+                    || packet instanceof C0APacketAnimation && aimsAtSomebody()) {
                 this.lower();
+            } else if (isAttack(packet)) {
+                this.hurry = true;
             } else if (packet instanceof C0FPacketConfirmTransaction && PacketHub.take(event, SHIELD)) {
                 this.answers.add(packet);
                 if (this.answers.size() > MOST_ANSWERS) {
@@ -207,12 +231,22 @@ final class CheckGaps {
         }
     }
 
+    private static boolean aimsAtSomebody() {
+        return mc.objectMouseOver != null && mc.objectMouseOver.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY || Auras.target() != null;
+    }
+
     private static boolean isAttack(Packet<?> packet) {
         return packet instanceof C02PacketUseEntity && ((C02PacketUseEntity) packet).getAction() == C02PacketUseEntity.Action.ATTACK;
     }
 
     private static Object connection() {
         return mc.getNetHandler() == null ? null : mc.getNetHandler().getNetworkManager();
+    }
+
+    private boolean waits(long now) {
+        S12PacketEntityVelocity push = this.last;
+        return this.module.takeLast.getValue() && push != null && this.shield.age(now) < this.module.shieldMost.getValue()
+                && mc.thePlayer != null && !KnockbackMerge.landsWell(push, DROP);
     }
 
     private void lower() {
@@ -227,7 +261,7 @@ final class CheckGaps {
         this.hurry = false;
         S12PacketEntityVelocity push = this.last;
         this.last = null;
-        if (here && push != null && this.module.takeLast.getValue() && mc.thePlayer != null) {
+        if (here && push != null && this.module.takeLast.getValue() && mc.thePlayer != null && KnockbackMerge.landsWell(push, DROP)) {
             mc.thePlayer.setVelocity(push.getMotionX() / 8000.0, push.getMotionY() / 8000.0, push.getMotionZ() / 8000.0);
         }
     }
@@ -255,6 +289,19 @@ final class CheckGaps {
         }
         PacketUtil.sendPacketNoEvent(new C02PacketUseEntity(target, C02PacketUseEntity.Action.ATTACK));
         PacketUtil.sendPacketNoEvent(new C03PacketPlayer(true));
+        if (this.module.hitEveryone.getValue()) {
+            for (EntityPlayer other : mc.theWorld.playerEntities) {
+                if (other != target && near(other)) {
+                    PacketUtil.sendPacketNoEvent(new C02PacketUseEntity(other, C02PacketUseEntity.Action.ATTACK));
+                }
+            }
+        }
+    }
+
+    private static boolean near(EntityPlayer other) {
+        return other != mc.thePlayer && other.isEntityAlive() && other.hurtTime == 0
+                && mc.thePlayer.getDistanceToEntity(other) < (mc.thePlayer.canEntityBeSeen(other) ? 5.7F : 2.8F)
+                && !TeamUtil.isFriend(other) && !TeamUtil.isSameTeam(other) && !TeamUtil.isBot(other);
     }
 
     private static boolean hurtsByOne() {
@@ -265,7 +312,7 @@ final class CheckGaps {
     void tick() {
         long now = System.currentTimeMillis();
         int side = this.side();
-        if (this.shield.up() && (this.hurry || this.shield.over(now) || side != GRIM && side != INTAVE)) {
+        if (this.shield.up() && (this.hurry || !shields(side) || this.shield.over(now) && !this.waits(now))) {
             this.lower();
         }
         this.pastTick(side, now);

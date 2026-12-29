@@ -94,7 +94,6 @@ public final class ProbeBook {
 
         DRIFT_SWITCHES(Group.SWITCHES, "drift", true),
         USE_PLAIN(Group.SWITCHES, "use an item at full speed", true),
-        USE_SLOTS(Group.SWITCHES, "... while changing the slot", false),
         USE_DIG(Group.SWITCHES, "... while beginning to dig", false),
         USE_SPRINTS(Group.SWITCHES, "... while switching sprint", false),
         USE_UNANSWERED(Group.SWITCHES, "... while no confirmation is answered", false),
@@ -105,7 +104,8 @@ public final class ProbeBook {
         DRIFT_DIG(Group.SWITCHES, "drift while beginning to dig", false),
         DRIFT_SNEAKS(Group.SWITCHES, "drift while switching sneak", false),
         DRIFT_UNANSWERED(Group.SWITCHES, "drift while no confirmation is answered", false),
-        FAST_UNANSWERED(Group.SWITCHES, "8 percent too fast while no confirmation is answered", false);
+        FAST_UNANSWERED(Group.SWITCHES, "8 percent too fast while no confirmation is answered", false),
+        LONG_UNANSWERED(Group.SWITCHES, "ordinary hops for 8 s while no confirmation is answered", false);
 
         public final Group group;
         public final String title;
@@ -173,7 +173,6 @@ public final class ProbeBook {
                 case SILENT_STEP:
                 case FORGOTTEN:
                     return DRIFT_IDEAS;
-                case USE_SLOTS:
                 case USE_DIG:
                 case USE_SPRINTS:
                 case USE_UNANSWERED:

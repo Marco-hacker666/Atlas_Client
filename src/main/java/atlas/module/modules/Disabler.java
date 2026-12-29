@@ -56,12 +56,14 @@ public class Disabler extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final int MAX_DELAYED_PACKETS = 256;
 
-    public final ModeProperty against = new ModeProperty("against", 0, new String[]{"OFF", "GRIM", "INTAVE", "NCP", "HAWK"});
+    public final ModeProperty against = new ModeProperty("against", 0, new String[]{"OFF", "GRIM", "INTAVE", "NCP", "HAWK", "POLAR_UNTESTED"});
     public final BooleanProperty noKnockback = new BooleanProperty("no-knockback", true, () -> this.against.getValue() != 0);
     public final IntProperty shieldQuiet = new IntProperty("shield-quiet", 1500, 500, 5000, this::shields);
     public final IntProperty shieldMost = new IntProperty("shield-most", 10000, 1000, 20000, this::shields);
     public final BooleanProperty takeLast = new BooleanProperty("take-the-last", true, this::shields);
     public final BooleanProperty doubleHit = new BooleanProperty("double-hit", false, () -> this.against.getValue() == CheckGaps.NCP);
+    public final BooleanProperty hitEveryone = new BooleanProperty("hit-everyone", false,
+            () -> this.against.getValue() == CheckGaps.NCP && this.doubleHit.getValue());
     public final IntProperty hisPast = new IntProperty("his-past", 0, 0, 800, () -> this.against.getValue() == CheckGaps.HAWK);
     public final BooleanProperty clock = new BooleanProperty("clock", false,
             () -> this.against.getValue() == CheckGaps.NCP || this.against.getValue() == CheckGaps.HAWK);
@@ -183,7 +185,7 @@ public class Disabler extends Module {
     }
 
     private boolean shields() {
-        return this.against.getValue() == CheckGaps.GRIM || this.against.getValue() == CheckGaps.INTAVE;
+        return CheckGaps.shields(this.against.getValue());
     }
 
     @EventTarget(Priority.LOW)

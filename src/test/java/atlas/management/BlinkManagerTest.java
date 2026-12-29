@@ -513,12 +513,18 @@ public class BlinkManagerTest {
             }
         };
         blink.setBlinkState(true, BlinkModules.BLINK);
-        offerOnClientThread(blink, new Numbered(1));
-        offerOnClientThread(blink, new Numbered(2));
+        // steps wait their turn, anything else would go out at once and end the hold by itself
+        offerOnClientThread(blink, new net.minecraft.network.play.client.C03PacketPlayer.C04PacketPlayerPosition(1.0, 4.0, 1.0, true));
+        offerOnClientThread(blink, new net.minecraft.network.play.client.C03PacketPlayer.C04PacketPlayerPosition(1.2, 4.0, 1.0, true));
         assertFalse("while the module is on nobody gets it", blink.setBlinkState(true, BlinkModules.ANTI_VOID));
         assertTrue(blink.drain(BlinkModules.BLINK, 0, 1));
+        assertTrue(blink.isDraining());
+        assertEquals("both still wait", 2, blink.blinkedPackets.size());
+        assertEquals(BlinkModules.BLINK, blink.getBlinkingModule());
+        assertTrue(out.isEmpty());
         assertTrue(blink.setBlinkState(true, BlinkModules.ANTI_VOID));
         assertEquals("the rest went out first", 2, out.size());
+        assertFalse(blink.isDraining());
         assertEquals(BlinkModules.ANTI_VOID, blink.getBlinkingModule());
     }
 }

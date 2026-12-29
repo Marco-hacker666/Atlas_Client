@@ -135,6 +135,8 @@ public class Fly extends Module {
         int now = this.isEnabled() ? this.mode.getValue() : -1;
         if (now != this.lastMode) {
             this.lastMode = now;
+            // the mode before may have left the clock running fast; what is saved stays
+            this.bank.normal();
             this.leaping(false, false);
             this.leapingFromBlocks(false, false);
             this.tunnelling(false);

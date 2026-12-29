@@ -164,8 +164,13 @@ final class Trials {
         return slot(stack -> ItemUtil.isBlock(stack) && stack.stackSize > 2 && ((ItemBlock) stack.getItem()).getBlock().isFullBlock());
     }
 
+    /** A Bukkit server drops the first turn after it has put somebody somewhere, so one that stays the same might never get there. */
+    private static final double SWAYS = 0.02;
+    private static boolean sway;
+
     private static boolean look(Object who, Vec3 at) {
-        Vec3 way = at.subtract(mc.thePlayer.getPositionEyes(1.0F));
+        sway = !sway;
+        Vec3 way = at.addVector(sway ? SWAYS : 0.0, 0.0, 0.0).subtract(mc.thePlayer.getPositionEyes(1.0F));
         return RotationHelper.request(who, (float) -Math.toDegrees(Math.atan2(way.xCoord, way.zCoord)),
                 (float) -Math.toDegrees(Math.atan2(way.yCoord, Math.hypot(way.xCoord, way.zCoord))), PRIORITY, RotationHelper.MOVE_LOOK, false,
                 RotationHelper.NO_LIMIT, FULL_TURN) != null;
@@ -668,11 +673,18 @@ final class Trials {
 
     /** Water from the bucket at his feet, a step up out of it, and back into the bucket. */
     private static final class WaterStep extends Trial {
+        private static final int TRIES = 5;
+        private static final int TURN = 4;
+        /** Killed or taken elsewhere in between: it is out of his reach then. */
+        private static final double FAR = 8.0;
         private final HoleProbe run;
         private int slotBefore = -1;
         private int wet;
         private boolean stepped;
-        private boolean poured;
+        /** The block he poured it into, the only one it can be taken out of again. */
+        private BlockPos source;
+        private int tries;
+        private int next = TURN;
 
         WaterStep(HoleProbe run) {
             this.run = run;
@@ -693,6 +705,10 @@ final class Trials {
             Trials.send(new C08PacketPlayerBlockPlacement(bucket));
         }
 
+        private Vec3 middle(double up) {
+            return new Vec3(this.source.getX() + 0.5, this.source.getY() + up, this.source.getZ() + 0.5);
+        }
+
         @Override
         boolean tick(int t) {
             if (t < 6) {
@@ -702,10 +718,12 @@ final class Trials {
                 this.slotBefore = mc.thePlayer.inventory.currentItem;
                 hand(bucket(Items.water_bucket));
             } else if (t == 4) {
-                this.poured = true;
+                this.source = LeapBuild.feet();
                 click(mc.thePlayer.getHeldItem());
             }
             this.wet = mc.thePlayer.isInWater() ? this.wet + 1 : 0;
+            // off the middle the water that runs away takes him along
+            this.toward = this.source == null || this.stepped ? null : this.middle(0.0);
             return this.stepped && mc.thePlayer.onGround || t > 60 && !this.stepped;
         }
 
@@ -724,18 +742,57 @@ final class Trials {
         }
 
         @Override
+        int patience() {
+            return TRIES * (HoleProbe.answer() + 2 * TURN) + 120;
+        }
+
+        private boolean full() {
+            net.minecraft.block.state.IBlockState there = mc.theWorld.getBlockState(this.source);
+            return there.getBlock().getMaterial() == net.minecraft.block.material.Material.water && there.getBlock().getMetaFromState(there) == 0;
+        }
+
+        @Override
+        boolean owes() {
+            return this.source != null;
+        }
+
+        /** Takes the water back, from wherever it has pushed him to, and waits until the last of it has run dry. */
+        @Override
         boolean tidy(int t) {
-            int empty = bucket(Items.bucket);
-            if (!this.poured || empty < 0) {
+            if (this.source == null) {
                 return true;
             }
-            look(this, new Vec3(mc.thePlayer.posX + 0.05, feet(), mc.thePlayer.posZ));
-            if (t == 2) {
+            if (t == 1) {
+                // again from the start, also after it was interrupted
+                this.tries = 0;
+                this.next = TURN;
+                if (mc.thePlayer.getDistanceSq(this.source) > FAR * FAR) {
+                    this.source = null;
+                    return true;
+                }
+            }
+            this.toward = this.middle(0.0);
+            if (!this.full()) {
+                return t > TURN && !HoleProbe.wet(HoleProbe.waterRuns());
+            }
+            int empty = bucket(Items.bucket);
+            if (empty < 0) {
+                return t > TURN + HoleProbe.answer();
+            }
+            if (this.tries >= TRIES) {
+                // the last one has its time for an answer as well
+                return t >= this.next;
+            }
+            if (mc.thePlayer.inventory.currentItem != empty) {
                 hand(empty);
-            } else if (t == 4) {
+            }
+            look(this, this.middle(0.5));
+            if (t >= this.next) {
+                this.tries++;
+                this.next = t + HoleProbe.answer() + TURN;
                 Trials.send(new C08PacketPlayerBlockPlacement(mc.thePlayer.getHeldItem()));
             }
-            return t > 16;
+            return false;
         }
 
         @Override
@@ -1167,32 +1224,51 @@ final class Trials {
         private BlockPos block;
         private int from;
         private int length;
+        /** Chosen before one is placed: afterwards there may be too few left to choose them again. */
+        private Block kind;
 
         Break(HoleProbe run, boolean blind) {
             super(run);
             this.blind = blind;
         }
 
-        @Override
-        boolean ready() {
+        /** One of his own, the topmost of a pile, so that nothing else hangs on it. */
+        private BlockPos own() {
             BlockPos feet = LeapBuild.feet();
-            int slot = blocks();
-            Block own = slot < 0 ? null : ((ItemBlock) mc.thePlayer.inventory.getStackInSlot(slot).getItem()).getBlock();
+            BlockPos found = null;
             for (BlockPos at : BlockPos.getAllInBox(feet.add(-3, 0, -3), feet.add(3, 2, 3))) {
-                if (own != null && mc.theWorld.getBlockState(at).getBlock() == own) {
-                    // the topmost of a pile, so that nothing else hangs on it
-                    this.block = at;
+                if (mc.theWorld.getBlockState(at).getBlock() == this.kind) {
+                    found = at;
                     if (mc.theWorld.isAirBlock(at.up())) {
                         break;
                     }
                 }
             }
-            if (this.block == null) {
-                return false;
-            }
-            float each = mc.theWorld.getBlockState(this.block).getBlock().getPlayerRelativeBlockHardness(mc.thePlayer, mc.theWorld, this.block);
+            return found;
+        }
+
+        @Override
+        boolean ready() {
+            int slot = blocks();
+            this.kind = slot < 0 ? null : ((ItemBlock) mc.thePlayer.inventory.getStackInSlot(slot).getItem()).getBlock();
+            return this.kind != null;
+        }
+
+        @Override
+        Need need() {
+            return own() == null ? Need.BLOCK : Need.NOTHING;
+        }
+
+        @Override
+        void begin() {
+            super.begin();
+            this.block = own();
+            float each = this.block == null ? 0.0F : mc.theWorld.getBlockState(this.block).getBlock().getPlayerRelativeBlockHardness(mc.thePlayer, mc.theWorld, this.block);
             this.length = each <= 0.0F ? LONGEST + 1 : (int) Math.ceil(1.0F / each);
-            return this.length > 3 && this.length <= LONGEST;
+        }
+
+        private boolean fits() {
+            return this.block != null && this.length > 3 && this.length <= LONGEST;
         }
 
         private void dig(C07PacketPlayerDigging.Action action) {
@@ -1201,6 +1277,9 @@ final class Trials {
 
         @Override
         boolean tick(int t) {
+            if (!this.fits()) {
+                return true;
+            }
             if (!this.blind) {
                 look(this, new Vec3(this.block).addVector(0.5, 0.95, 0.5));
             }

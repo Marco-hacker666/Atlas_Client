@@ -127,7 +127,7 @@ final class NcpLeap {
 
     void pulled() {
         if (this.stage != Stage.OFF) {
-            this.over("the server put you back");
+            this.over("the server put you back, its NoCheatPlus may be older or newer than 2022");
         }
     }
 

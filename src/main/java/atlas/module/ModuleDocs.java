@@ -973,6 +973,7 @@ public final class ModuleDocs {
         help("Disabler", "against", "伺服器用哪一種反作弊。GRIM、INTAVE、NCP、HAWK 各有不同做法。POLAR_UNTESTED = 跟 GRIM 一樣的做法，我們沒有 Polar 可以測，不知道有沒有用；先用不怕被封的帳號，找朋友打你幾下，看有沒有被拉回。OFF = 這一區全部不作用。");
         help("Disabler", "no-knockback", "不吃擊退（爆炸照樣推你，要連爆炸也不吃再開 no-explosions）。GRIM、INTAVE：第一次被打開始，先不回答伺服器的確認，所以它不知道你已經收到擊退；適合跑步、搭橋、挖床：在虛空的橋上被打也不會掉下去。這段時間打人會打不到或被記，所以你一出手就會先恢復回答，兩秒內打過人就照平常吃擊退；對打時沒有用。NCP：直接不吃，它不檢查。HAWK：在地上被打時改成往你要去的方向跳一下，擊退只剩一小部分；在空中照樣吃；那一下會把你推下去時就完全不吃，留 1 筆紀錄。");
         help("Disabler", "no-explosions", "連火焰彈、TNT 炸你的推力也不吃，搭橋時用。開著的時候你自己丟火焰彈也飛不起來，所以預設關閉。");
+        help("Disabler", "only-at-edges", "只有附近是懸空、被打會掉下去時才不吃擊退，平地照樣被打退。別人比較看不出來，被檢舉的機會也小。挖床要站著不動的話請關閉。");
         help("Disabler", "shield-quiet", "GRIM、INTAVE：最後一次被打之後多久（毫秒）才恢復回答。");
         help("Disabler", "shield-most", "GRIM、INTAVE：最多連續多久（毫秒）不回答。太久可能被當成斷線。");
         help("Disabler", "take-the-last", "GRIM、INTAVE：恢復時吃下最後那一次擊退，連一筆紀錄都不留。如果那一下會把你推下去，就等你走到安全的地方；到 shield-most 還不安全就不吃，留 1 筆紀錄。關閉 = 完全不吃，每次留 1 筆紀錄。HAWK：開啟 = 用跳的回應，關閉 = 完全不吃，每一下留 1 筆紀錄，挖床時用。");
@@ -1142,7 +1143,7 @@ public final class ModuleDocs {
                 h("重複檢查", "DuplicateInWorld", "DuplicateInTab", "DuplicateCompareMode"),
                 h("處理", "RemoveFromWorld", "Remove-Interval", "Debug"));
         g("Disabler",
-                h("測過的（先選反作弊）", "against", "no-knockback", "no-explosions", "shield-*", "take-the-last", "double-hit", "hit-everyone", "his-past", "clock*"),
+                h("測過的（先選反作弊）", "against", "no-knockback", "no-explosions", "only-at-edges", "shield-*", "take-the-last", "double-hit", "hit-everyone", "his-past", "clock*"),
                 h("Grim / 通用", "grim-place", "basic-disabler", "no-rotation-disabler", "modify-mode", "only-combat"),
                 h("取消封包", "cancel-*", "c03-no-move"),
                 h("Vulcan", "vulcan-*"),

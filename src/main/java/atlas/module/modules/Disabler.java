@@ -61,6 +61,8 @@ public class Disabler extends Module {
     public final BooleanProperty noKnockback = new BooleanProperty("no-knockback", true, () -> this.against.getValue() != 0);
     public final BooleanProperty noExplosions = new BooleanProperty("no-explosions", false,
             () -> this.against.getValue() != 0 && this.against.getValue() != CheckGaps.HAWK && this.noKnockback.getValue());
+    public final BooleanProperty onlyEdges = new BooleanProperty("only-at-edges", false,
+            () -> this.against.getValue() != 0 && this.against.getValue() != CheckGaps.HAWK && this.noKnockback.getValue());
     public final IntProperty shieldQuiet = new IntProperty("shield-quiet", 1500, 500, 5000, this::shields);
     public final IntProperty shieldMost = new IntProperty("shield-most", 10000, 1000, 20000, this::shields);
     public final BooleanProperty takeLast = new BooleanProperty("take-the-last", true,

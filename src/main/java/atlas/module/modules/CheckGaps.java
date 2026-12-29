@@ -69,6 +69,9 @@ final class CheckGaps {
 
     private static final int DROP = 4;
 
+    private static final double HIT_ACROSS = 0.55;
+    private static final double HIT_UP = 0.36;
+
     private static final long FIGHT = 2000L;
 
     private static final float NCP_CLOCK = 1.05F;
@@ -94,6 +97,8 @@ final class CheckGaps {
     private final HeldArrivals past = new HeldArrivals(PAST, "Disabler", 5000L, "the others are shown a little late");
     private final Deque<Object[]> beats = new ArrayDeque<Object[]>();
     private final PingClimb climb = new PingClimb();
+
+    private volatile boolean edge;
     private volatile int freeTicks;
     private int met;
 
@@ -139,7 +144,8 @@ final class CheckGaps {
     }
 
     private boolean leavesOut() {
-        return this.module.noKnockback.getValue() && !on(Fly.class) && !on(LongJump.class);
+        return this.module.noKnockback.getValue() && !on(Fly.class) && !on(LongJump.class)
+                && (this.edge || this.shield.up() || !this.module.onlyEdges.getValue() || this.side() == HAWK);
     }
 
     void packet(PacketEvent event) {
@@ -289,6 +295,19 @@ final class CheckGaps {
         return mc.getNetHandler() == null ? null : mc.getNetHandler().getNetworkManager();
     }
 
+    private static boolean atAnEdge() {
+        if (mc.thePlayer == null || mc.theWorld == null) {
+            return false;
+        }
+        for (int i = 0; i < 8; i++) {
+            double way = Math.PI / 4.0 * i;
+            if (!KnockbackMerge.landsWell(Math.cos(way) * HIT_ACROSS, HIT_UP, Math.sin(way) * HIT_ACROSS, DROP)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private boolean waits(long now) {
         if (!this.module.takeLast.getValue() || this.shield.age(now) >= this.module.shieldMost.getValue() || mc.thePlayer == null) {
             return false;
@@ -385,6 +404,7 @@ final class CheckGaps {
         if (this.shield.up() && (this.hurry || !shields(side) || this.shield.over(now) && !this.waits(now))) {
             this.lower();
         }
+        this.edge = side != 0 && this.module.onlyEdges.getValue() && atAnEdge();
         this.pastTick(side, now);
         this.clock(side);
         if (this.push != null && ++this.pushAge > 4) {

@@ -53,10 +53,7 @@ public class KnockbackMerge extends Module {
         return fly == null || !fly.isEnabled();
     }
 
-    static boolean landsWell(S12PacketEntityVelocity push, int drop) {
-        double vx = push.getMotionX() / 8000.0;
-        double vy = push.getMotionY() / 8000.0;
-        double vz = push.getMotionZ() / 8000.0;
+    static boolean landsWell(double vx, double vy, double vz, int drop) {
         double x = 0.0;
         double y = 0.0;
         double z = 0.0;
@@ -128,7 +125,7 @@ public class KnockbackMerge extends Module {
             this.letGo();
         } else if (first && !this.near()) {
             this.letGo();
-        } else if (this.mode.getValue() == EDGE ? landsWell(push, this.drop.getValue()) : this.kept >= this.hits.getValue()) {
+        } else if (this.mode.getValue() == EDGE ? landsWell(push.getMotionX() / 8000.0, push.getMotionY() / 8000.0, push.getMotionZ() / 8000.0, this.drop.getValue()) : this.kept >= this.hits.getValue()) {
             this.letGo();
         } else if (System.currentTimeMillis() - this.since >= this.maxHold.getValue()) {
             this.letGo();

@@ -91,7 +91,7 @@ public class HighJump extends Module {
         if (event.getType() != EventType.PRE || this.rest == 0.0 || mc.thePlayer == null) {
             return;
         }
-        if (this.isEnabled() && !mc.thePlayer.onGround && Math.abs(mc.thePlayer.motionY - this.expected) < SAME) {
+        if (this.isEnabled() && System.currentTimeMillis() >= this.pausedUntil && !mc.thePlayer.onGround && Math.abs(mc.thePlayer.motionY - this.expected) < SAME) {
             mc.thePlayer.motionY += this.rest;
         }
         this.rest = 0.0;

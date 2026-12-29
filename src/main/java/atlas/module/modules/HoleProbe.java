@@ -122,8 +122,8 @@ final class HoleProbe {
     }
 
     void start() {
-        int set = this.fly.probeSet.getValue();
-        Group group = set >= Group.values().length ? null : Group.values()[set];
+        String set = this.fly.probeSet.getModeString();
+        Group group = "ALL".equals(set) ? null : Group.valueOf(set);
         int only = group == null ? 0 : this.fly.probeOnly.getValue();
         List<Probe> wanted = ProbeBook.plan(group, only, this.fly.probeOdd.getValue());
         this.at = 0;

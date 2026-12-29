@@ -305,7 +305,7 @@ public class BlinkManagerTest {
         assertTrue(blink.blinkedPackets.isEmpty());
     }
 
-    @Test
+    @Test(timeout = 60000L)
     public void nothingIsLostWhenTheBlinkEndsOnAnotherThread() throws Exception {
         final AtomicInteger sent = new AtomicInteger();
         final BlinkManager blink = new BlinkManager() {
@@ -322,7 +322,7 @@ public class BlinkManagerTest {
         final AtomicInteger kept = new AtomicInteger();
         final AtomicBoolean done = new AtomicBoolean();
         Thread offering = new Thread(() -> {
-            for (int i = 0; i < 400000; i++) {
+            for (int i = 0; i < 400000 || kept.get() < 100; i++) {
                 if (blink.offerPacket(new C0FPacketConfirmTransaction(0, (short) i, true))) {
                     kept.incrementAndGet();
                 }
@@ -512,7 +512,6 @@ public class BlinkManagerTest {
             }
         };
         blink.setBlinkState(true, BlinkModules.BLINK);
-
         offerOnClientThread(blink, new net.minecraft.network.play.client.C03PacketPlayer.C04PacketPlayerPosition(1.0, 4.0, 1.0, true));
         offerOnClientThread(blink, new net.minecraft.network.play.client.C03PacketPlayer.C04PacketPlayerPosition(1.2, 4.0, 1.0, true));
         assertFalse("while the module is on nobody gets it", blink.setBlinkState(true, BlinkModules.ANTI_VOID));

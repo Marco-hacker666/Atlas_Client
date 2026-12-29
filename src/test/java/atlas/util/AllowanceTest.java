@@ -22,6 +22,19 @@ public class AllowanceTest {
     }
 
     @Test
+    public void askingOftenDoesNotDelayIt() {
+        for (long step : new long[]{1L, 7L, 50L, 1000L}) {
+            Allowance jumps = new Allowance(2, 10000L);
+            jumps.take(1000L);
+            jumps.take(1000L);
+            for (long now = 1000L; now < 11000L; now += step) {
+                assertFalse(jumps.has(now));
+            }
+            assertTrue(jumps.has(11000L));
+        }
+    }
+
+    @Test
     public void doesNotSaveUpMore() {
         Allowance jumps = new Allowance(2, 7000L);
         assertTrue(jumps.has(0L));

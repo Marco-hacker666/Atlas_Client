@@ -487,12 +487,21 @@ final class Trials {
         }
     }
 
+    private static int begun = -1;
+
+    private static void comeBack() {
+        if (begun >= 0) {
+            meanwhile(begun, 1, true);
+        }
+    }
+
     private static void meanwhile(int kind, int n, boolean last) {
         int hand = mc.thePlayer.inventory.currentItem;
         boolean back = n % 2 == 1;
         if (last && !back) {
             return;
         }
+        begun = back ? -1 : kind;
         if (kind == Pace.SLOTS) {
             send(new C09PacketHeldItemChange(back ? hand : (hand + 1) % 9));
         } else if (kind == Pace.DIG) {
@@ -559,6 +568,9 @@ final class Trials {
             this.jump = this.inner.jump;
             this.sneak = this.inner.sneak;
             this.sprint = this.inner.sprint;
+            if (done) {
+                this.answer();
+            }
             return done;
         }
 
@@ -571,12 +583,16 @@ final class Trials {
 
         @Override
         void send(PacketEvent event) {
-            if (!this.over && event.getPacket() instanceof C0FPacketConfirmTransaction) {
-                event.setCancelled(true);
-                this.kept.add(event.getPacket());
-            } else {
-                this.inner.send(event);
+            if (event.getPacket() instanceof C0FPacketConfirmTransaction) {
+                synchronized (this.kept) {
+                    if (!this.over) {
+                        event.setCancelled(true);
+                        this.kept.add(event.getPacket());
+                        return;
+                    }
+                }
             }
+            this.inner.send(event);
         }
 
         @Override
@@ -588,10 +604,12 @@ final class Trials {
         }
 
         private void answer() {
-            this.over = true;
-            Packet<?> packet;
-            while ((packet = this.kept.poll()) != null) {
-                Trials.send(packet);
+            synchronized (this.kept) {
+                Packet<?> packet;
+                while ((packet = this.kept.poll()) != null) {
+                    Trials.send(packet);
+                }
+                this.over = true;
             }
         }
 
@@ -684,7 +702,7 @@ final class Trials {
 
         @Override
         Result verdict(boolean time) {
-            return this.inner.verdict(time);
+            return this.came ? this.inner.verdict(time) : time ? Result.SKIPPED : null;
         }
 
         @Override
@@ -751,6 +769,7 @@ final class Trials {
         }
 
         private void close() {
+            comeBack();
             this.hold.end();
             if (this.swapped != null) {
                 Trials.send(this.swapped);
@@ -882,6 +901,7 @@ final class Trials {
 
         @Override
         void gone() {
+            begun = -1;
             this.swapped = null;
             this.hold.forget();
         }
@@ -987,6 +1007,7 @@ final class Trials {
 
         @Override
         void gone() {
+            begun = -1;
             if (this.uses > 0) {
                 KeyBindUtil.updateKeyState(mc.gameSettings.keyBindUseItem.getKeyCode());
             }
@@ -994,6 +1015,7 @@ final class Trials {
 
         @Override
         void end() {
+            comeBack();
             if (this.backwards) {
                 Trials.send(new C0BPacketEntityAction(mc.thePlayer, C0BPacketEntityAction.Action.STOP_SPRINTING));
             }

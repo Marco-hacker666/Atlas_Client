@@ -132,7 +132,7 @@ public class Fly extends Module {
     private final NcpFly ncpFly = new NcpFly(this);
     private boolean ncpFlying;
     private boolean omniFlying;
-    public final ModeProperty probeSet = new ModeProperty("probe-set", 0, new String[]{"MOVES", "CLOCK", "PACKETS", "BLOCKS", "IDEAS", "SWITCHES", "ALL"}, () -> this.mode.getValue() == PROBE);
+    public final ModeProperty probeSet = new ModeProperty("probe-set", 0, new String[]{"MOVES", "CLOCK", "PACKETS", "BLOCKS", "ALL", "IDEAS", "SWITCHES"}, () -> this.mode.getValue() == PROBE);
 
     public final IntProperty probeOnly = new IntProperty("probe-only", 0, 0, 20, () -> this.mode.getValue() == PROBE);
 

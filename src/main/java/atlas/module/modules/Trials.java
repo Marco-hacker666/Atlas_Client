@@ -211,6 +211,10 @@ final class Trials {
         }
     }
 
+    static boolean weak(Probe probe) {
+        return probe.group == atlas.util.ProbeBook.Group.PUSHES && OwnPush.weak();
+    }
+
     private static void send(Packet<?> packet) {
         PacketUtil.sendPacketNoEvent(packet);
     }
@@ -1565,7 +1569,10 @@ final class Trials {
         private static final int ROOM = 14;
         private static final int SPARE = 4;
         private static double flown;
-        private static final float HEALTH = 10.0F;
+        private static final float HEALTH = 16.0F;
+        private static final float LEFT_OVER = 6.0F;
+        private static float cost;
+        private static float before;
         private final HoleProbe run;
         private final Probe probe;
         private final HeldArrivals line = new HeldArrivals("FlyProbe", "Fly", 20000L, "a push comes later");
@@ -1592,7 +1599,7 @@ final class Trials {
 
         @Override
         boolean ready() {
-            return fireball() >= 0 && mc.thePlayer.getHealth() >= HEALTH;
+            return fireball() >= 0 && !weak();
         }
 
         @Override
@@ -1614,6 +1621,15 @@ final class Trials {
         void begin() {
             this.fromX = mc.thePlayer.posX;
             this.fromZ = mc.thePlayer.posZ;
+            before = mc.thePlayer.getHealth();
+        }
+
+        static boolean weak() {
+            if (before > 0.0F) {
+                cost = Math.max(cost, before - mc.thePlayer.getHealth());
+                before = 0.0F;
+            }
+            return mc.thePlayer.getHealth() < Math.min(mc.thePlayer.getMaxHealth(), cost > 0.0F ? cost + LEFT_OVER : HEALTH);
         }
 
         private boolean keepsAnswers() {

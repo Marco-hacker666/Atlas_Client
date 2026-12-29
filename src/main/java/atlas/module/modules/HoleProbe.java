@@ -58,6 +58,8 @@ final class HoleProbe {
     private static final int WAIT = 30;
     private static final int TRIES = 3;
 
+    private static final int HEALS = 60;
+
     private static final float FALL = 3.0F;
     private static final String WET = "there is water where you stand: take it away or go somewhere dry, then switch it on again, it goes on from here";
 
@@ -88,6 +90,7 @@ final class HoleProbe {
     private boolean hit;
     private float fell;
     private int tries;
+    private int heals;
 
     private boolean redo;
     private boolean ran;
@@ -518,7 +521,7 @@ final class HoleProbe {
             case ROOF:
                 return "(blocks)";
             default:
-                return probe.group == Group.BLOCKS ? "(blocks)" : probe.group == Group.PUSHES ? "(fireballs, five hearts, and 14 blocks of open ground ahead)" : "(room, and nobody near)";
+                return probe.group == Group.BLOCKS ? "(blocks)" : probe.group == Group.PUSHES ? "(fireballs, enough health, and 14 blocks of open ground ahead)" : "(room, and nobody near)";
         }
     }
 
@@ -577,6 +580,14 @@ final class HoleProbe {
             this.off("needs flat open ground, " + ROOM + " blocks ahead and " + EDGE + " to the sides");
             return;
         }
+        if (Trials.weak(this.probe()) && this.heals < HEALS) {
+            if (this.heals++ == 0) {
+                this.say(this.probe().key() + " waits until you have healed, stay where you are");
+            }
+            this.next(Stage.READY);
+            return;
+        }
+        this.heals = 0;
         this.trial = Trials.of(this.probe(), this);
         if (this.trial.goes() && !room(this.trial.room()) || !this.trial.ready()) {
             this.result(Result.SKIPPED);

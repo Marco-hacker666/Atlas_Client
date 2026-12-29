@@ -31,7 +31,7 @@ public class ProbeProgressTest {
         file.add(first.note(Probe.JUMP, Result.PASSED));
         file.add(first.note(Probe.PUT_BACK, Result.BACK));
         ProbeProgress later = from("a", file);
-        List<Probe> plan = ProbeBook.plan(Group.MOVES, 0);
+        List<Probe> plan = ProbeBook.plan(Group.MOVES, 0, true);
         List<Probe> left = later.left(plan);
         assertEquals(plan.size() - 2, left.size());
         assertEquals(Probe.SLOW_FALL, left.get(0));
@@ -43,7 +43,7 @@ public class ProbeProgressTest {
     public void whatWasLeftOutIsTriedAgain() {
         ProbeProgress progress = new ProbeProgress("a");
         assertNull(progress.note(Probe.WATER, Result.SKIPPED));
-        assertTrue(progress.left(ProbeBook.plan(Group.MOVES, 0)).contains(Probe.WATER));
+        assertTrue(progress.left(ProbeBook.plan(Group.MOVES, 0, true)).contains(Probe.WATER));
     }
 
     @Test
@@ -62,7 +62,7 @@ public class ProbeProgressTest {
         ProbeProgress progress = new ProbeProgress("a");
         file.add(progress.note(Probe.JUMP, Result.PASSED));
         file.add(progress.note(Probe.PLACE, Result.PASSED));
-        file.addAll(progress.again(ProbeBook.plan(Group.MOVES, 0), true));
+        file.addAll(progress.again(ProbeBook.plan(Group.MOVES, 0, true), true));
         assertEquals(3, file.size());
         ProbeProgress later = from("a", file);
         assertNull(later.results().get(Probe.JUMP));
@@ -77,12 +77,12 @@ public class ProbeProgressTest {
         assertFalse(progress.movedBefore(Probe.QUIET_8));
         List<String> file = Arrays.asList(progress.moved(Probe.QUIET_8));
         assertTrue(from("a", file).movedBefore(Probe.QUIET_8));
-        assertTrue(from("a", file).left(ProbeBook.plan(Group.CLOCK, 0)).contains(Probe.QUIET_8));
+        assertTrue(from("a", file).left(ProbeBook.plan(Group.CLOCK, 0, true)).contains(Probe.QUIET_8));
     }
 
     @Test
     public void oneAloneKeepsWhatIsKnownOfAnUnfinishedOne() {
-        List<Probe> one = ProbeBook.plan(Group.CLOCK, 11);
+        List<Probe> one = ProbeBook.plan(Group.CLOCK, 11, true);
         ProbeProgress progress = new ProbeProgress("a");
         progress.moved(one.get(0));
         assertTrue(progress.again(one, false).isEmpty());

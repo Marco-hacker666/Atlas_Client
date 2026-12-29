@@ -132,6 +132,25 @@ final class Trials {
                 return new Break(run, probe == Probe.BREAK_BLIND);
             case GHOST:
                 return new Ghost(run);
+            case USE_PLAIN:
+            case USE_SPRINTS:
+                return new Pace(run, WALKING, false, false, probe == Probe.USE_PLAIN ? 1 : Pace.SPRINTS);
+            case USE_SLOTS:
+                return new Pace(run, WALKING, false, false, Pace.SLOTS);
+            case USE_DIG:
+                return new Pace(run, WALKING, false, false, Pace.DIG);
+            case USE_UNANSWERED:
+                return new Unanswered(new Pace(run, WALKING, false, false, 1));
+            case CLOCK_PLAIN:
+                return new Clock(run, 1.5F, 30);
+            case CLOCK_UNANSWERED:
+                return new Unanswered(new Clock(run, 1.5F, 30));
+            case CLOCK_PUT_BACK:
+                return new AfterPutBack(run, new Clock(run, 1.5F, 30));
+            case DRIFT_UNANSWERED:
+                return new Unanswered(new Drift(run, Probe.DRIFT));
+            case FAST_UNANSWERED:
+                return new Unanswered(new Pace(run, 1.08, false, false, 0));
             case POTION_RUN:
                 return new Pace(run, 1.2, false, false, 0);
             case SMALL_UP:
@@ -468,6 +487,204 @@ final class Trials {
         }
     }
 
+    private static void meanwhile(int kind, int n, boolean last) {
+        int hand = mc.thePlayer.inventory.currentItem;
+        boolean back = n % 2 == 1;
+        if (last && !back) {
+            return;
+        }
+        if (kind == Pace.SLOTS) {
+            send(new C09PacketHeldItemChange(back ? hand : (hand + 1) % 9));
+        } else if (kind == Pace.DIG) {
+            BlockPos under = new BlockPos(mc.thePlayer.posX, feet() - 0.5, mc.thePlayer.posZ);
+            send(new net.minecraft.network.play.client.C07PacketPlayerDigging(back
+                    ? net.minecraft.network.play.client.C07PacketPlayerDigging.Action.ABORT_DESTROY_BLOCK
+                    : net.minecraft.network.play.client.C07PacketPlayerDigging.Action.START_DESTROY_BLOCK, under, EnumFacing.UP));
+        } else {
+            send(new C0BPacketEntityAction(mc.thePlayer, back ? C0BPacketEntityAction.Action.STOP_SPRINTING
+                    : C0BPacketEntityAction.Action.START_SPRINTING));
+        }
+    }
+
+    private static final class Unanswered extends Trial {
+        private static final int BEFORE = 30;
+        private final Trial inner;
+        private final java.util.Queue<Packet<?>> kept = new java.util.concurrent.ConcurrentLinkedQueue<Packet<?>>();
+        private volatile boolean over;
+
+        Unanswered(Trial inner) {
+            this.inner = inner;
+        }
+
+        @Override
+        boolean goes() {
+            return this.inner.goes();
+        }
+
+        @Override
+        boolean ready() {
+            return this.inner.ready();
+        }
+
+        @Override
+        void begin() {
+            this.inner.begin();
+        }
+
+        @Override
+        boolean tick(int t) {
+            if (t <= BEFORE) {
+                return false;
+            }
+            boolean done = this.inner.tick(t - BEFORE);
+            this.ahead = this.inner.ahead;
+            this.jump = this.inner.jump;
+            this.sneak = this.inner.sneak;
+            this.sprint = this.inner.sprint;
+            return done;
+        }
+
+        @Override
+        void strafe(StrafeEvent event, int t, double way) {
+            if (t > BEFORE) {
+                this.inner.strafe(event, t - BEFORE, way);
+            }
+        }
+
+        @Override
+        void send(PacketEvent event) {
+            if (!this.over && event.getPacket() instanceof C0FPacketConfirmTransaction) {
+                event.setCancelled(true);
+                this.kept.add(event.getPacket());
+            } else {
+                this.inner.send(event);
+            }
+        }
+
+        @Override
+        boolean receive(PacketEvent event) {
+            if (event.getPacket() instanceof S08PacketPlayerPosLook) {
+                this.answer();
+            }
+            return this.inner.receive(event);
+        }
+
+        private void answer() {
+            this.over = true;
+            Packet<?> packet;
+            while ((packet = this.kept.poll()) != null) {
+                Trials.send(packet);
+            }
+        }
+
+        @Override
+        Result verdict(boolean time) {
+            return this.inner.verdict(time);
+        }
+
+        @Override
+        String detail() {
+            return this.inner.detail();
+        }
+
+        @Override
+        void end() {
+            this.answer();
+            this.inner.end();
+        }
+
+        @Override
+        void gone() {
+            this.over = true;
+            this.kept.clear();
+            this.inner.gone();
+        }
+    }
+
+    private static final class AfterPutBack extends Trial {
+        private static final int PATIENCE = 60;
+        private final HoleProbe run;
+        private final Trial inner;
+        private volatile boolean asked;
+        private volatile boolean came;
+        private boolean into;
+        private int from;
+
+        AfterPutBack(HoleProbe run, Trial inner) {
+            this.run = run;
+            this.inner = inner;
+        }
+
+        @Override
+        boolean goes() {
+            return true;
+        }
+
+        @Override
+        boolean tick(int t) {
+            this.into = t == 1;
+            if (this.from == 0 && (this.came || t > PATIENCE)) {
+                this.from = t;
+            }
+            if (this.from == 0) {
+                return false;
+            }
+            boolean done = this.inner.tick(t - this.from + 1);
+            this.ahead = this.inner.ahead;
+            this.jump = this.inner.jump;
+            this.sprint = this.inner.sprint;
+            return done;
+        }
+
+        @Override
+        void strafe(StrafeEvent event, int t, double way) {
+            if (this.from > 0) {
+                this.inner.strafe(event, t - this.from + 1, way);
+            }
+        }
+
+        @Override
+        void send(PacketEvent event) {
+            if (this.into && event.getPacket() instanceof C03PacketPlayer) {
+                this.into = false;
+                this.asked = true;
+                event.setCancelled(true);
+                this.run.sent(INTO + " into the ground, so that the server puts him back");
+                Trials.send(new C03PacketPlayer.C04PacketPlayerPosition(mc.thePlayer.posX, feet() - INTO, mc.thePlayer.posZ, true));
+            }
+        }
+
+        @Override
+        boolean receive(PacketEvent event) {
+            boolean known = this.asked && event.getPacket() instanceof S08PacketPlayerPosLook;
+            if (known) {
+                this.asked = false;
+                this.came = true;
+            }
+            return known;
+        }
+
+        @Override
+        Result verdict(boolean time) {
+            return this.inner.verdict(time);
+        }
+
+        @Override
+        String detail() {
+            return this.came ? this.inner.detail() : "nobody put him back";
+        }
+
+        @Override
+        void end() {
+            this.inner.end();
+        }
+
+        @Override
+        void gone() {
+            this.inner.gone();
+        }
+    }
+
     private static final class Drift extends Trial {
         private static final int STEPS = 12;
         private static final double LEVEL = 0.4;
@@ -569,6 +786,14 @@ final class Trials {
                     packet = new C0BPacketEntityAction(mc.thePlayer, t % 2 == 1 ? C0BPacketEntityAction.Action.START_SPRINTING
                             : C0BPacketEntityAction.Action.STOP_SPRINTING);
                     break;
+                case DRIFT_SLOTS:
+                case DRIFT_DIG:
+                    meanwhile(this.probe == Probe.DRIFT_DIG ? Pace.DIG : Pace.SLOTS, t - 1, t >= this.from + STEPS);
+                    break;
+                case DRIFT_SNEAKS:
+                    packet = new C0BPacketEntityAction(mc.thePlayer, t % 2 == 1 ? C0BPacketEntityAction.Action.START_SNEAKING
+                            : C0BPacketEntityAction.Action.STOP_SNEAKING);
+                    break;
                 case SAME_SLOT:
                     packet = new C09PacketHeldItemChange(mc.thePlayer.inventory.currentItem);
                     break;
@@ -651,6 +876,9 @@ final class Trials {
 
     private static final class Pace extends Trial {
         private static final int TICKS = 16;
+        static final int SLOTS = 2;
+        static final int DIG = 3;
+        static final int SPRINTS = 4;
         private final HoleProbe run;
         private final double part;
         private final boolean backwards;
@@ -704,6 +932,9 @@ final class Trials {
                 if (t == 2) {
                     mc.playerController.sendUseItem(mc.thePlayer, mc.theWorld, mc.thePlayer.getHeldItem());
                 }
+            }
+            if (t >= 4 && this.uses > 1) {
+                meanwhile(this.uses, t - 4, t > 3 + TICKS);
             }
             if (t == 4) {
                 this.fast = true;

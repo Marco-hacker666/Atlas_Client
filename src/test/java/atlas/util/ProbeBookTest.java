@@ -36,30 +36,32 @@ public class ProbeBookTest {
         assertEquals("B1", Probe.PLACE.key());
         assertEquals("I1", Probe.DRIFT_IDEAS.key());
         assertEquals("I17", Probe.FORGOTTEN.key());
+        assertEquals("S1", Probe.DRIFT_SWITCHES.key());
+        assertEquals("S14", Probe.FAST_UNANSWERED.key());
     }
 
     @Test
     public void aSetOrOneOfItOrAll() {
         int sum = 0;
         for (Group group : Group.values()) {
-            List<Probe> plan = ProbeBook.plan(group, 0);
+            List<Probe> plan = ProbeBook.plan(group, 0, true);
             assertFalse(plan.isEmpty());
             sum += plan.size();
         }
-        assertEquals(sum, ProbeBook.plan(null, 0).size());
-        assertEquals(1, ProbeBook.plan(Group.CLOCK, 2).size());
-        assertEquals(Probe.CLOCK_10, ProbeBook.plan(Group.CLOCK, 2).get(0));
-        assertTrue(ProbeBook.plan(Group.BLOCKS, 20).isEmpty());
+        assertEquals(sum, ProbeBook.plan(null, 0, true).size());
+        assertEquals(1, ProbeBook.plan(Group.CLOCK, 2, true).size());
+        assertEquals(Probe.CLOCK_10, ProbeBook.plan(Group.CLOCK, 2, true).get(0));
+        assertTrue(ProbeBook.plan(Group.BLOCKS, 20, true).isEmpty());
     }
 
     @Test
     public void waterComesLast() {
-        List<Probe> moves = ProbeBook.plan(Group.MOVES, 0);
+        List<Probe> moves = ProbeBook.plan(Group.MOVES, 0, true);
         assertEquals(Probe.WATER, moves.get(moves.size() - 1));
-        List<Probe> all = ProbeBook.plan(null, 0);
+        List<Probe> all = ProbeBook.plan(null, 0, true);
         assertEquals(Probe.WATER, all.get(all.size() - 1));
         assertEquals("M16", Probe.WATER.key());
-        assertEquals(Probe.WATER, ProbeBook.plan(Group.MOVES, 16).get(0));
+        assertEquals(Probe.WATER, ProbeBook.plan(Group.MOVES, 16, true).get(0));
     }
 
     @Test
@@ -112,6 +114,32 @@ public class ProbeBookTest {
         book.note(Probe.DRIFT_IDEAS, Result.PASSED);
         assertFalse(book.opening(Probe.CREEP));
         assertTrue(book.opening(Probe.POTION_JUMP));
+    }
+
+    @Test
+    public void switchesAreComparedWithTheSameThingAlone() {
+        ProbeBook book = all(Result.PASSED);
+        assertFalse(book.opening(Probe.USE_SLOTS));
+        assertFalse(book.opening(Probe.CLOCK_PUT_BACK));
+        assertFalse(book.opening(Probe.DRIFT_DIG));
+        book.note(Probe.USE_PLAIN, Result.REFUSED);
+        book.note(Probe.CLOCK_PLAIN, Result.BACK);
+        book.note(Probe.DRIFT_SWITCHES, Result.BACK);
+        assertTrue(book.opening(Probe.USE_SLOTS));
+        assertTrue(book.opening(Probe.CLOCK_PUT_BACK));
+        assertTrue(book.opening(Probe.DRIFT_DIG));
+    }
+
+    @Test
+    public void leavesOutWhatNoClientSends() {
+        for (Group group : Group.values()) {
+            for (Probe probe : ProbeBook.plan(group, 0, false)) {
+                assertFalse(probe.name(), probe.odd());
+            }
+        }
+        assertFalse(ProbeBook.plan(Group.PACKETS, 0, false).contains(Probe.SAME_SLOT));
+        assertTrue(ProbeBook.plan(Group.PACKETS, 0, true).contains(Probe.SAME_SLOT));
+        assertTrue(ProbeBook.plan(Group.SWITCHES, 0, false).contains(Probe.USE_SLOTS));
     }
 
     @Test

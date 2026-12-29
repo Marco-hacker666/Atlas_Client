@@ -682,8 +682,9 @@ public final class ModuleDocs {
         help("Fly", "fall-safe", "先算血量夠不夠，落地會死的話就少疊幾次。快捷欄有水桶就不算落地的傷害。");
         help("Fly", "ncp-speed", "NCP_FLY：每一段第一格時間衝幾格，之後自己慢下來。3 = 平均每秒約 13 格，9 = 約 30 格。太快會來不及轉彎。");
         help("Fly", "ncp-packets", "NCP_FLY：停在空中時每格時間多送幾個空封包。2 = 停約 1 秒，1 = 約 1.5 秒，0 = 約 3 秒。");
-        help("Fly", "probe-set", "PROBE：測哪一組。MOVES = 19 種移動（約 3 分鐘）；CLOCK = 時間和延遲，例如存時間、停止回應幾秒；PACKETS = 多送、亂送、換順序的封包，最容易被當成改過的客戶端，最後再測；BLOCKS = 放方塊和挖方塊；IDEAS = 17 個概念，每個都是反作弊可能理所當然相信的事，例如「誤差小就沒關係」「安靜就是網路差」「他可能在別的環境」；ALL = 全部，約 11 分鐘。");
+        help("Fly", "probe-set", "PROBE：測哪一組。MOVES = 19 種移動（約 3 分鐘）；CLOCK = 時間和延遲，例如存時間、停止回應幾秒；PACKETS = 多送、亂送、換順序的封包，最容易被當成改過的客戶端，最後再測；BLOCKS = 放方塊和挖方塊；IDEAS = 17 個概念，每個都是反作弊可能理所當然相信的事，例如「誤差小就沒關係」「安靜就是網路差」「他可能在別的環境」；SWITCHES = 找 Disabler：做了某件事（切換快捷欄、開始挖、不回答確認、剛被拉回）之後，用物品全速跑、飄、加快時間會不會就不管了，要帶一把劍；ALL = 全部，約 14 分鐘。");
         help("Fly", "probe-again", "PROBE：打開 = 把這一組在這個伺服器的進度清掉，從頭再測一次。清掉後會自己關回去。");
+        help("Fly", "probe-odd-packets", "PROBE：連一般遊戲不可能送出的封包也測（PACKETS 大部分、SWITCHES 和 IDEAS 的一部分）。有些反作弊看到一次就封鎖，例如 Intave；只用不怕被封的帳號開。預設關閉，這些項目會跳過。");
         help("Fly", "probe-only", "PROBE：只測這一組裡的第幾項，測過的也會再測一次，0 = 全部。想再確認某一項時用。");
         help("Fly", "omni-speed", "OMNI_FLY：每刻幾格。1 = 每秒 20 格，2 = 每秒 40 格。");
         help("Fly", "omni-up", "OMNI_FLY：按空白鍵上升、按蹲下鍵下降的速度，每刻幾格。");
@@ -968,7 +969,16 @@ public final class ModuleDocs {
         d("ResourceSpoofer", "回應伺服器的材質包要求但不真的載入，並隱藏模組專用的頻道。");
         d("NoRotate", "伺服器拉回你的位置時，不讓它改掉你的視角。");
 
-        d("Disabler", "針對特定反作弊的繞過手段集合（多數只對特定伺服器有效，可能被抓）。");
+        d("Disabler", "讓反作弊的某些檢查暫時不作用。先在 against 選伺服器用的反作弊，再選要關掉哪一種；這一區每一項都用真的客戶端在本機伺服器測過。下面其他選項是從別的客戶端搬來的，沒有測過。");
+        help("Disabler", "against", "伺服器用哪一種反作弊。GRIM、INTAVE、NCP、HAWK 各有不同做法。OFF = 這一區全部不作用。");
+        help("Disabler", "no-knockback", "不吃擊退（火焰彈和爆炸照樣推你）。GRIM、INTAVE：第一次被打開始，先不回答伺服器的確認，所以它不知道你已經收到擊退；適合跑步、搭橋、挖床。INTAVE 在這段時間打人打不到，所以你一出手就會先放開。NCP：直接不吃，它不檢查。HAWK：在地上被打時改成往你要去的方向跳一下，擊退只剩一小部分；在空中照樣吃。");
+        help("Disabler", "shield-quiet", "GRIM、INTAVE：最後一次被打之後多久（毫秒）才恢復回答。");
+        help("Disabler", "shield-most", "GRIM、INTAVE：最多連續多久（毫秒）不回答。太久可能被當成斷線。");
+        help("Disabler", "take-the-last", "GRIM、INTAVE：恢復時吃下最後那一次擊退，連一筆紀錄都不留。關閉 = 完全不吃，每次會留 1 筆紀錄。");
+        help("Disabler", "double-hit", "NCP：用傷害只有 1 的東西打人（空手、方塊、擊退棒）時，距離和角度都不檢查：背對他、隔 6 格都打得到，擊退照算。劍沒有用。每一下會留 1 筆紀錄，打太多會被踢，所以最多連打 10 下，之後每 2.5 秒補 1 下。伺服器要是 1.8。");
+        help("Disabler", "his-past", "HAWK：別人的位置晚這麼多毫秒才顯示，延遲也一起變高，Hawk 就承認你打他剛才的位置。網路快的人設 300，逃跑的人在 5.8 格外還打得到；延遲已經 200 以上的人設 100 就好，加起來超過 6 格伺服器不收。開了之後大約 10 秒內慢慢生效。0 = 關閉。");
+        help("Disabler", "clock", "加快遊戲時間。NCP：一直 1.05 倍，它容許。HAWK：換世界或傳送很遠之後的 135 刻內用 clock-speed 的速度，這段時間它不檢查。");
+        help("Disabler", "clock-speed", "HAWK：那段時間要幾倍速。");
         d("GhostHand", "準心可以穿過隊友，直接點到後面的東西。");
         d("ClientSpoofer", "偽裝回報給伺服器的客戶端品牌。");
 
@@ -1130,6 +1140,7 @@ public final class ModuleDocs {
                 h("重複檢查", "DuplicateInWorld", "DuplicateInTab", "DuplicateCompareMode"),
                 h("處理", "RemoveFromWorld", "Remove-Interval", "Debug"));
         g("Disabler",
+                h("測過的（先選反作弊）", "against", "no-knockback", "shield-*", "take-the-last", "double-hit", "his-past", "clock*"),
                 h("Grim / 通用", "grim-place", "basic-disabler", "no-rotation-disabler", "modify-mode", "only-combat"),
                 h("取消封包", "cancel-*", "c03-no-move"),
                 h("Vulcan", "vulcan-*"),

@@ -7,7 +7,7 @@ import java.util.Map;
 
 public final class ProbeBook {
     public enum Group {
-        MOVES("M"), CLOCK("C"), PACKETS("P"), BLOCKS("B"), IDEAS("I");
+        MOVES("M"), CLOCK("C"), PACKETS("P"), BLOCKS("B"), IDEAS("I"), SWITCHES("S");
 
         public final String letter;
 
@@ -90,7 +90,22 @@ public final class ProbeBook {
         OUT_BACK(Group.IDEAS, "out and back in one tick", false),
         REST_STEP(Group.IDEAS, "a step after 2 s of rest in the air", false),
         SILENT_STEP(Group.IDEAS, "a step after 2 s of silence in the air", false),
-        FORGOTTEN(Group.IDEAS, "a step whose beginning is forgotten", false);
+        FORGOTTEN(Group.IDEAS, "a step whose beginning is forgotten", false),
+
+        DRIFT_SWITCHES(Group.SWITCHES, "drift", true),
+        USE_PLAIN(Group.SWITCHES, "use an item at full speed", true),
+        USE_SLOTS(Group.SWITCHES, "... while changing the slot", false),
+        USE_DIG(Group.SWITCHES, "... while beginning to dig", false),
+        USE_SPRINTS(Group.SWITCHES, "... while switching sprint", false),
+        USE_UNANSWERED(Group.SWITCHES, "... while no confirmation is answered", false),
+        CLOCK_PLAIN(Group.SWITCHES, "clock 50 percent fast", true),
+        CLOCK_UNANSWERED(Group.SWITCHES, "... while no confirmation is answered", false),
+        CLOCK_PUT_BACK(Group.SWITCHES, "... after a put-back", false),
+        DRIFT_SLOTS(Group.SWITCHES, "drift while changing the slot", false),
+        DRIFT_DIG(Group.SWITCHES, "drift while beginning to dig", false),
+        DRIFT_SNEAKS(Group.SWITCHES, "drift while switching sneak", false),
+        DRIFT_UNANSWERED(Group.SWITCHES, "drift while no confirmation is answered", false),
+        FAST_UNANSWERED(Group.SWITCHES, "8 percent too fast while no confirmation is answered", false);
 
         public final Group group;
         public final String title;
@@ -113,6 +128,33 @@ public final class ProbeBook {
             return this.group.letter + number;
         }
 
+        public boolean odd() {
+            switch (this) {
+                case STEER:
+                case FLY_CLAIM:
+                case NOWHERE:
+                case WAKE:
+                case SPECTATE:
+                case RESPAWN:
+                case SPRINTS:
+                case SAME_SLOT:
+                case ALIVE:
+                case ANSWERS:
+                case ODD_ORDER:
+                case EXTRA_STEPS:
+                case USE_DIG:
+                case USE_SPRINTS:
+                case DRIFT_DIG:
+                case DRIFT_SNEAKS:
+                case CREEP_FAST:
+                case OUT_BACK:
+                case FORGOTTEN:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         public Probe compare() {
             switch (this) {
                 case WATER:
@@ -131,6 +173,19 @@ public final class ProbeBook {
                 case SILENT_STEP:
                 case FORGOTTEN:
                     return DRIFT_IDEAS;
+                case USE_SLOTS:
+                case USE_DIG:
+                case USE_SPRINTS:
+                case USE_UNANSWERED:
+                    return USE_PLAIN;
+                case CLOCK_UNANSWERED:
+                case CLOCK_PUT_BACK:
+                    return CLOCK_PLAIN;
+                case DRIFT_SLOTS:
+                case DRIFT_DIG:
+                case DRIFT_SNEAKS:
+                case DRIFT_UNANSWERED:
+                    return DRIFT_SWITCHES;
                 default:
                     return this.group == Group.PACKETS && !this.control ? DRIFT_PACKETS : null;
             }
@@ -163,10 +218,10 @@ public final class ProbeBook {
         return this.results.get(probe);
     }
 
-    public static List<Probe> plan(Group group, int only) {
+    public static List<Probe> plan(Group group, int only, boolean odd) {
         List<Probe> plan = new ArrayList<Probe>();
         for (Probe probe : Probe.values()) {
-            if (group == null || probe.group == group) {
+            if ((group == null || probe.group == group) && (odd || !probe.odd())) {
                 if (only <= 0 || group == null || probe.key().equals(group.letter + only)) {
                     plan.add(probe);
                 }
@@ -216,7 +271,7 @@ public final class ProbeBook {
         if (this.of(Probe.PLACE) == Result.REFUSED) {
             return "you may not place blocks here: the block probes say nothing";
         }
-        if (this.passed(Probe.DRIFT) || this.passed(Probe.DRIFT_CLOCK) || this.passed(Probe.DRIFT_PACKETS) || this.passed(Probe.DRIFT_IDEAS)) {
+        if (this.passed(Probe.DRIFT) || this.passed(Probe.DRIFT_CLOCK) || this.passed(Probe.DRIFT_PACKETS) || this.passed(Probe.DRIFT_IDEAS) || this.passed(Probe.DRIFT_SWITCHES)) {
             return "even the plain drift passed: this server counts first and puts back later, or does not look at all";
         }
         if (this.passed(Probe.FAR_STEP) || this.passed(Probe.SLOW_FALL) && this.passed(Probe.AIR_JUMP)) {

@@ -125,13 +125,13 @@ final class HoleProbe {
         int set = this.fly.probeSet.getValue();
         Group group = set >= Group.values().length ? null : Group.values()[set];
         int only = group == null ? 0 : this.fly.probeOnly.getValue();
-        List<Probe> wanted = ProbeBook.plan(group, only);
+        List<Probe> wanted = ProbeBook.plan(group, only, this.fly.probeOdd.getValue());
         this.at = 0;
         this.tries = 0;
         this.pause = PAUSE;
         this.plan = wanted;
         if (wanted.isEmpty()) {
-            this.off("there is no probe with that number");
+            this.off("there is no probe with that number, or it needs probe-odd-packets");
             return;
         }
         this.load();

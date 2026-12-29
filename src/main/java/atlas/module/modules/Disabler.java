@@ -4,9 +4,12 @@ import java.util.ArrayDeque;
 import java.util.concurrent.LinkedBlockingQueue;
 import atlas.event.EventTarget;
 import atlas.event.types.EventType;
+import atlas.event.types.Priority;
 import atlas.events.AttackEvent;
 import atlas.events.LoadWorldEvent;
 import atlas.events.PacketEvent;
+import atlas.events.StrafeEvent;
+import atlas.events.TickEvent;
 import atlas.events.UpdateEvent;
 import atlas.mixin.IAccessorC03PacketPlayer;
 import atlas.module.Module;
@@ -52,6 +55,18 @@ import net.minecraft.util.EnumFacing;
 public class Disabler extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final int MAX_DELAYED_PACKETS = 256;
+
+    public final ModeProperty against = new ModeProperty("against", 0, new String[]{"OFF", "GRIM", "INTAVE", "NCP", "HAWK"});
+    public final BooleanProperty noKnockback = new BooleanProperty("no-knockback", true, () -> this.against.getValue() != 0);
+    public final IntProperty shieldQuiet = new IntProperty("shield-quiet", 1500, 500, 5000, this::shields);
+    public final IntProperty shieldMost = new IntProperty("shield-most", 10000, 1000, 20000, this::shields);
+    public final BooleanProperty takeLast = new BooleanProperty("take-the-last", true, this::shields);
+    public final BooleanProperty doubleHit = new BooleanProperty("double-hit", false, () -> this.against.getValue() == CheckGaps.NCP);
+    public final IntProperty hisPast = new IntProperty("his-past", 0, 0, 800, () -> this.against.getValue() == CheckGaps.HAWK);
+    public final BooleanProperty clock = new BooleanProperty("clock", false,
+            () -> this.against.getValue() == CheckGaps.NCP || this.against.getValue() == CheckGaps.HAWK);
+    public final FloatProperty clockSpeed = new FloatProperty("clock-speed", 1.5F, 1.1F, 3.0F, () -> this.against.getValue() == CheckGaps.HAWK);
+    private final CheckGaps gaps;
     public final BooleanProperty lifeboat = new BooleanProperty("lifeboat", false);
     public final BooleanProperty grimPlace = new BooleanProperty("grim-place", false);
     public final BooleanProperty vulcanScaffold = new BooleanProperty("vulcan-scaffold", false);
@@ -160,10 +175,32 @@ public class Disabler extends Module {
 
     public Disabler() {
         super("Disabler", false, false, "Bypasses anticheat checks by altering outbound packets.");
+        this.gaps = new CheckGaps(this);
 
         atlas.management.PacketHub.registerSide("Disabler",
                 () -> this.c00s.size() + this.c0fs.size() + this.presetCloud.size()
                         + this.packets.size() + this.presetDelayed.size());
+    }
+
+    private boolean shields() {
+        return this.against.getValue() == CheckGaps.GRIM || this.against.getValue() == CheckGaps.INTAVE;
+    }
+
+    @EventTarget(Priority.LOW)
+    public void onGapPacket(PacketEvent event) {
+        this.gaps.packet(event);
+    }
+
+    @EventTarget
+    public void onGapTick(TickEvent event) {
+        if (event.getType() == EventType.PRE) {
+            this.gaps.tick();
+        }
+    }
+
+    @EventTarget(Priority.LOW)
+    public void onGapStrafe(StrafeEvent event) {
+        this.gaps.strafe(event);
     }
 
     @EventTarget
@@ -820,6 +857,7 @@ public class Disabler extends Module {
 
     public void onDisabled() {
         this.debugMessage("Disabler disabled - resetting all states");
+        this.gaps.close();
         if (mc.getNetHandler() != null) {
             while (!this.presetDelayed.isEmpty()) {
                 PacketUtil.handlePacket(this.presetDelayed.pollFirst());
@@ -872,6 +910,9 @@ public class Disabler extends Module {
     }
 
     public String[] getSuffix() {
+        if (this.against.getValue() != 0) {
+            return new String[]{this.gaps.state()};
+        }
         if (this.preset.getValue() != PRESET_CUSTOM) {
             return new String[]{this.preset.getModeString()};
         }

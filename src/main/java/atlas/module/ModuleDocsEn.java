@@ -394,8 +394,9 @@ final class ModuleDocsEn {
         help("Fly", "fall-safe", "Fewer rounds if the landing would kill you. With a water bucket in the hotbar the landing is not counted.");
         help("Fly", "ncp-speed", "NCP_FLY: blocks in the first tick of each glide, which slows down by itself. 3 = about 13 blocks a second on average, 9 = about 30. Too fast leaves no time to turn.");
         help("Fly", "ncp-packets", "NCP_FLY: empty packets more in each tick of a rest. 2 = it takes about 1 second, 1 = 1.5, 0 = 3.");
-        help("Fly", "probe-set", "PROBE: which set. MOVES = 19 ways to move, about three minutes; CLOCK = time and delay, such as saved time or no answer for some seconds; PACKETS = more packets, odd ones or in another order, which look most like a changed client, so try them last; BLOCKS = placing and breaking; IDEAS = 17 things an anticheat may take for granted, such as that a small mistake does not matter, that silence is a bad line, or that somebody may be where the game moves him differently; ALL = everything, about eleven minutes.");
+        help("Fly", "probe-set", "PROBE: which set. MOVES = 19 ways to move, about three minutes; CLOCK = time and delay, such as saved time or no answer for some seconds; PACKETS = more packets, odd ones or in another order, which look most like a changed client, so try them last; BLOCKS = placing and breaking; IDEAS = 17 things an anticheat may take for granted, such as that a small mistake does not matter, that silence is a bad line, or that somebody may be where the game moves him differently; SWITCHES = looks for something that switches a check off: whether running at full speed while using an item, drifting or a fast clock pass while the slot changes, digging begins, no confirmation is answered or right after a put-back, bring a sword; ALL = everything, about fourteen minutes.");
         help("Fly", "probe-again", "PROBE: on = forget what this set has found on this server and begin anew; switches itself off again.");
+        help("Fly", "probe-odd-packets", "PROBE: also tries packets no ordinary client can send, which is most of PACKETS and some of SWITCHES and IDEAS. Some anticheats ban for a single one, Intave for example, so use an account you can lose. Off by default: these are left out.");
         help("Fly", "probe-only", "PROBE: only the one with this number in its set, also if it is done already, 0 = all. To make sure of one of them.");
         help("Fly", "omni-speed", "OMNI_FLY: blocks a tick. 1 = 20 blocks a second, 2 = 40.");
         help("Fly", "omni-up", "OMNI_FLY: how fast jump goes up and sneak goes down, blocks a tick.");
@@ -686,7 +687,16 @@ final class ModuleDocsEn {
         d("ResourceSpoofer", "Answers resource pack requests without loading them and hides modded channels.");
         d("NoRotate", "Keeps your view when the server sets your position.");
 
-        d("Disabler", "A collection of anticheat bypasses, each for particular servers. Can be detected.");
+        d("Disabler", "Keeps some checks of an anticheat from acting. Choose the anticheat under against first, then what is to be switched off; everything in this part has been tried with a real client on local servers. The options further down come from other clients and have not.");
+        help("Disabler", "against", "Which anticheat the server uses. GRIM, INTAVE, NCP and HAWK each have their own ways. OFF = nothing in this part is used.");
+        help("Disabler", "no-knockback", "Takes no knockback; explosions still push. GRIM, INTAVE: from the first hit on the confirmations are not answered, so the server does not know that the push has arrived. For running, bridging and beds. INTAVE does not let you hit meanwhile, so it ends as soon as you attack. NCP: simply left out, it does not check. HAWK: a hit on the ground is met with a jump the way you want to go, and only a small part of the push is left; in the air it is taken.");
+        help("Disabler", "shield-quiet", "GRIM, INTAVE: how long after the last hit, in milliseconds, the answers go out again.");
+        help("Disabler", "shield-most", "GRIM, INTAVE: the longest time without answers, in milliseconds. Too long may count as a lost connection.");
+        help("Disabler", "take-the-last", "GRIM, INTAVE: takes the last push when the answers go out, which leaves nothing in the log. Off = none is taken, which leaves one note each time.");
+        help("Disabler", "double-hit", "NCP: hits with something that hurts by one (the hand, a block, a knockback stick) are not checked for distance and angle: behind you or six blocks away, with full knockback. Swords do not work. Every hit leaves a note and too many get you kicked, so there are ten in a row and one more every 2.5 seconds. Needs a 1.8 server.");
+        help("Disabler", "his-past", "HAWK: the others are shown this many milliseconds late and your ping rises by as much, so Hawk accepts hits where they were. With a fast line 300 lets you hit somebody who runs away from 5.8 blocks; with a ping of 200 or more take about 100, because the server refuses hits from further than six blocks. It comes up over about ten seconds. 0 = off.");
+        help("Disabler", "clock", "Faster game time. NCP: 1.05 all the time, which it allows. HAWK: clock-speed for 135 ticks after another world or a long teleport, while it does not look.");
+        help("Disabler", "clock-speed", "HAWK: how fast during that time.");
         d("GhostHand", "Lets the crosshair pass through teammates to what is behind.");
         d("ClientSpoofer", "Changes the client brand reported to the server.");
 
@@ -865,6 +875,7 @@ final class ModuleDocsEn {
         heading("重複檢查", "Duplicate checks");
         heading("處理", "Handling");
         heading("Grim / 通用", "Grim / general");
+        heading("測過的（先選反作弊）", "Tried and tested (choose the anticheat first)");
         heading("取消封包", "Cancel packets");
         heading("Watchdog / 其他伺服器", "Watchdog / other servers");
         heading("重送與除錯", "Resend & debug");

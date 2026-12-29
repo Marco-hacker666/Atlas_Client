@@ -175,6 +175,7 @@ final class WindowFlight {
     }
 
     private void flyingAsGiven() {
+        this.hold.landingIsTheEnd = this.ticks > 20;
         if (this.grim ? this.hold.pumpBeforeFlightEnds() : this.ended) {
             this.fromX = mc.thePlayer.posX;
             this.fromZ = mc.thePlayer.posZ;
@@ -291,7 +292,7 @@ final class WindowFlight {
             return;
         }
         if (!this.grim && this.flying && !this.hold.isOn() && event.getPacket() instanceof S39PacketPlayerAbilities
-                && !((S39PacketPlayerAbilities) event.getPacket()).isAllowFlying()) {
+                && (!((S39PacketPlayerAbilities) event.getPacket()).isAllowFlying() || this.ticks > 20 && !((S39PacketPlayerAbilities) event.getPacket()).isFlying())) {
             this.hold.begin(HeldArrivals.UNTIL_TOLD);
             this.ended = true;
         }

@@ -29,4 +29,7 @@ public interface IAccessorEntityPlayerSP {
 
     @Accessor("serverSneakState")
     boolean getServerSneakState();
+
+    @Accessor("serverSneakState")
+    void setServerSneakState(boolean sneaking);
 }

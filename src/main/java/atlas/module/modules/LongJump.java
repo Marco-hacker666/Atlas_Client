@@ -38,7 +38,32 @@ public class LongJump extends Module {
     public final BooleanProperty onyaw = new BooleanProperty("yaw", false);
     public final BooleanProperty autolag = new BooleanProperty("AutoLag", false);
 
-    private final PlainJump plain = new PlainJump(this);
+    private final PlainJump plain = new PlainJump(new PlainJump.Host() {
+        @Override
+        public String name() {
+            return LongJump.this.getName();
+        }
+
+        @Override
+        public void over() {
+            LongJump.this.setEnabled(false);
+        }
+
+        @Override
+        public int kind() {
+            return LongJump.this.mode.getValue();
+        }
+
+        @Override
+        public int airJumps() {
+            return LongJump.this.airJumps.getValue();
+        }
+
+        @Override
+        public boolean runUp() {
+            return LongJump.this.runUp.getValue();
+        }
+    });
 
     private static final int GRIM_FIREBALL = 7;
     private final PushCopy copy = new PushCopy(this);

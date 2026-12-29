@@ -43,10 +43,16 @@ final class TunnelWalk implements TunnelFlight.Blocks {
     private static final double FAR_ENOUGH = 3.5;
     private static final double NEAR = 1.0;
 
-    private enum Stage { OFF, LOCK, STILL, POST, FLY }
+    private enum Stage { OFF, LOCK, STILL, SAVE, POST, FLY }
+
+    /** With saved time nothing at all comes in until it is used up; then the longest wait there may be. */
+    private static final long LONGEST = 8000L;
+    private boolean held;
+    private boolean laidNow;
+    private volatile boolean ending;
 
     private final Fly fly;
-    private final HeldArrivals hold = new HeldArrivals("FlyTunnel", "Fly", FIRST_LIFE, "everything comes in later, so that the tunnel stands");
+    private final HeldArrivals hold = new HeldArrivals("FlyTunnel", "Fly", LONGEST, "everything comes in later, so that the tunnel stands");
     private Stage stage = Stage.OFF;
     private TunnelFlight flight;
     private int ticks;
@@ -90,6 +96,7 @@ final class TunnelWalk implements TunnelFlight.Blocks {
     }
 
     void start() {
+        this.finish();
         this.pulled = false;
         this.blocks = blocks();
         this.other = GhostWalk.other();
@@ -108,6 +115,30 @@ final class TunnelWalk implements TunnelFlight.Blocks {
         }
         this.stage = Stage.OFF;
         this.flight = null;
+        this.fly.bank.close();
+        // a block of this tick is compared with the look and the blocks around it in the step that follows: nothing may come in between
+        this.ending = true;
+        if (!this.laidNow) {
+            this.finish();
+        } else {
+            this.hold.closing();
+        }
+    }
+
+    /** Until {@link #finish()} whatever comes in stays behind what waits already. */
+    void arrives(PacketEvent event) {
+        if (this.ending && event.getType() == atlas.event.types.EventType.RECEIVE) {
+            this.hold.offer(event);
+        }
+    }
+
+    /** What is left to do after it was switched off; at the start of the next tick at the latest. */
+    void finish() {
+        this.laidNow = false;
+        if (!this.ending) {
+            return;
+        }
+        this.ending = false;
         if (this.swapBack && mc.thePlayer != null) {
             this.back();
         }
@@ -116,8 +147,15 @@ final class TunnelWalk implements TunnelFlight.Blocks {
     }
 
     void newWorld() {
+        if (this.ending) {
+            this.ending = false;
+            this.swapBack = false;
+            this.hold.forget();
+            LockedInventory.want(this, false);
+        }
         if (this.stage != Stage.OFF) {
             this.stage = Stage.OFF;
+            this.ending = false;
             this.swapBack = false;
             this.flight = null;
             this.hold.forget();
@@ -182,6 +220,7 @@ final class TunnelWalk implements TunnelFlight.Blocks {
             this.ghosts.remove(laid);
         }
         this.placed++;
+        this.laidNow = true;
     }
 
     private boolean look(double yaw, double pitch) {
@@ -234,15 +273,27 @@ final class TunnelWalk implements TunnelFlight.Blocks {
                 if (!MoveUtil.isForwardPressed()) {
                     this.ticks = 0;
                 } else if (still) {
-                    this.begin();
+                    this.held = this.fly.bank.most > 0;
+                    if (this.held) {
+                        this.hold.begin(HeldArrivals.UNTIL_TOLD);
+                        this.stage = Stage.SAVE;
+                    } else {
+                        this.begin();
+                    }
                 } else if (++this.ticks > STILL_WAIT) {
                     this.giveUp("stand on the ground to start");
+                }
+                break;
+            case SAVE:
+                if (!this.fly.bank.save()) {
+                    this.begin();
                 }
                 break;
             case POST:
                 this.post();
                 break;
             case FLY:
+                this.spend();
                 this.go();
                 break;
             default:
@@ -285,7 +336,7 @@ final class TunnelWalk implements TunnelFlight.Blocks {
         this.fromX = mc.thePlayer.posX;
         this.fromZ = mc.thePlayer.posZ;
         this.dir = this.alongX ? 90.0 * ahead : ahead > 0 ? 0.0 : 180.0;
-        this.hold.begin(this.delay);
+        this.hold.begin(this.held ? HeldArrivals.UNTIL_TOLD : this.delay);
         this.stage = Stage.POST;
         this.ticks = 0;
         this.post();
@@ -429,19 +480,30 @@ final class TunnelWalk implements TunnelFlight.Blocks {
             }
             this.lay(step.x, step.y, step.z, EnumFacing.getFront(step.face), step.cx, step.cy, step.cz);
             int least = Math.max(150, LIFE - Math.max(0, Ping.own()));
-            if (this.placed > 4 && this.delay > least) {
+// while everything waits anyway the blocks live as long as they like; afterwards the time gets shorter step by step
+            if (this.placed > 4 && !this.held && this.delay > least) {
                 this.delay = Math.max(least, this.delay - 45);
                 this.hold.delay(this.delay);
             }
         }
     }
 
+    private void spend() {
+        this.fly.bank.spend();
+        // what has waited comes in with the next tick that lets anything in, before this one sends something
+        if (this.held && this.fly.bank.saved() < 1.0) {
+            this.held = false;
+            this.hold.delay(this.delay);
+        }
+    }
+
     boolean flying() {
-        return this.stage == Stage.POST || this.stage == Stage.FLY;
+        return this.stage == Stage.SAVE || this.stage == Stage.POST || this.stage == Stage.FLY;
     }
 
     void input() {
-        if (this.stage == Stage.OFF || this.stage == Stage.LOCK || this.stage == Stage.STILL && !MoveUtil.isForwardPressed()) {
+        // whoever runs up to the edge stands still from the first moment, not only once the server has answered
+        if (this.stage == Stage.OFF || (this.stage == Stage.LOCK || this.stage == Stage.STILL) && !MoveUtil.isForwardPressed()) {
             return;
         }
 

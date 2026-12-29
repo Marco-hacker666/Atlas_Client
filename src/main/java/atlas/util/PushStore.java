@@ -18,6 +18,7 @@ public final class PushStore<T> {
         final long at;
 
         final boolean joined;
+        double x, y, z;
 
         Entry(T item, Kind kind, long at, boolean joined) {
             this.item = item;
@@ -31,6 +32,7 @@ public final class PushStore<T> {
     private int pushes;
     private double lastAcross;
     private long blastAt = Long.MIN_VALUE / 2;
+    private Entry<T> pairedWith;
 
     public synchronized Kind kindOf(double x, double y, double z) {
         double across = Math.hypot(x, z);
@@ -47,14 +49,28 @@ public final class PushStore<T> {
         if (kind == Kind.PUSH) {
             this.lastAcross = Math.hypot(x, z);
         }
-        this.put(new Entry<T>(item, kind, now, joined));
+        Entry<T> made = new Entry<T>(item, kind, now, joined);
+        made.x = x;
+        made.y = y;
+        made.z = z;
+        if (joined) {
+            this.pairedWith.x = x;
+            this.pairedWith.y = y;
+            this.pairedWith.z = z;
+        }
+        this.put(made);
         return kind;
     }
 
     public synchronized void blast(T item, double x, double y, double z, long now) {
         this.lastAcross = Math.hypot(x, z);
         this.blastAt = now;
-        this.put(new Entry<T>(item, Kind.PUSH, now, false));
+        Entry<T> made = new Entry<T>(item, Kind.PUSH, now, false);
+        this.pairedWith = made;
+        made.x = x;
+        made.y = y;
+        made.z = z;
+        this.put(made);
     }
 
     public synchronized void behind(T item, long now) {
@@ -66,6 +82,33 @@ public final class PushStore<T> {
         if (entry.kind == Kind.PUSH && !entry.joined) {
             this.pushes++;
         }
+    }
+
+    /**
+     * The next push as {@link #next()}, but behind the last one only as much as belongs to it: up to the first
+     * confirmation after it. The rest stays, and with it the server's idea of how late the player is.
+     */
+    public synchronized List<T> next(java.util.function.Predicate<T> confirms) {
+        if (this.pushes != 1) {
+            return this.next();
+        }
+        List<T> out = new ArrayList<T>();
+        long pushedAt = Long.MIN_VALUE;
+        while (!this.entries.isEmpty()) {
+            Entry<T> entry = this.entries.peekFirst();
+            if (pushedAt != Long.MIN_VALUE && entry.kind != null && !entry.joined) {
+                break;
+            }
+            this.entries.pollFirst();
+            out.add(entry.item);
+            if (entry.kind == Kind.PUSH && !entry.joined) {
+                this.pushes--;
+                pushedAt = entry.at;
+            } else if (pushedAt != Long.MIN_VALUE && entry.kind == null && entry.at - pushedAt > PAIR_MS && confirms.test(entry.item)) {
+                break;
+            }
+        }
+        return out;
     }
 
     public synchronized List<T> next() {
@@ -105,6 +148,7 @@ public final class PushStore<T> {
         this.entries.clear();
         this.pushes = 0;
         this.blastAt = Long.MIN_VALUE / 2;
+        this.pairedWith = null;
     }
 
     public synchronized int velocities() {
@@ -117,6 +161,17 @@ public final class PushStore<T> {
 
     public synchronized int pushes() {
         return this.pushes;
+    }
+
+    /** Arrival and motion of every push that is kept, oldest first. */
+    public synchronized List<double[]> list() {
+        List<double[]> out = new ArrayList<double[]>();
+        for (Entry<T> entry : this.entries) {
+            if (entry.kind == Kind.PUSH && !entry.joined) {
+                out.add(new double[]{entry.at, entry.x, entry.y, entry.z});
+            }
+        }
+        return out;
     }
 
     public synchronized int size() {

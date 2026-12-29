@@ -81,4 +81,38 @@ public class MineRulesTest {
         assertEquals(0.0, rules.cost(5, STONE), 0.0);
         assertTrue(rules.cost(3, STONE) > 85.0);
     }
+
+    @Test
+    public void aSecondBlockIsPaidForOnGrimAndLeavesRoomForTheNextStart() {
+        MineRules rules = new MineRules(MineRules.Kind.GRIM);
+        assertTrue(rules.maySecond(6, STONE));
+        rules.second(6, STONE);
+        assertTrue("the block after it, one tick later", rules.canStart(1));
+        assertTrue(rules.mayStart(1));
+        rules.stopped(6, STONE);
+        int seconds = 1;
+        while (rules.maySecond(1, STONE)) {
+            rules.second(1, STONE);
+            assertTrue(rules.mayStart(1));
+            rules.stopped(6, STONE);
+            seconds++;
+            assertTrue("never more than Grim's sums take", seconds < 4);
+        }
+        assertFalse("a block that breaks at once needs none", rules.maySecond(6, 1.0));
+        assertFalse(new MineRules(MineRules.Kind.NCP).maySecond(6, STONE));
+        assertTrue(new MineRules(MineRules.Kind.INTAVE).maySecond(1, STONE));
+    }
+
+    @Test
+    public void askingWhetherAStartIsPossibleCostsNothing() {
+        MineRules rules = new MineRules(MineRules.Kind.GRIM);
+        for (int i = 0; i < 20; i++) {
+            assertTrue(rules.canStart(1));
+        }
+        assertTrue(rules.mayStart(1));
+        assertTrue(rules.mayStart(1));
+        assertTrue(rules.mayStart(1));
+        assertFalse(rules.canStart(1));
+        assertTrue(rules.canStart(6));
+    }
 }

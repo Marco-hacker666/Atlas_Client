@@ -30,6 +30,13 @@ public abstract class MixinEntityLivingBase extends MixinEntity {
                 : float1;
     }
 
+    @org.spongepowered.asm.mixin.injection.Inject(method = {"getJumpUpwardsMotion"}, at = {@At("RETURN")}, cancellable = true)
+    private void atlas$jumpFromWall(org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Float> info) {
+        if ((Entity) ((Object) this) instanceof EntityPlayerSP) {
+            info.setReturnValue(atlas.module.modules.WallClimb.jump(info.getReturnValue()));
+        }
+    }
+
     @Redirect(
             method = {"moveEntityWithHeading"},
             at = @At(

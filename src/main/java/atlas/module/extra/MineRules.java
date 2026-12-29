@@ -60,7 +60,35 @@ public final class MineRules {
         return PAIRS;
     }
 
-    private static int full(double share) {
+    /** Whether the pause before the next START can be paid for. Changes nothing yet. */
+    public boolean canStart(int gap) {
+        return this.kind == Kind.INTAVE ? gap >= 1 : this.kind == Kind.NCP || gap >= PAUSE || this.pauses + 300.0 - gap * 50.0 <= MOST;
+    }
+
+    private double pauseOfSecond(int gap) {
+        return gap < PAUSE ? 300.0 - gap * 50.0 : 0.0;
+    }
+
+    /**
+     * A second block is started and stopped in the same tick; the server then finishes it by itself.
+     * The block after it follows one tick later and needs its own share of the pauses.
+     */
+    public boolean maySecond(int gap, double share) {
+        if (this.kind == Kind.NCP || share >= 1.0) {
+            return false;
+        }
+        return this.kind == Kind.INTAVE || this.early + full(share) * 50.0 - 44.0 <= MOST && this.pauses + pauseOfSecond(gap) + 250.0 <= MOST;
+    }
+
+    public void second(int gap, double share) {
+        this.open = false;
+        if (this.kind == Kind.GRIM) {
+            this.early += full(share) * 50.0 - 44.0;
+            this.pauses = gap < PAUSE ? this.pauses + pauseOfSecond(gap) : this.pauses * 0.9;
+        }
+    }
+
+    static int full(double share) {
         return (int) Math.ceil(1.0 / share - 1.0E-6);
     }
 

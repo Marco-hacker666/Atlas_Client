@@ -40,6 +40,9 @@ final class PlainJump {
 
     private static final int AFTER_PUSH = 4;
 
+    private static final long FORGIVEN_MS = 33000L;
+    private static final long JOINED_MS = 5000L;
+
     private enum Stage { NONE, AIM, THROWN, FLYING, JUMP, SNEAK, PUSH, RUN_UP, AWAY }
 
     private final PulseHop hop = new PulseHop();
@@ -50,39 +53,82 @@ final class PlainJump {
     private int airJumps;
     private boolean budgetOnTop;
 
-    private final LongJump module;
+    /** What the jump belongs to. */
+    interface Host {
+        String name();
+
+        void over();
+
+        /** 4 = fireball alone, 5 = jump, 6 = both. */
+        int kind();
+
+        int airJumps();
+
+        boolean runUp();
+
+        default void jumpedInTheAir() {
+        }
+
+        default void steppedFar() {
+        }
+
+        /** Steered with the mouse, whatever keys are down. */
+        default boolean viewOnly() {
+            return false;
+        }
+
+        /** A jump in the air: when he falls this fast, up and forward with that. */
+        default double[] airJump() {
+            return new double[]{AIR_FALL, AIR_UP, AIR_FORWARD};
+        }
+    }
+
+    private final Host host;
     private Stage stage = Stage.NONE;
     private int ticks;
     private int looked;
     private int slotBefore = -1;
     private float way;
-    private volatile long used = -1L;
-    private volatile long joined = System.currentTimeMillis();
+    /** What the server forgives is spent for every module that jumps like this. */
+    private static volatile long used = -1L;
+    private static volatile long joined = System.currentTimeMillis();
     private boolean sneaks;
 
-    PlainJump(LongJump module) {
-        this.module = module;
+    PlainJump(Host host) {
+        this.host = host;
     }
 
     void world() {
         this.end();
     }
 
+    /** How much of the big step the server forgives by now, 0 to 1. */
+    static double ready() {
+        long now = System.currentTimeMillis();
+        return JumpBudget.part(JumpBudget.cost(FORWARD, UP), JumpBudget.there(used < 0L ? -1L : now - used, now - joined));
+    }
+
+    /** Seconds until all of it is forgiven again. */
+    static int readyIn() {
+        long now = System.currentTimeMillis();
+        return (int) Math.max(0L, Math.max(used < 0L ? 0L : used + FORGIVEN_MS - now, joined + JOINED_MS - now) + 999L) / 1000;
+    }
+
     void joined() {
-        this.joined = System.currentTimeMillis();
-        this.used = -1L;
+        joined = System.currentTimeMillis();
+        used = -1L;
     }
 
     private void say(String what) {
-        ChatUtil.sendFormatted(String.format("%s%s: &e%s&r", Atlas.clientName, this.module.getName(), what));
+        ChatUtil.sendFormatted(String.format("%s%s: &e%s&r", Atlas.clientName, this.host.name(), what));
     }
 
     void start(boolean fireball) {
         this.ticks = 0;
         this.looked = 0;
         this.way = mc.thePlayer.rotationYaw;
-        this.airJumps = this.module.mode.getValue() == 4 ? 0 : this.module.airJumps.getValue();
-        this.budgetOnTop = this.module.mode.getValue() == 6;
+        this.airJumps = this.host.kind() == 4 ? 0 : this.host.airJumps();
+        this.budgetOnTop = this.host.kind() == 6;
         this.hops = 0;
         this.hopping = false;
         this.big = false;
@@ -91,19 +137,19 @@ final class PlainJump {
         if (fireball) {
             if (fireball() < 0) {
                 this.say("no fireball in the hotbar");
-                this.module.setEnabled(false);
+                this.host.over();
                 return;
             }
             this.stage = Stage.AIM;
             return;
         }
-        double there = JumpBudget.there(this.used < 0L ? -1L : System.currentTimeMillis() - this.used, System.currentTimeMillis() - this.joined);
+        double there = JumpBudget.there(used < 0L ? -1L : System.currentTimeMillis() - used, System.currentTimeMillis() - joined);
         if (there < 0.3) {
-            this.say("not yet, some " + (System.currentTimeMillis() - this.joined < 5000L ? 5 : Math.max(1, (15000L - (System.currentTimeMillis() - this.used)) / 1000L)) + " seconds more");
-            this.module.setEnabled(false);
+            this.say("not yet, some " + (System.currentTimeMillis() - joined < 5000L ? 5 : Math.max(1, (15000L - (System.currentTimeMillis() - used)) / 1000L)) + " seconds more");
+            this.host.over();
             return;
         }
-        this.stage = this.module.runUp.getValue() && MoveUtil.isForwardPressed() && SneakPulse.aligned(MoveUtil.adjustYaw(mc.thePlayer.rotationYaw,
+        this.stage = this.host.runUp() && MoveUtil.isForwardPressed() && SneakPulse.aligned(MoveUtil.adjustYaw(mc.thePlayer.rotationYaw,
                 MoveUtil.getForwardValue(), MoveUtil.getLeftValue())) ? Stage.RUN_UP : Stage.JUMP;
     }
 
@@ -115,6 +161,21 @@ final class PlainJump {
             }
         }
         return -1;
+    }
+
+    /** Off the ground for good: the run-up is over. */
+    boolean away() {
+        return this.stage == Stage.AWAY || this.stage == Stage.FLYING;
+    }
+
+    /** No jump in the air left. */
+    boolean comingDown() {
+        return this.away() && this.airJumps == 0;
+    }
+
+    /** The one step in which he has to sneak. */
+    boolean sneaking() {
+        return this.sneaks;
     }
 
     boolean running() {
@@ -134,7 +195,7 @@ final class PlainJump {
                 }
                 if (this.ticks > WAIT) {
                     this.say("no push came");
-                    this.module.setEnabled(false);
+                    this.host.over();
                 }
                 break;
             case RUN_UP:
@@ -142,11 +203,11 @@ final class PlainJump {
                 break;
             case AWAY:
                 this.hop.tick(true);
-                if (this.airJumps > 0 && mc.thePlayer.motionY <= AIR_FALL) {
+                if (this.airJumps > 0 && mc.thePlayer.motionY <= this.host.airJump()[0]) {
                     this.hop.upright();
                 }
                 if (mc.thePlayer.onGround && this.ticks > 3 || this.ticks > 300) {
-                    this.module.setEnabled(false);
+                    this.host.over();
                 }
                 break;
             case FLYING:
@@ -157,7 +218,7 @@ final class PlainJump {
                     break;
                 }
                 if (this.ticks > 3 && mc.thePlayer.onGround || this.ticks > 100) {
-                    this.module.setEnabled(false);
+                    this.host.over();
                 }
                 break;
             case JUMP:
@@ -168,7 +229,7 @@ final class PlainJump {
                     KeyBindUtil.setKeyBindState(mc.gameSettings.keyBindSneak.getKeyCode(), true);
                 } else if (this.ticks > 20) {
                     this.say("stand on the ground and run");
-                    this.module.setEnabled(false);
+                    this.host.over();
                 }
                 break;
             case SNEAK:
@@ -186,7 +247,7 @@ final class PlainJump {
         if (ground && !this.hopping && this.waits(edge)) {
             this.hop.tick(false);
             if (!MoveUtil.isForwardPressed()) {
-                this.module.setEnabled(false);
+                this.host.over();
             }
             return;
         }
@@ -197,7 +258,7 @@ final class PlainJump {
         }
         this.grounded = ground;
         if (!MoveUtil.isForwardPressed()) {
-            this.module.setEnabled(false);
+            this.host.over();
             return;
         }
         if (ground && !this.big && this.hops >= HOPS) {
@@ -234,13 +295,14 @@ final class PlainJump {
     }
 
     private void spend(double x, double z) {
-        double there = JumpBudget.there(this.used < 0L ? -1L : System.currentTimeMillis() - this.used, System.currentTimeMillis() - this.joined);
+        double there = JumpBudget.there(used < 0L ? -1L : System.currentTimeMillis() - used, System.currentTimeMillis() - joined);
         double up = this.budgetOnTop ? 0.0 : UP;
         double part = JumpBudget.part(JumpBudget.cost(FORWARD, up), there);
         mc.thePlayer.motionX += x * FORWARD * part;
         mc.thePlayer.motionZ += z * FORWARD * part;
         mc.thePlayer.motionY += up * part;
-        this.used = System.currentTimeMillis();
+        used = System.currentTimeMillis();
+        this.host.steppedFar();
     }
 
     void strafe() {
@@ -254,12 +316,15 @@ final class PlainJump {
             this.hop.strafe();
         }
         if ((this.stage == Stage.AWAY || this.stage == Stage.FLYING && !this.budgetOnTop || this.stage == Stage.FLYING && this.ticks > AFTER_PUSH)
-                && this.airJumps > 0 && !mc.thePlayer.onGround && mc.thePlayer.motionY <= AIR_FALL) {
+                && this.airJumps > 0 && !mc.thePlayer.onGround && mc.thePlayer.motionY <= this.host.airJump()[0]) {
             this.airJumps--;
-            double yaw = Math.toRadians(MoveUtil.adjustYaw(mc.thePlayer.rotationYaw, MoveUtil.getForwardValue(), MoveUtil.getLeftValue()));
-            mc.thePlayer.motionX = -Math.sin(yaw) * AIR_FORWARD;
-            mc.thePlayer.motionZ = Math.cos(yaw) * AIR_FORWARD;
-            mc.thePlayer.motionY = AIR_UP;
+            this.host.jumpedInTheAir();
+            double yaw = Math.toRadians(this.host.viewOnly() ? mc.thePlayer.rotationYaw
+                    : MoveUtil.adjustYaw(mc.thePlayer.rotationYaw, MoveUtil.getForwardValue(), MoveUtil.getLeftValue()));
+            double[] jump = this.host.airJump();
+            mc.thePlayer.motionX = -Math.sin(yaw) * jump[2];
+            mc.thePlayer.motionZ = Math.cos(yaw) * jump[2];
+            mc.thePlayer.motionY = jump[1];
         }
     }
 
@@ -290,7 +355,7 @@ final class PlainJump {
             int slot = fireball();
             if (slot < 0 || over == null || over.typeOfHit != MovingObjectPosition.MovingObjectType.BLOCK) {
                 this.say(slot < 0 ? "no fireball in the hotbar" : "no ground behind to throw at");
-                this.module.setEnabled(false);
+                this.host.over();
                 return;
             }
             this.slotBefore = mc.thePlayer.inventory.currentItem;
@@ -302,7 +367,7 @@ final class PlainJump {
             this.ticks = 0;
         } else if (this.ticks > AIM_MOST) {
             this.say("could not turn round");
-            this.module.setEnabled(false);
+            this.host.over();
         }
     }
 

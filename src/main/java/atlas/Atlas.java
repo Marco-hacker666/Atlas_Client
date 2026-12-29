@@ -68,6 +68,8 @@ public class Atlas {
         atlas.util.render.MobileSafe.detect();
         fontManagers = new FontManagers();
         fontManagers.load();
+        EventManager.register(new FireballCooldown());
+        EventManager.register(new ConfirmOrder());
         EventManager.register(rotationManager);
         EventManager.register(floatManager);
         EventManager.register(blinkManager);
@@ -110,6 +112,8 @@ public class Atlas {
         moduleManager.modules.put(AutoClicker.class, new AutoClicker());
         moduleManager.modules.put(AutoAnduril.class, new AutoAnduril());
         moduleManager.modules.put(KnockbackDelay.class, new KnockbackDelay());
+        moduleManager.modules.put(WallClimb.class, new WallClimb());
+        moduleManager.modules.put(KnockbackMerge.class, new KnockbackMerge());
         moduleManager.modules.put(TargetESP.class, new TargetESP());
         moduleManager.modules.put(TargetOrbit.class, new TargetOrbit());
         moduleManager.modules.put(AutoHeal.class, new AutoHeal());
@@ -142,6 +146,7 @@ public class Atlas {
         moduleManager.modules.put(PacketLogger.class, new PacketLogger());
         moduleManager.modules.put(ResourceSpoofer.class, new ResourceSpoofer());
         moduleManager.modules.put(BackTrack.class, new BackTrack());
+        moduleManager.modules.put(LongBackTrack.class, new LongBackTrack());
         moduleManager.modules.put(AntiStrike.class, new AntiStrike());
         moduleManager.modules.put(NoiseAura.class, new NoiseAura());
         moduleManager.modules.put(HumanAura.class, new HumanAura());

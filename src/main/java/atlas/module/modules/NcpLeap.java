@@ -132,7 +132,7 @@ final class NcpLeap {
     }
 
     /** What NoCheatPlus means by somebody whose head is under something. */
-    private static boolean under(double up) {
+    static boolean under(double up) {
         AxisAlignedBB box = mc.thePlayer.getEntityBoundingBox();
         return !mc.theWorld.getCollidingBoundingBoxes(mc.thePlayer, new AxisAlignedBB(box.minX, box.maxY, box.minZ, box.maxX, box.maxY + RoofExit.margin(box.maxY, up)
                 + 1.0E-3, box.maxZ)).isEmpty();

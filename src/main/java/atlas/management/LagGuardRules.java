@@ -39,6 +39,7 @@ public final class LagGuardRules {
 
         UNGUARDED.add("FlyTunnel");
         UNGUARDED.add("FlyLeap");
+        UNGUARDED.add("FlyProbe");
         UNGUARDED.add("FlyWindow");
         UNGUARDED.add("FlyGap");
         UNGUARDED.add("JumpCopy");

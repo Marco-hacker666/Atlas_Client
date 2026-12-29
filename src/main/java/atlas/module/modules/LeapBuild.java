@@ -203,6 +203,12 @@ final class LeapBuild {
         return true;
     }
 
+    /** One block on the ground beside him. */
+    boolean block(BlockPos stand, EnumFacing side) {
+        List<Step> post = this.post(stand.offset(side), 1);
+        return post == null ? this.fail("no room for a block here") : this.begin(stand, post);
+    }
+
     private boolean fail(String why) {
         this.stop();
         this.failed = why;

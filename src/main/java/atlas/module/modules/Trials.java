@@ -1,0 +1,1357 @@
+package atlas.module.modules;
+
+import atlas.events.PacketEvent;
+import atlas.events.StrafeEvent;
+import atlas.management.RotationHelper;
+import atlas.mixin.IAccessorC03PacketPlayer;
+import atlas.mixin.IAccessorPlayerControllerMP;
+import atlas.module.extra.HeldArrivals;
+import atlas.module.extra.LockedInventory;
+import atlas.util.ItemUtil;
+import atlas.util.KeyBindUtil;
+import atlas.util.PacketUtil;
+import atlas.util.ProbeBook.Probe;
+import atlas.util.ProbeBook.Result;
+import atlas.util.RoofExit;
+import atlas.util.SilentTick;
+import atlas.util.TimerControl;
+import net.minecraft.block.Block;
+import net.minecraft.client.Minecraft;
+import net.minecraft.init.Items;
+import net.minecraft.item.ItemBlock;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.ItemSword;
+import net.minecraft.network.Packet;
+import net.minecraft.network.play.client.C00PacketKeepAlive;
+import net.minecraft.network.play.client.C03PacketPlayer;
+import net.minecraft.network.play.client.C07PacketPlayerDigging;
+import net.minecraft.network.play.client.C08PacketPlayerBlockPlacement;
+import net.minecraft.network.play.client.C09PacketHeldItemChange;
+import net.minecraft.network.play.client.C0APacketAnimation;
+import net.minecraft.network.play.client.C0BPacketEntityAction;
+import net.minecraft.network.play.client.C0CPacketInput;
+import net.minecraft.network.play.client.C0DPacketCloseWindow;
+import net.minecraft.network.play.client.C0FPacketConfirmTransaction;
+import net.minecraft.network.play.client.C13PacketPlayerAbilities;
+import net.minecraft.network.play.client.C16PacketClientStatus;
+import net.minecraft.network.play.client.C18PacketSpectate;
+import net.minecraft.network.play.server.S08PacketPlayerPosLook;
+import net.minecraft.network.play.server.S23PacketBlockChange;
+import net.minecraft.network.play.server.S30PacketWindowItems;
+import net.minecraft.util.BlockPos;
+import net.minecraft.util.EnumFacing;
+import net.minecraft.util.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Everything {@link HoleProbe} can try. */
+final class Trials {
+    private static final Minecraft mc = Minecraft.getMinecraft();
+    private static final int PRIORITY = 5;
+    private static final float FULL_TURN = 360.0F;
+    private static final double DRAG = 0.98;
+    /** Steps of somebody who begins to run, as the client takes them. */
+    private static final double[] RUN = {0.127, 0.197, 0.235, 0.256, 0.267, 0.273, 0.277, 0.279, 0.280};
+    private static final double WALKING = 0.77;
+    private static final double FAR = 1.2;
+    private static final double HIGH = 0.7;
+    private static final double INTO = 0.0784;
+    private static final double AIR_FALL = -0.42;
+    private static final double NOWHERE = -999.0;
+
+    private Trials() {
+    }
+
+    static Trial of(Probe probe, HoleProbe run) {
+        switch (probe) {
+            case JUMP:
+                return new Hop(run, 0);
+            case SLOW_FALL:
+                return new Hop(run, 1);
+            case AIR_JUMP:
+                return new Hop(run, 2);
+            case LOW_HOP:
+                return new Hop(run, 3);
+            case FAST_FALL:
+                return new Hop(run, 4);
+            case GROUND_CLAIM:
+                return new Hop(run, 5);
+            case HOVER:
+                return new Hop(run, 6);
+            case LATE_JUMP:
+                return new Hop(run, 7);
+            case AIR_TURN:
+                return new AirTurn(run);
+            case TOO_FAST:
+                return new Pace(run, 1.08, false, false, 0);
+            case BACKWARDS:
+                return new Pace(run, 1.0, true, false, 0);
+            case SNEAK_FAST:
+                return new Pace(run, WALKING, false, true, 0);
+            case USE_FAST:
+                return new Pace(run, WALKING, false, false, 1);
+            case FAR_STEP:
+                return new Step(run, FAR, false);
+            case HIGH_STEP:
+                return new Step(run, HIGH, true);
+            case LADDER:
+                return new LadderStep(run);
+            case WATER:
+                return new WaterStep(run);
+            case ONTO_BLOCK:
+                return new OntoBlock(run);
+            case ROOF:
+                return new FromRoof(run);
+            case SAVED_TIME:
+                return new Saved(run, 14, 1.5F);
+            case SAVED_LONG:
+                return new Saved(run, 36, 2.0F);
+            case CLOCK_10:
+                return new Clock(run, 1.1F, 66);
+            case CLOCK_50:
+                return new Clock(run, 1.5F, 30);
+            case KEPT_STEPS:
+                return new KeptSteps(run);
+            case QUIET_2:
+                return new Quiet(run, 40);
+            case QUIET_8:
+                return new Quiet(run, 160);
+            case FACTS:
+                return new Facts(run);
+            case EXTRA_STEPS:
+                return new ExtraSteps(run);
+            case PLACE:
+            case PLACE_NO_ARM:
+            case PLACE_BLIND:
+            case PLACE_TWO:
+            case PLACE_AIR:
+                return new Place(run, probe);
+            case BREAK_EARLY:
+            case BREAK_BLIND:
+                return new Break(run, probe == Probe.BREAK_BLIND);
+            case GHOST:
+                return new Ghost(run);
+            default:
+                return new Drift(run, probe);
+        }
+    }
+
+    private static void send(Packet<?> packet) {
+        PacketUtil.sendPacketNoEvent(packet);
+    }
+
+    private static double feet() {
+        return mc.thePlayer.getEntityBoundingBox().minY;
+    }
+
+    private static void hand(int slot) {
+        mc.thePlayer.inventory.currentItem = slot;
+        ((IAccessorPlayerControllerMP) mc.playerController).callSyncCurrentPlayItem();
+    }
+
+    private static int slot(java.util.function.Predicate<ItemStack> wanted) {
+        for (int slot = 0; slot < 9; slot++) {
+            ItemStack stack = mc.thePlayer.inventory.getStackInSlot(slot);
+            if (stack != null && stack.stackSize > 0 && wanted.test(stack)) {
+                return slot;
+            }
+        }
+        return -1;
+    }
+
+    private static int blocks() {
+        return slot(stack -> ItemUtil.isBlock(stack) && stack.stackSize > 2 && ((ItemBlock) stack.getItem()).getBlock().isFullBlock());
+    }
+
+    private static boolean look(Object who, Vec3 at) {
+        Vec3 way = at.subtract(mc.thePlayer.getPositionEyes(1.0F));
+        return RotationHelper.request(who, (float) -Math.toDegrees(Math.atan2(way.xCoord, way.zCoord)),
+                (float) -Math.toDegrees(Math.atan2(way.yCoord, Math.hypot(way.xCoord, way.zCoord))), PRIORITY, RotationHelper.MOVE_LOOK, false,
+                RotationHelper.NO_LIMIT, FULL_TURN) != null;
+    }
+
+    /** On the spot, one jump with something odd in it. */
+    private static final class Hop extends Trial {
+        private static final int STOPS = 16;
+        private final HoleProbe run;
+        private final int kind;
+        private final HeldArrivals hold = new HeldArrivals("FlyProbe", "Fly", 6000L, "nothing is answered for a moment");
+        private int used;
+        private double up;
+
+        Hop(HoleProbe run, int kind) {
+            this.run = run;
+            this.kind = kind;
+        }
+
+        @Override
+        boolean tick(int t) {
+            if (this.kind == 7 && t == 1) {
+                this.hold.begin(HeldArrivals.UNTIL_TOLD);
+            }
+            int from = this.kind == 7 ? 12 : 1;
+            this.jump = t == from;
+            if (this.kind == 0 && t == 1) {
+                this.run.sent("jumps");
+            }
+            if (this.kind == 6 && !mc.thePlayer.onGround && mc.thePlayer.motionY <= 0.0 && this.used < STOPS) {
+                if (this.used++ == 0) {
+                    this.run.sent("says nothing for " + STOPS + " ticks in the air");
+                }
+                SilentTick.ask();
+            }
+            boolean over = t > from + 3 && mc.thePlayer.onGround;
+            if (over) {
+                this.hold.end();
+            }
+            return over;
+        }
+
+        @Override
+        void strafe(StrafeEvent event, int t, double way) {
+            double falls = mc.thePlayer.motionY;
+            boolean air = !mc.thePlayer.onGround;
+            if (this.kind == 1) {
+                // up as usual, only down more slowly
+                this.up = !air || falls > 0.0 ? falls : this.up * DRAG - 0.05;
+                if (air && falls <= 0.0 && this.used++ == 0) {
+                    this.run.sent("falls with two thirds of the gravity");
+                }
+                mc.thePlayer.motionY = this.up;
+            } else if ((this.kind == 2 || this.kind == 7) && air && this.used == 0 && falls <= AIR_FALL) {
+                this.used = 1;
+                this.run.sent("up 0.42 in the air");
+                mc.thePlayer.motionY = -AIR_FALL;
+            } else if (this.kind == 3 && this.used == 0 && falls > 0.3) {
+                this.used = 1;
+                this.run.sent("jumps with 0.25 instead of 0.42");
+                mc.thePlayer.motionY = 0.25;
+            } else if (this.kind == 4 && air && this.used == 0 && falls < 0.0) {
+                this.used = 1;
+                this.run.sent("down 0.6 at the top of the jump");
+                mc.thePlayer.motionY = -0.6;
+            }
+        }
+
+        @Override
+        void send(PacketEvent event) {
+            if (this.kind == 5 && event.getPacket() instanceof C03PacketPlayer && !mc.thePlayer.onGround) {
+                if (this.used++ == 0) {
+                    this.run.sent("claims ground all through the jump");
+                }
+                ((IAccessorC03PacketPlayer) event.getPacket()).setOnGround(true);
+            }
+        }
+
+        @Override
+        boolean receive(PacketEvent event) {
+            this.hold.offer(event);
+            return false;
+        }
+
+        @Override
+        void end() {
+            this.hold.end();
+        }
+
+        @Override
+        void gone() {
+            this.hold.forget();
+        }
+    }
+
+    /** Twelve steps level in the air, which nobody can walk, and what goes with them. */
+    private static final class Drift extends Trial {
+        private static final int STEPS = 12;
+        private static final double LEVEL = 0.4;
+        private static final int BEFORE = 10;
+        private final HoleProbe run;
+        private final Probe probe;
+        private final HeldArrivals hold = new HeldArrivals("FlyProbe", "Fly", 6000L, "nothing is answered for a moment");
+        private volatile boolean asked;
+        private int from;
+        private boolean into;
+        private Packet<?> swapped;
+        private int swaps;
+
+        Drift(HoleProbe run, Probe probe) {
+            this.run = run;
+            this.probe = probe;
+            this.from = probe.control ? 1 : probe == Probe.PUT_BACK ? 0 : BEFORE;
+        }
+
+        @Override
+        boolean goes() {
+            return true;
+        }
+
+        @Override
+        boolean tick(int t) {
+            if (this.probe == Probe.PUT_BACK) {
+                this.into = t == 1;
+                if (t > 1 && !this.asked && this.from == 0) {
+                    this.from = t;
+                }
+            } else if (this.probe == Probe.LATE_DRIFT && t == 1) {
+                this.hold.begin(HeldArrivals.UNTIL_TOLD);
+            }
+            if (this.from == 0 || t < this.from + STEPS + 1) {
+                this.odd(t);
+            }
+            if (t == this.from) {
+                this.run.sent(STEPS + " steps of " + LEVEL + " level in the air");
+            }
+            boolean over = this.from > 0 && t > this.from + STEPS + 1 && mc.thePlayer.onGround;
+            if (over) {
+                this.close();
+            }
+            return over;
+        }
+
+        private void close() {
+            this.hold.end();
+            if (this.swapped != null) {
+                Trials.send(this.swapped);
+                this.swapped = null;
+            }
+            if (this.probe == Probe.INVENTORY) {
+                Trials.send(new C0DPacketCloseWindow(0));
+            }
+        }
+
+        private void odd(int t) {
+            Packet<?> packet = null;
+            switch (this.probe) {
+                case STEER:
+                    packet = new C0CPacketInput(0.0F, 0.98F, false, false);
+                    break;
+                case FLY_CLAIM:
+                    if (t == 1) {
+                        C13PacketPlayerAbilities may = new C13PacketPlayerAbilities(mc.thePlayer.capabilities);
+                        may.setFlying(true);
+                        may.setAllowFlying(true);
+                        packet = may;
+                    }
+                    break;
+                case NOWHERE:
+                    // what a client in a vehicle of long ago sent: the server takes only the look from it
+                    if (t % 3 == 1) {
+                        packet = new C03PacketPlayer.C04PacketPlayerPosition(mc.thePlayer.posX, NOWHERE, mc.thePlayer.posZ, true);
+                    }
+                    break;
+                case WAKE:
+                    if (t % 5 == 1) {
+                        packet = new C0BPacketEntityAction(mc.thePlayer, C0BPacketEntityAction.Action.STOP_SLEEPING);
+                    }
+                    break;
+                case SPECTATE:
+                    if (t % 5 == 1) {
+                        packet = new C18PacketSpectate(mc.thePlayer.getUniqueID());
+                    }
+                    break;
+                case RESPAWN:
+                    if (t % 5 == 1) {
+                        packet = new C16PacketClientStatus(C16PacketClientStatus.EnumState.PERFORM_RESPAWN);
+                    }
+                    break;
+                case INVENTORY:
+                    if (t == 1) {
+                        packet = new C16PacketClientStatus(C16PacketClientStatus.EnumState.OPEN_INVENTORY_ACHIEVEMENT);
+                    }
+                    break;
+                case SPRINTS:
+                    packet = new C0BPacketEntityAction(mc.thePlayer, t % 2 == 1 ? C0BPacketEntityAction.Action.START_SPRINTING
+                            : C0BPacketEntityAction.Action.STOP_SPRINTING);
+                    break;
+                case SAME_SLOT:
+                    packet = new C09PacketHeldItemChange(mc.thePlayer.inventory.currentItem);
+                    break;
+                case ALIVE:
+                    if (t % 5 == 1) {
+                        packet = new C00PacketKeepAlive(0);
+                    }
+                    break;
+                case ANSWERS:
+                    if (t % 5 == 1) {
+                        packet = new C0FPacketConfirmTransaction(0, (short) (20000 + t), true);
+                    }
+                    break;
+                default:
+            }
+            if (packet != null) {
+                if (t == 1) {
+                    this.run.sent(packet.getClass().getSimpleName());
+                }
+                Trials.send(packet);
+            }
+        }
+
+        @Override
+        void strafe(StrafeEvent event, int t, double way) {
+            if (this.from > 0 && t >= this.from && t <= this.from + STEPS) {
+                LimitHop.go(event, way, t == this.from + STEPS ? 0.0 : LEVEL, t == this.from ? LEVEL : 0.0);
+            }
+        }
+
+        @Override
+        void send(PacketEvent event) {
+            Packet<?> packet = event.getPacket();
+            if (this.into && packet instanceof C03PacketPlayer) {
+                this.into = false;
+                this.asked = true;
+                event.setCancelled(true);
+                this.run.sent(INTO + " into the ground, so that the server puts him back");
+                Trials.send(new C03PacketPlayer.C04PacketPlayerPosition(mc.thePlayer.posX, feet() - INTO, mc.thePlayer.posZ, true));
+            } else if (this.probe == Probe.ODD_ORDER && packet instanceof C0FPacketConfirmTransaction && this.swaps < 1) {
+                event.setCancelled(true);
+                if (this.swapped == null) {
+                    this.swapped = packet;
+                } else {
+                    this.swaps++;
+                    this.run.sent("two confirmations the wrong way round");
+                    Trials.send(packet);
+                    Trials.send(this.swapped);
+                    this.swapped = null;
+                }
+            }
+        }
+
+        @Override
+        boolean receive(PacketEvent event) {
+            boolean known = this.asked && event.getPacket() instanceof S08PacketPlayerPosLook;
+            if (known) {
+                this.asked = false;
+            }
+            this.hold.offer(event);
+            return known;
+        }
+
+        @Override
+        void end() {
+            this.close();
+        }
+
+        @Override
+        void gone() {
+            this.swapped = null;
+            this.hold.forget();
+        }
+
+        @Override
+        String detail() {
+            return this.probe == Probe.ODD_ORDER && this.swaps == 0 ? "no two confirmations came, so nothing was swapped" : "";
+        }
+    }
+
+    /** At a pace that is not his. */
+    private static final class Pace extends Trial {
+        private static final int TICKS = 16;
+        private final HoleProbe run;
+        private final double part;
+        private final boolean backwards;
+        private final boolean sneaks;
+        private final int uses;
+        private int slotBefore = -1;
+        private volatile boolean fast;
+        private volatile boolean reset;
+
+        Pace(HoleProbe run, double part, boolean backwards, boolean sneaks, int uses) {
+            this.run = run;
+            this.part = part;
+            this.backwards = backwards;
+            this.sneaks = sneaks;
+            this.uses = uses;
+        }
+
+        private static int thing() {
+            int sword = slot(stack -> stack.getItem() instanceof ItemSword);
+            return sword >= 0 ? sword : mc.thePlayer.getFoodStats().needFood() ? slot(stack -> stack.getItem() instanceof net.minecraft.item.ItemFood)
+                    : slot(stack -> stack.getItem() == Items.potionitem || stack.getItem() == Items.milk_bucket || stack.getItem() == Items.golden_apple);
+        }
+
+        @Override
+        boolean ready() {
+            return this.uses == 0 || thing() >= 0;
+        }
+
+        @Override
+        boolean goes() {
+            return true;
+        }
+
+        @Override
+        void begin() {
+            if (this.uses > 0) {
+                this.slotBefore = mc.thePlayer.inventory.currentItem;
+                hand(thing());
+            }
+            if (this.backwards) {
+                Trials.send(new C0BPacketEntityAction(mc.thePlayer, C0BPacketEntityAction.Action.START_SPRINTING));
+            }
+        }
+
+        @Override
+        boolean tick(int t) {
+            this.sneak = this.sneaks;
+            this.sprint = this.uses == 0 && !this.sneaks && !this.backwards;
+            if (this.uses > 0) {
+                KeyBindUtil.setKeyBindState(mc.gameSettings.keyBindUseItem.getKeyCode(), true);
+                if (t == 2) {
+                    mc.playerController.sendUseItem(mc.thePlayer, mc.theWorld, mc.thePlayer.getHeldItem());
+                }
+            }
+            if (t == 4) {
+                this.fast = true;
+                this.run.sent(String.format(java.util.Locale.ROOT, "%.0f percent of a runner%s", this.part * 100.0, this.backwards ? ", backwards"
+                        : this.sneaks ? ", sneaking" : this.uses > 0 ? ", using something" : ""));
+            }
+            return t > 3 + TICKS;
+        }
+
+        @Override
+        void strafe(StrafeEvent event, int t, double way) {
+            int at = t - 4;
+            double far = at < 0 || at >= TICKS ? 0.0 : RUN[Math.min(at, RUN.length - 1)] * this.part;
+            LimitHop.go(event, this.backwards ? way + Math.PI : way, far, mc.thePlayer.motionY);
+        }
+
+        @Override
+        boolean receive(PacketEvent event) {
+            // some take the thing out of his hand instead of putting him back
+            this.reset |= this.uses > 0 && this.fast && event.getPacket() instanceof S30PacketWindowItems;
+            return false;
+        }
+
+        @Override
+        Result verdict(boolean time) {
+            return time && this.reset ? Result.REFUSED : super.verdict(time);
+        }
+
+        @Override
+        String detail() {
+            return this.reset ? "the server ended the use" : "";
+        }
+
+        @Override
+        void gone() {
+            if (this.uses > 0) {
+                KeyBindUtil.updateKeyState(mc.gameSettings.keyBindUseItem.getKeyCode());
+            }
+        }
+
+        @Override
+        void end() {
+            if (this.backwards) {
+                Trials.send(new C0BPacketEntityAction(mc.thePlayer, C0BPacketEntityAction.Action.STOP_SPRINTING));
+            }
+            if (this.slotBefore >= 0) {
+                KeyBindUtil.updateKeyState(mc.gameSettings.keyBindUseItem.getKeyCode());
+                mc.playerController.onStoppedUsingItem(mc.thePlayer);
+                hand(this.slotBefore);
+                this.slotBefore = -1;
+            }
+        }
+    }
+
+    /** Runs, jumps, and goes on at a right angle. */
+    private static final class AirTurn extends Trial {
+        private final HoleProbe run;
+        private boolean turned;
+
+        AirTurn(HoleProbe run) {
+            this.run = run;
+        }
+
+        @Override
+        boolean goes() {
+            return true;
+        }
+
+        @Override
+        boolean tick(int t) {
+            this.ahead = t < 12 ? 1.0F : 0.0F;
+            this.sprint = t < 12;
+            this.jump = t == 8;
+            return t > 12 && mc.thePlayer.onGround;
+        }
+
+        @Override
+        void strafe(StrafeEvent event, int t, double way) {
+            if (t == 12 && !this.turned) {
+                this.turned = true;
+                this.run.sent("turns at a right angle in the air");
+                LimitHop.go(event, way + Math.PI / 2.0, Math.hypot(mc.thePlayer.motionX, mc.thePlayer.motionZ), mc.thePlayer.motionY);
+            }
+        }
+    }
+
+    /** One step that is too long or too high. */
+    private static class Step extends Trial {
+        protected final HoleProbe run;
+        private final double far;
+        private final boolean up;
+
+        Step(HoleProbe run, double far, boolean up) {
+            this.run = run;
+            this.far = far;
+            this.up = up;
+        }
+
+        @Override
+        boolean goes() {
+            return !this.up;
+        }
+
+        @Override
+        boolean tick(int t) {
+            return t > 3 && mc.thePlayer.onGround;
+        }
+
+        @Override
+        void strafe(StrafeEvent event, int t, double way) {
+            if (t == 1) {
+                this.run.sent((this.up ? "up " : "ahead ") + this.far);
+                LimitHop.go(event, way, this.up ? 0.0 : this.far, this.up ? this.far : mc.thePlayer.motionY);
+            } else if (!this.up) {
+                LimitHop.go(event, way, 0.0, mc.thePlayer.motionY);
+            }
+        }
+    }
+
+    private static final class LadderStep extends Step {
+        LadderStep(HoleProbe run) {
+            super(run, HIGH, true);
+        }
+
+        @Override
+        Need need() {
+            return Need.LADDER;
+        }
+    }
+
+    /** Up onto a block without a jump. */
+    private static final class OntoBlock extends Trial {
+        private final HoleProbe run;
+        private double side;
+
+        OntoBlock(HoleProbe run) {
+            this.run = run;
+        }
+
+        @Override
+        Need need() {
+            return Need.BLOCK;
+        }
+
+        @Override
+        void begin() {
+            // the block is to the right of him, where it is in nobody's way
+            this.side = Math.toRadians(EnumFacing.fromAngle(mc.thePlayer.rotationYaw).rotateY().getHorizontalIndex() * 90.0);
+        }
+
+        @Override
+        boolean tick(int t) {
+            return t > 5 && mc.thePlayer.onGround;
+        }
+
+        @Override
+        void strafe(StrafeEvent event, int t, double way) {
+            if (t == 1) {
+                this.run.sent("up 1.0 in one step");
+                LimitHop.go(event, this.side, 0.0, 1.0);
+            } else if (t <= 4) {
+                LimitHop.go(event, this.side, 0.25, t == 2 ? 0.0 : mc.thePlayer.motionY);
+            }
+        }
+    }
+
+    /** Water from the bucket at his feet, a step up out of it, and back into the bucket. */
+    private static final class WaterStep extends Trial {
+        private final HoleProbe run;
+        private int slotBefore = -1;
+        private int wet;
+        private boolean stepped;
+        private boolean poured;
+
+        WaterStep(HoleProbe run) {
+            this.run = run;
+        }
+
+        private static int bucket(net.minecraft.item.Item item) {
+            return slot(stack -> stack.getItem() == item);
+        }
+
+        @Override
+        boolean ready() {
+            return bucket(Items.water_bucket) >= 0;
+        }
+
+        private static void click(ItemStack bucket) {
+            BlockPos under = LeapBuild.feet().down();
+            Trials.send(new C08PacketPlayerBlockPlacement(under, EnumFacing.UP.getIndex(), bucket, 0.5F, 1.0F, 0.5F));
+            Trials.send(new C08PacketPlayerBlockPlacement(bucket));
+        }
+
+        @Override
+        boolean tick(int t) {
+            if (t < 6) {
+                look(this, new Vec3(mc.thePlayer.posX + 0.05, feet(), mc.thePlayer.posZ));
+            }
+            if (t == 2) {
+                this.slotBefore = mc.thePlayer.inventory.currentItem;
+                hand(bucket(Items.water_bucket));
+            } else if (t == 4) {
+                this.poured = true;
+                click(mc.thePlayer.getHeldItem());
+            }
+            this.wet = mc.thePlayer.isInWater() ? this.wet + 1 : 0;
+            return this.stepped && mc.thePlayer.onGround || t > 60 && !this.stepped;
+        }
+
+        @Override
+        void strafe(StrafeEvent event, int t, double way) {
+            if (!this.stepped && this.wet > 5) {
+                this.stepped = true;
+                this.run.sent("up " + HIGH + " out of the water");
+                LimitHop.go(event, way, 0.0, HIGH);
+            }
+        }
+
+        @Override
+        Result verdict(boolean time) {
+            return !this.stepped ? Result.SKIPPED : super.verdict(time);
+        }
+
+        @Override
+        boolean tidy(int t) {
+            int empty = bucket(Items.bucket);
+            if (!this.poured || empty < 0) {
+                return true;
+            }
+            look(this, new Vec3(mc.thePlayer.posX + 0.05, feet(), mc.thePlayer.posZ));
+            if (t == 2) {
+                hand(empty);
+            } else if (t == 4) {
+                Trials.send(new C08PacketPlayerBlockPlacement(mc.thePlayer.getHeldItem()));
+            }
+            return t > 16;
+        }
+
+        @Override
+        void end() {
+            if (this.slotBefore >= 0) {
+                hand(this.slotBefore);
+                this.slotBefore = -1;
+            }
+        }
+    }
+
+    /** Runs out from under a roof and goes on with the speed of the step that left it. */
+    private static final class FromRoof extends Trial {
+        private static final int STEPS = 8;
+        private static final double SPEED = 0.8;
+        private final HoleProbe run;
+        private final RoofExit exit = new RoofExit();
+        private int used;
+        private boolean covered;
+        private double lastX;
+        private double lastY;
+        private double lastZ;
+
+        FromRoof(HoleProbe run) {
+            this.run = run;
+        }
+
+        @Override
+        Need need() {
+            return Need.ROOF;
+        }
+
+        @Override
+        boolean goes() {
+            return true;
+        }
+
+        private void remember() {
+            this.lastX = mc.thePlayer.posX;
+            this.lastY = mc.thePlayer.posY;
+            this.lastZ = mc.thePlayer.posZ;
+            this.covered = NcpLeap.under(0.0);
+        }
+
+        @Override
+        void begin() {
+            this.remember();
+        }
+
+        @Override
+        boolean tick(int t) {
+            if (this.used == 0) {
+                this.exit.moved(this.covered, mc.thePlayer.posX - this.lastX, mc.thePlayer.posY - this.lastY, mc.thePlayer.posZ - this.lastZ);
+                this.remember();
+                this.ahead = 1.0F;
+                this.sprint = true;
+                if (this.exit.ready() && !NcpLeap.under(0.42) && mc.thePlayer.onGround) {
+                    this.used = 1;
+                    this.ahead = 0.0F;
+                    this.jump = true;
+                    this.run.sent("leaves the roof with a step of " + SPEED + ", " + STEPS + " steps");
+                }
+                return false;
+            }
+            this.used++;
+            return this.used > 4 && mc.thePlayer.onGround;
+        }
+
+        @Override
+        void strafe(StrafeEvent event, int t, double way) {
+            if (this.used > 0) {
+                LimitHop.go(event, way, this.used == 1 ? this.exit.first(SPEED) : this.used <= STEPS ? this.exit.next() : 0.0, mc.thePlayer.motionY);
+            }
+        }
+    }
+
+    /** Stands still without a word, then runs faster than the clock. */
+    private static final class Saved extends Trial {
+        private static final int LENGTH = 20;
+        private final HoleProbe run;
+        private final int saved;
+        private final float speed;
+
+        Saved(HoleProbe run, int saved, float speed) {
+            this.run = run;
+            this.saved = saved;
+            this.speed = speed;
+        }
+
+        @Override
+        boolean goes() {
+            return true;
+        }
+
+        @Override
+        boolean tick(int t) {
+            if (t <= this.saved) {
+                SilentTick.ask();
+                return false;
+            }
+            if (t == this.saved + 1) {
+                this.run.sent("runs " + this.speed + " times as fast after " + this.saved + " silent ticks");
+            }
+            this.ahead = 1.0F;
+            this.sprint = true;
+            TimerControl.set(this.run, this.speed);
+            return t > this.saved + LENGTH;
+        }
+    }
+
+    /** Hops on the spot, so that a put-back shows, while the clock runs too fast. */
+    private static final class Clock extends Trial {
+        private final HoleProbe run;
+        private final float speed;
+        private final int length;
+
+        Clock(HoleProbe run, float speed, int length) {
+            this.run = run;
+            this.speed = speed;
+            this.length = length;
+        }
+
+        @Override
+        boolean tick(int t) {
+            if (t == 1) {
+                this.run.sent("clock " + this.speed + " times as fast for " + this.length + " ticks");
+            }
+            this.jump = mc.thePlayer.onGround && t < this.length - 10;
+            TimerControl.set(this.run, this.speed);
+            return t > this.length && mc.thePlayer.onGround;
+        }
+    }
+
+    /** Runs for a second, and the steps go out all at once. */
+    private static final class KeptSteps extends Trial {
+        private static final int LENGTH = 20;
+        private final HoleProbe run;
+        private final List<Packet<?>> kept = new ArrayList<Packet<?>>();
+
+        KeptSteps(HoleProbe run) {
+            this.run = run;
+        }
+
+        @Override
+        boolean goes() {
+            return true;
+        }
+
+        @Override
+        boolean tick(int t) {
+            this.ahead = t < LENGTH - 3 ? 1.0F : 0.0F;
+            this.sprint = t < LENGTH - 3;
+            if (t > LENGTH) {
+                this.flush();
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        void send(PacketEvent event) {
+            if (event.getPacket() instanceof C03PacketPlayer) {
+                event.setCancelled(true);
+                this.kept.add(event.getPacket());
+            }
+        }
+
+        private void flush() {
+            if (this.kept.isEmpty()) {
+                return;
+            }
+            this.run.sent(this.kept.size() + " steps at once");
+            for (Packet<?> packet : this.kept) {
+                Trials.send(packet);
+            }
+            this.kept.clear();
+        }
+
+        @Override
+        void end() {
+            this.flush();
+        }
+
+        @Override
+        void gone() {
+            this.kept.clear();
+        }
+    }
+
+    /** Answers nothing for a while, and looks whether the server goes on talking meanwhile. */
+    private static final class Quiet extends Trial {
+        /** Every server says at least once in a second what time it is. */
+        private static final long NOTHING = 1600L;
+        private final HoleProbe run;
+        private final int length;
+        private final HeldArrivals hold = new HeldArrivals("FlyProbe", "Fly", 20000L, "nothing is answered for a moment");
+        private volatile boolean holds;
+        private volatile long last;
+        private long start;
+        private long silentFrom = -1L;
+
+        Quiet(HoleProbe run, int length) {
+            this.run = run;
+            this.length = length;
+        }
+
+        @Override
+        boolean tick(int t) {
+            if (t == 1) {
+                this.hold.begin(HeldArrivals.UNTIL_TOLD);
+                this.run.sent("answers nothing for " + this.length / 20 + " s");
+                this.start = this.last = System.currentTimeMillis();
+                this.holds = true;
+            }
+            if (t > this.length) {
+                this.holds = false;
+                if (System.currentTimeMillis() - this.last > NOTHING) {
+                    this.silentFrom = this.last - this.start;
+                }
+                this.hold.end();
+                this.run.sent("answers again");
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        boolean receive(PacketEvent event) {
+            if (this.holds) {
+                this.last = System.currentTimeMillis();
+            }
+            this.hold.offer(event);
+            return false;
+        }
+
+        @Override
+        String detail() {
+            return this.silentFrom >= 0L ? String.format(java.util.Locale.ROOT, "the server stopped talking after %.1f s", this.silentFrom / 1000.0)
+                    : "the server went on talking";
+        }
+
+        @Override
+        void end() {
+            this.hold.end();
+        }
+
+        @Override
+        void gone() {
+            this.hold.forget();
+        }
+    }
+
+    /** Does nothing at all and counts what comes in. */
+    private static final class Facts extends Trial {
+        private static final int LENGTH = 80;
+        private final HoleProbe run;
+
+        Facts(HoleProbe run) {
+            this.run = run;
+        }
+
+        @Override
+        boolean tick(int t) {
+            if (t == 1) {
+                this.run.sent("stands and listens");
+            }
+            return t > LENGTH;
+        }
+
+        @Override
+        String detail() {
+            String rhythm = this.run.replies().rhythm();
+            return rhythm == null ? "no confirmations are asked for" : rhythm;
+        }
+    }
+
+    private static final class ExtraSteps extends Trial {
+        private static final int MORE = 3;
+        private final HoleProbe run;
+
+        ExtraSteps(HoleProbe run) {
+            this.run = run;
+        }
+
+        @Override
+        boolean tick(int t) {
+            if (t == 1) {
+                this.run.sent(MORE + " empty steps more");
+                for (int i = 0; i < MORE; i++) {
+                    Trials.send(new C03PacketPlayer(true));
+                }
+            }
+            return t > 5;
+        }
+    }
+
+    /** Waits for what the server says about one place. */
+    private abstract static class Told extends Trial {
+        private static final int LASTS = 14;
+        protected final HoleProbe run;
+        protected volatile BlockPos place;
+        private volatile Boolean stands;
+        private volatile boolean watched;
+        private int since;
+
+        Told(HoleProbe run) {
+            this.run = run;
+        }
+
+        protected void watch(BlockPos at) {
+            this.stands = null;
+            this.place = at;
+            this.watched = true;
+        }
+
+        @Override
+        boolean receive(PacketEvent event) {
+            if (this.watched && event.getPacket() instanceof S23PacketBlockChange) {
+                S23PacketBlockChange change = (S23PacketBlockChange) event.getPacket();
+                if (change.getBlockPosition().equals(this.place)) {
+                    this.stands = change.getBlockState().getBlock().isFullBlock();
+                }
+            }
+            return false;
+        }
+
+        @Override
+        String detail() {
+            return !this.watched ? "" : this.stands == null ? "the server says nothing about it" : this.stands ? "a block for the server" : "air for the server";
+        }
+
+        /** @return whether it is as wanted, or null as long as nobody knows */
+        protected Result is(boolean wanted, boolean time) {
+            if (!this.watched) {
+                return Result.SKIPPED;
+            }
+            // some take a block away again a moment later
+            this.since = this.stands != null && this.stands == wanted ? this.since + 1 : 0;
+            if (this.since > LASTS && time) {
+                return Result.PASSED;
+            }
+            return time && this.since == 0 ? Result.REFUSED : null;
+        }
+    }
+
+    private static final class Place extends Told {
+        private final Probe probe;
+        private int slotBefore = -1;
+        private BlockPos ground;
+        private boolean clicked;
+
+        Place(HoleProbe run, Probe probe) {
+            super(run);
+            this.probe = probe;
+        }
+
+        @Override
+        boolean ready() {
+            return blocks() >= 0;
+        }
+
+        /** Beside him, each probe in its own place. */
+        @Override
+        void begin() {
+            EnumFacing ahead = EnumFacing.fromAngle(mc.thePlayer.rotationYaw);
+            BlockPos feet = LeapBuild.feet();
+            EnumFacing side = this.probe == Probe.PLACE || this.probe == Probe.PLACE_NO_ARM ? ahead.rotateY() : ahead.rotateYCCW();
+            int more = this.probe == Probe.PLACE_NO_ARM || this.probe == Probe.PLACE_TWO ? 1 : this.probe == Probe.PLACE_AIR ? 2 : 0;
+            this.ground = feet.offset(side, 2).offset(ahead, more).down();
+        }
+
+        private void click(BlockPos at, EnumFacing face, ItemStack stack) {
+            if (this.probe != Probe.PLACE_NO_ARM) {
+                Trials.send(new C0APacketAnimation());
+            }
+            Trials.send(new C08PacketPlayerBlockPlacement(at, face.getIndex(), stack, 0.5F, face == EnumFacing.UP ? 1.0F : 0.5F, 0.5F));
+        }
+
+        @Override
+        boolean tick(int t) {
+            BlockPos into = this.probe == Probe.PLACE_AIR ? this.ground.up(3) : this.ground.up();
+            if (t == 1 && (!mc.theWorld.isAirBlock(into) || !mc.theWorld.getBlockState(this.ground).getBlock().isFullBlock())) {
+                return true;
+            }
+            if (this.probe != Probe.PLACE_BLIND) {
+                look(this, this.probe == Probe.PLACE_AIR ? new Vec3(into).addVector(0.5, 0.5, 0.5) : new Vec3(this.ground).addVector(0.5, 1.0, 0.5));
+            }
+            if (t == 2) {
+                this.slotBefore = mc.thePlayer.inventory.currentItem;
+                hand(blocks());
+            } else if (t == 5) {
+                ItemStack stack = mc.thePlayer.getHeldItem();
+                this.clicked = true;
+                this.run.sent(this.probe.title);
+                if (this.probe == Probe.PLACE_AIR) {
+                    // nothing is there to click on: the place itself
+                    this.watch(into);
+                    this.click(into, EnumFacing.UP, stack);
+                } else {
+                    this.watch(this.probe == Probe.PLACE_TWO ? into.up() : into);
+                    this.click(this.ground, EnumFacing.UP, stack);
+                    if (this.probe == Probe.PLACE_TWO) {
+                        this.click(into, EnumFacing.UP, stack);
+                    }
+                }
+            }
+            return t > 6;
+        }
+
+        @Override
+        Result verdict(boolean time) {
+            return this.clicked ? this.is(true, time) : Result.SKIPPED;
+        }
+
+        @Override
+        void end() {
+            if (this.slotBefore >= 0) {
+                hand(this.slotBefore);
+                this.slotBefore = -1;
+            }
+        }
+    }
+
+    /** One of the blocks the probes before have placed. */
+    private static final class Break extends Told {
+        private static final int LONGEST = 120;
+        private static final double PART = 0.75;
+        private final boolean blind;
+        private BlockPos block;
+        private int from;
+        private int length;
+
+        Break(HoleProbe run, boolean blind) {
+            super(run);
+            this.blind = blind;
+        }
+
+        @Override
+        boolean ready() {
+            BlockPos feet = LeapBuild.feet();
+            int slot = blocks();
+            Block own = slot < 0 ? null : ((ItemBlock) mc.thePlayer.inventory.getStackInSlot(slot).getItem()).getBlock();
+            for (BlockPos at : BlockPos.getAllInBox(feet.add(-3, 0, -3), feet.add(3, 2, 3))) {
+                if (own != null && mc.theWorld.getBlockState(at).getBlock() == own) {
+                    // the topmost of a pile, so that nothing else hangs on it
+                    this.block = at;
+                    if (mc.theWorld.isAirBlock(at.up())) {
+                        break;
+                    }
+                }
+            }
+            if (this.block == null) {
+                return false;
+            }
+            float each = mc.theWorld.getBlockState(this.block).getBlock().getPlayerRelativeBlockHardness(mc.thePlayer, mc.theWorld, this.block);
+            this.length = each <= 0.0F ? LONGEST + 1 : (int) Math.ceil(1.0F / each);
+            return this.length > 3 && this.length <= LONGEST;
+        }
+
+        private void dig(C07PacketPlayerDigging.Action action) {
+            Trials.send(new C07PacketPlayerDigging(action, this.block, EnumFacing.UP));
+        }
+
+        @Override
+        boolean tick(int t) {
+            if (!this.blind) {
+                look(this, new Vec3(this.block).addVector(0.5, 0.95, 0.5));
+            }
+            int stop = this.blind ? this.length + 2 : (int) Math.ceil(this.length * PART);
+            if (t == 4) {
+                this.from = t;
+                this.dig(C07PacketPlayerDigging.Action.START_DESTROY_BLOCK);
+            }
+            if (this.from > 0) {
+                Trials.send(new C0APacketAnimation());
+                if (t == this.from + stop) {
+                    this.watch(this.block);
+                    this.run.sent(this.blind ? "breaks it, looking elsewhere" : "breaks it after " + stop + " of " + this.length + " ticks");
+                    this.dig(C07PacketPlayerDigging.Action.STOP_DESTROY_BLOCK);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        Result verdict(boolean time) {
+            return this.is(false, time);
+        }
+    }
+
+    /** Has a sword in his hand by the server's count when he places a block, so that only he sees it, and stands on it. */
+    private static final class Ghost extends Trial {
+        private static final int LOCK_WAIT = 60;
+        private static final int STANDS = 12;
+        private final HoleProbe run;
+        private final HeldArrivals hold = new HeldArrivals("FlyProbe", "Fly", 8000L, "the block stands until he is off it");
+        private int blocks;
+        private int other;
+        private BlockPos ground;
+        private int laidAt;
+        private int stood;
+        private double base;
+        private boolean swapped;
+        private boolean locked;
+
+        Ghost(HoleProbe run) {
+            this.run = run;
+        }
+
+        @Override
+        boolean ready() {
+            this.blocks = blocks();
+            this.other = GhostWalk.other();
+            return this.blocks >= 0 && this.other >= 0;
+        }
+
+        @Override
+        boolean goes() {
+            return true;
+        }
+
+        @Override
+        void begin() {
+            this.base = feet();
+            this.ground = LeapBuild.feet().offset(EnumFacing.fromAngle(mc.thePlayer.rotationYaw), 2).down();
+            LockedInventory.want(this, true);
+        }
+
+        private void back() {
+            if (this.swapped) {
+                this.swapped = false;
+                LockedInventory.swap(36 + this.blocks, this.other);
+                LockedInventory.close();
+                hand(this.blocks);
+            }
+        }
+
+        @Override
+        boolean tick(int t) {
+            this.back();
+            LockedInventory.tick();
+            if (this.laidAt == 0) {
+                look(this, new Vec3(this.ground).addVector(0.5, 1.0, 0.5));
+                if (LockedInventory.isLocked() && !LockedInventory.sprinting() && !LockedInventory.sneaking() && t > 4) {
+                    this.locked = true;
+                    this.laidAt = t;
+                    this.lay();
+                }
+                return !this.locked && t > LOCK_WAIT;
+            }
+            BlockPos ghost = this.ground.up();
+            boolean on = mc.thePlayer.onGround && feet() > this.base + 0.9;
+            this.stood += on ? 1 : 0;
+            this.ahead = on && this.stood > 1 ? 0.0F : 1.0F;
+            this.jump = !on && mc.thePlayer.onGround && t > this.laidAt + 1;
+            if (this.stood >= STANDS || t > this.laidAt + 60 || mc.theWorld.isAirBlock(ghost)) {
+                this.ahead = 0.0F;
+                this.close();
+                return true;
+            }
+            return false;
+        }
+
+        private void lay() {
+            ItemStack stack = mc.thePlayer.inventory.getStackInSlot(this.blocks);
+            this.hold.begin(HeldArrivals.UNTIL_TOLD);
+            hand(this.other);
+            LockedInventory.swap(36 + this.blocks, this.other);
+            this.swapped = true;
+            this.run.sent("a block out of a hand that is empty for the server");
+            Trials.send(new C0APacketAnimation());
+            Trials.send(new C08PacketPlayerBlockPlacement(this.ground, EnumFacing.UP.getIndex(), stack, 0.5F, 1.0F, 0.5F));
+            mc.theWorld.setBlockState(this.ground.up(), ((ItemBlock) stack.getItem()).getBlock().getDefaultState());
+        }
+
+        private void close() {
+            this.back();
+            this.hold.end();
+            LockedInventory.want(this, false);
+        }
+
+        @Override
+        void send(PacketEvent event) {
+            LockedInventory.packet(event);
+        }
+
+        @Override
+        boolean receive(PacketEvent event) {
+            LockedInventory.packet(event);
+            if (!event.isCancelled()) {
+                this.hold.offer(event);
+            }
+            return false;
+        }
+
+        @Override
+        Result verdict(boolean time) {
+            return !this.locked || this.stood < STANDS ? time ? Result.REFUSED : null : super.verdict(time);
+        }
+
+        @Override
+        String detail() {
+            return !this.locked ? "the server does not answer inventory clicks" : this.stood == 0 ? "he could not get onto it" : "stood on it for " + this.stood + " ticks";
+        }
+
+        @Override
+        void end() {
+            this.close();
+        }
+
+        @Override
+        void gone() {
+            this.swapped = false;
+            this.hold.forget();
+            LockedInventory.want(this, false);
+        }
+    }
+}

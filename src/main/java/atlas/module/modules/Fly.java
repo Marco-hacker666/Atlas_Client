@@ -126,6 +126,9 @@ public class Fly extends Module {
     public final BooleanProperty omniKickSafe = new BooleanProperty("omni-kick-safe", true, () -> this.mode.getValue() == OMNI_FREE);
     private final OmniFly omniFly = new OmniFly(this);
     private boolean omniFlying;
+    public final ModeProperty probeSet = new ModeProperty("probe-set", 0, new String[]{"MOVES", "CLOCK", "PACKETS", "BLOCKS", "ALL"}, () -> this.mode.getValue() == PROBE);
+    /** Only the one with this number in its set, 0 = all. */
+    public final IntProperty probeOnly = new IntProperty("probe-only", 0, 0, 20, () -> this.mode.getValue() == PROBE);
     private final HoleProbe holeProbe = new HoleProbe(this);
     private boolean probing;
     private final NcpLeap ncpLeap = new NcpLeap(this);
@@ -183,6 +186,10 @@ public class Fly extends Module {
                 this.omniFly.stop();
             }
         }
+    }
+
+    boolean probing() {
+        return this.isEnabled() && this.probing;
     }
 
     private void probing(boolean on) {
@@ -403,6 +410,7 @@ public class Fly extends Module {
         if (event.getType() == EventType.PRE) {
             this.tunnel.finish();
             this.omniFly.always();
+            this.holeProbe.always();
             if (!this.isEnabled()) {
                 // he may have landed and be off already: back to what he held
                 this.water.tick(false);
@@ -614,7 +622,7 @@ public class Fly extends Module {
 
     /** While the chain throws or the steps are built, the view for the server is not the player's: his clicks and slot changes would go to the wrong place. */
     private boolean loadingChain() {
-        return this.build.busy() || this.ncpLeap.building() || this.hawkLeap.building() || this.holeProbe.building() || this.tunnelling && this.tunnel.flying() || this.isEnabled() && this.mode.getValue() == CHAIN && this.stored.chain != null && this.stored.chain.throwsNow();
+        return this.build.busy() || this.ncpLeap.building() || this.hawkLeap.building() || this.holeProbe.running() || this.tunnelling && this.tunnel.flying() || this.isEnabled() && this.mode.getValue() == CHAIN && this.stored.chain != null && this.stored.chain.throwsNow();
     }
 
     @EventTarget(Priority.HIGHEST)

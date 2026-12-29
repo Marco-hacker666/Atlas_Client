@@ -104,6 +104,7 @@ final class CheckGaps {
     private volatile int freeTicks;
     private volatile boolean died;
     private volatile boolean cameBack;
+    private volatile boolean interrupted;
     private final SavedDash dash;
     private int met;
 
@@ -151,7 +152,7 @@ final class CheckGaps {
 
     private boolean leavesOut() {
         return this.module.noKnockback.getValue() && !on(Fly.class) && !on(LongJump.class)
-                && (this.edge || this.shield.up() || !this.module.onlyEdges.getValue() || this.side() == HAWK);
+                && (this.edge || this.shield.up() && !this.pending.isEmpty() || !this.module.onlyEdges.getValue() || this.side() == HAWK);
     }
 
     boolean takesPushes() {
@@ -183,6 +184,7 @@ final class CheckGaps {
             this.climb.reset();
         } else if (packet instanceof S08PacketPlayerPosLook) {
             this.hurry = true;
+            this.interrupted = true;
         } else if (packet instanceof S06PacketUpdateHealth) {
             this.died = ((S06PacketUpdateHealth) packet).getHealth() <= 0.0F;
             this.hurry |= this.died;
@@ -258,6 +260,12 @@ final class CheckGaps {
         return this.shield.up();
     }
 
+    boolean interrupted() {
+        boolean now = this.interrupted;
+        this.interrupted = false;
+        return now;
+    }
+
     boolean hold(long now, long most) {
         synchronized (this.gate) {
             return this.raise(now, most);
@@ -294,6 +302,7 @@ final class CheckGaps {
         Packet<?> packet = event.getPacket();
         if (isAttack(packet)) {
             this.attacked = System.currentTimeMillis();
+            this.interrupted = true;
         }
         if (this.shield.up()) {
             if (this.hurry && (packet instanceof C0FPacketConfirmTransaction || packet instanceof C03PacketPlayer)

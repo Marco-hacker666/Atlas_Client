@@ -30,6 +30,8 @@ final class SavedDash {
 
     private int tired;
 
+    private int owner;
+
     SavedDash(CheckGaps gaps, Disabler module) {
         this.gaps = gaps;
         this.module = module;
@@ -60,6 +62,14 @@ final class SavedDash {
 
     void tick(int side, long now) {
         int most = this.module.savedDash.getValue() ? most(side) : 0;
+        boolean interrupted = this.gaps.interrupted();
+        if (side != this.owner || interrupted) {
+            if (this.owner == CheckGaps.INTAVE && this.bank.saved() > 0.0) {
+                this.tired = TIRED;
+            }
+            this.owner = side;
+            this.stop();
+        }
         Object clock = TimerControl.owner();
         if (most == 0 || mc.thePlayer == null || !mc.thePlayer.isEntityAlive() || mc.thePlayer.isRiding() || on(Fly.class) || on(LongJump.class)
                 || clock != null && clock != this.bank) {

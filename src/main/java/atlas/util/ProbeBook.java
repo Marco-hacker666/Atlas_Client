@@ -7,7 +7,7 @@ import java.util.Map;
 
 public final class ProbeBook {
     public enum Group {
-        MOVES("M"), CLOCK("C"), PACKETS("P"), BLOCKS("B"), IDEAS("I"), SWITCHES("S"), LIMITS("L");
+        MOVES("M"), CLOCK("C"), PACKETS("P"), BLOCKS("B"), IDEAS("I"), SWITCHES("S"), LIMITS("L"), PUSHES("K");
 
         public final String letter;
 
@@ -120,7 +120,16 @@ public final class ProbeBook {
         FALL_10(Group.LIMITS, "gravity 10 percent weaker", false),
         CLOCK_1(Group.LIMITS, "clock 1 percent fast", false),
         CLOCK_3(Group.LIMITS, "clock 3 percent fast", false),
-        CLOCK_5(Group.LIMITS, "clock 5 percent fast", false);
+        CLOCK_5(Group.LIMITS, "clock 5 percent fast", false),
+
+        PUSH_TAKEN(Group.PUSHES, "own fireball, push taken at once", true),
+        PUSH_LINE(Group.PUSHES, "... everything the server says 1.5 s late", false),
+        PUSH_LATE(Group.PUSHES, "... push 1.5 s late, confirmations and keep-alives kept", false),
+        PUSH_CONFIRMS(Group.PUSHES, "... push 1.5 s late, only confirmations kept", false),
+        PUSH_LONG(Group.PUSHES, "... push 5 s late, confirmations and keep-alives kept", false),
+        PUSH_NEVER(Group.PUSHES, "... push left out, confirmations and keep-alives kept 1.5 s", false),
+        PUSH_PLAIN(Group.PUSHES, "... push left out, everything answered", true),
+        PUSH_LATE_PLAIN(Group.PUSHES, "... push 1.5 s late, everything answered", true);
 
         public final Group group;
         public final String title;
@@ -200,6 +209,13 @@ public final class ProbeBook {
                 case DRIFT_SNEAKS:
                 case DRIFT_UNANSWERED:
                     return DRIFT_SWITCHES;
+                case PUSH_LINE:
+                case PUSH_LATE:
+                case PUSH_CONFIRMS:
+                case PUSH_LONG:
+                    return PUSH_LATE_PLAIN;
+                case PUSH_NEVER:
+                    return PUSH_PLAIN;
                 default:
                     return this.group == Group.PACKETS && !this.control ? DRIFT_PACKETS : null;
             }
@@ -282,6 +298,9 @@ public final class ProbeBook {
         if (this.of(Probe.JUMP) == Result.BACK) {
             return "even an ordinary jump was put back: the line or the place is no good, try again";
         }
+        if (this.of(Probe.PUSH_TAKEN) == Result.BACK) {
+            return "even a push that was taken at once was put back: the line or the place is no good, try again";
+        }
         if (this.of(Probe.PLACE) == Result.REFUSED) {
             return "you may not place blocks here: the block probes say nothing";
         }
@@ -290,6 +309,9 @@ public final class ProbeBook {
         }
         if (this.passed(Probe.FAR_STEP) || this.passed(Probe.SLOW_FALL) && this.passed(Probe.AIR_JUMP)) {
             return "it counts first and puts back later: short moves pass, longer ones may not";
+        }
+        if (this.passed(Probe.PUSH_LATE_PLAIN)) {
+            return "even a push out of nowhere passed: this server counts first and puts back later, so the others say little";
         }
         return null;
     }

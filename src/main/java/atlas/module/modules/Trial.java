@@ -66,6 +66,14 @@ abstract class Trial {
         return true;
     }
 
+    int room() {
+        return HoleProbe.ROOM;
+    }
+
+    boolean hurts() {
+        return false;
+    }
+
     String detail() {
         return "";
     }

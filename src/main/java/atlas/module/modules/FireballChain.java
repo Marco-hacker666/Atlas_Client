@@ -187,7 +187,6 @@ public final class FireballChain {
         this.sinceThrow++;
         if (this.stage == Stage.LAND) {
             this.bank.spend();
-
             if (this.bank.saved() < 1.0
                     || !loaded(
                             mc.thePlayer.posX + mc.thePlayer.motionX * 4,
@@ -232,7 +231,6 @@ public final class FireballChain {
             this.seen = now;
             this.empty = 0;
         }
-
         boolean silent = now > 0 && this.store.quiet() > 260;
         if (silent) this.silentThrows = Math.max(this.silentThrows, this.thrown - this.seen);
         boolean flying =
@@ -283,7 +281,6 @@ public final class FireballChain {
             return;
         }
         if (this.thrown == 0 || !this.keepWay) this.way = mc.thePlayer.rotationYaw;
-
         if (now > 0 && this.waitLeft() > SHORTLY_MS && mc.thePlayer.onGround && this.bank.save()) return;
         this.look();
         if (this.looked >= 2
@@ -331,7 +328,7 @@ public final class FireballChain {
                 RotationHelper.NO_LIMIT);
     }
 
-    private static MovingObjectPosition ground(float yaw, float pitch) {
+    static MovingObjectPosition ground(float yaw, float pitch) {
         double a = Math.toRadians(yaw), b = Math.toRadians(pitch), c = Math.cos(b);
         net.minecraft.util.Vec3 eye = mc.thePlayer.getPositionEyes(1);
         return mc.theWorld.rayTraceBlocks(

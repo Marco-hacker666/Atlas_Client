@@ -6,6 +6,7 @@ import atlas.event.types.EventType;
 import atlas.events.KnockbackEvent;
 import atlas.events.PacketEvent;
 import atlas.events.StrafeEvent;
+import atlas.management.ConfirmOrder;
 import atlas.management.PacketHolds;
 import atlas.management.PacketHub;
 import atlas.mixin.IAccessorEntityPlayerSP;
@@ -310,7 +311,7 @@ final class CheckGaps {
                 this.lower();
             } else if (isAttack(packet)) {
                 this.hurry = true;
-            } else if (packet instanceof C0FPacketConfirmTransaction && this.keepBack(event)) {
+            } else if (isAnswer(packet) && this.keepBack(event)) {
                 return;
             }
         }
@@ -335,6 +336,10 @@ final class CheckGaps {
             }
             return true;
         }
+    }
+
+    static boolean isAnswer(Packet<?> packet) {
+        return packet instanceof C0FPacketConfirmTransaction || packet instanceof C00PacketKeepAlive && !ConfirmOrder.mayPass(packet);
     }
 
     private static boolean kept() {

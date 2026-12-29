@@ -41,7 +41,7 @@ final class HoleProbe {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final File DIR = new File("./config/Atlas/");
     private static final File PROGRESS = new File(DIR, "probe-progress.txt");
-    private static final int ROOM = 8;
+    static final int ROOM = 8;
     private static final int PAUSE = 30;
 
     private static final int LONG_PAUSE = 100;
@@ -371,9 +371,13 @@ final class HoleProbe {
     }
 
     static boolean room() {
+        return room(ROOM);
+    }
+
+    private static boolean room(int blocks) {
         AxisAlignedBB box = mc.thePlayer.getEntityBoundingBox();
         double way = Math.toRadians(mc.thePlayer.rotationYaw);
-        for (double far = 0.0; far <= ROOM; far += 0.5) {
+        for (double far = 0.0; far <= blocks; far += 0.5) {
             AxisAlignedBB there = box.offset(-Math.sin(way) * far, 0.0, Math.cos(way) * far);
             if (!mc.theWorld.getCollidingBoundingBoxes(mc.thePlayer, there.addCoord(0.0, 2.5, 0.0).offset(0.0, 0.01, 0.0)).isEmpty()
                     || mc.theWorld.getCollidingBoundingBoxes(mc.thePlayer, there.offset(0.0, -0.5, 0.0)).isEmpty()) {
@@ -496,7 +500,7 @@ final class HoleProbe {
     private void watchForHits() {
         if (this.stage == Stage.GO || this.stage == Stage.WATCH) {
             this.fell = Math.max(this.fell, mc.thePlayer.fallDistance);
-            this.hit |= mc.thePlayer.hurtTime > 0 && mc.thePlayer.hurtTime == mc.thePlayer.maxHurtTime && this.fell < FALL;
+            this.hit |= !this.trial.hurts() && mc.thePlayer.hurtTime > 0 && mc.thePlayer.hurtTime == mc.thePlayer.maxHurtTime && this.fell < FALL;
         }
     }
 
@@ -514,7 +518,7 @@ final class HoleProbe {
             case ROOF:
                 return "(blocks)";
             default:
-                return probe.group == Group.BLOCKS ? "(blocks)" : "(room, and nobody near)";
+                return probe.group == Group.BLOCKS ? "(blocks)" : probe.group == Group.PUSHES ? "(fireballs, five hearts, and 14 blocks of open ground ahead)" : "(room, and nobody near)";
         }
     }
 
@@ -574,7 +578,7 @@ final class HoleProbe {
             return;
         }
         this.trial = Trials.of(this.probe(), this);
-        if (this.trial.goes() && !room() || !this.trial.ready()) {
+        if (this.trial.goes() && !room(this.trial.room()) || !this.trial.ready()) {
             this.result(Result.SKIPPED);
             return;
         }

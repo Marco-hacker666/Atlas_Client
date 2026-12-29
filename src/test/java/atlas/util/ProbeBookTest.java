@@ -41,6 +41,8 @@ public class ProbeBookTest {
         assertEquals("S14", Probe.LONG_UNANSWERED.key());
         assertEquals("L1", Probe.JUMP_44.key());
         assertEquals("L14", Probe.CLOCK_5.key());
+        assertEquals("K1", Probe.PUSH_TAKEN.key());
+        assertEquals("K8", Probe.PUSH_LATE_PLAIN.key());
     }
 
     @Test
@@ -108,6 +110,30 @@ public class ProbeBookTest {
     }
 
     @Test
+    public void latePushesAreComparedWithOneThatIsNotExplained() {
+        ProbeBook book = new ProbeBook();
+        book.note(Probe.PUSH_TAKEN, Result.PASSED);
+        book.note(Probe.PUSH_LATE, Result.PASSED);
+        book.note(Probe.PUSH_NEVER, Result.PASSED);
+        book.note(Probe.PUSH_PLAIN, Result.PASSED);
+        book.note(Probe.PUSH_LATE_PLAIN, Result.BACK);
+        assertTrue(book.opening(Probe.PUSH_LATE));
+        assertFalse(book.opening(Probe.PUSH_NEVER));
+        assertNull(book.doubt());
+        assertEquals("K 1+ 3+ 6+ 7+ 8-", book.line(Group.PUSHES));
+        book.note(Probe.PUSH_LATE_PLAIN, Result.PASSED);
+        assertFalse(book.opening(Probe.PUSH_LATE));
+        assertNotNull(book.doubt());
+    }
+
+    @Test
+    public void aPushTakenAtOnceHasToPass() {
+        ProbeBook book = new ProbeBook();
+        book.note(Probe.PUSH_TAKEN, Result.BACK);
+        assertNotNull(book.doubt());
+    }
+
+    @Test
     public void ideasAboutStepsAreComparedWithTheDrift() {
         ProbeBook book = all(Result.BACK);
         book.note(Probe.CREEP, Result.PASSED);
@@ -151,6 +177,8 @@ public class ProbeBookTest {
         assertTrue(all(Result.BACK).doubt().contains("ordinary jump"));
         ProbeBook book = all(Result.BACK);
         book.note(Probe.JUMP, Result.PASSED);
+        assertTrue(book.doubt().contains("push"));
+        book.note(Probe.PUSH_TAKEN, Result.PASSED);
         assertNull(book.doubt());
         book.note(Probe.FAR_STEP, Result.PASSED);
         assertTrue(book.doubt().contains("counts first"));

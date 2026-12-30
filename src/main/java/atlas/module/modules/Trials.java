@@ -646,7 +646,7 @@ final class Trials {
 
         @Override
         void send(PacketEvent event) {
-            if (CheckGaps.isAnswer(event.getPacket())) {
+            if (CheckGaps.isAnswer(event.getPacket(), !this.kept.isEmpty())) {
                 synchronized (this.kept) {
                     if (!this.over) {
                         event.setCancelled(true);
@@ -1563,6 +1563,7 @@ final class Trials {
 
     private static final class OwnPush extends Trial {
         private static final int THROW = 6;
+        private static final int TOGETHER = 3;
         private static final int SHORT = 30;
         private static final int LONG = 100;
         private static final float DOWN = 75.0F;
@@ -1580,11 +1581,12 @@ final class Trials {
         private final atlas.util.PendingPush push = new atlas.util.PendingPush();
         private volatile boolean keeps;
         private volatile boolean arrived;
+        private volatile boolean thrown;
         private volatile double[] speed;
         private volatile int most;
         private int slotBefore = -1;
         private int since;
-        private boolean done;
+        private volatile boolean done;
         private double fromX;
         private double fromZ;
 
@@ -1655,17 +1657,22 @@ final class Trials {
                     return true;
                 }
                 this.run.sent("throws a fireball at the ground behind him");
+                this.thrown = true;
                 mc.playerController.onPlayerRightClick(mc.thePlayer, mc.theWorld, mc.thePlayer.getHeldItem(), ground.getBlockPos(), ground.sideHit,
                         ground.hitVec);
                 mc.thePlayer.swingItem();
             } else if (t == THROW + 2) {
                 this.handBack();
             }
-            if (!this.arrived) {
-                return t > THROW + HoleProbe.answer() + SHORT;
+            synchronized (this.kept) {
+                if (!this.arrived) {
+                    this.done = t > THROW + HoleProbe.answer() + SHORT;
+                    return this.done;
+                }
             }
             if (this.probe == Probe.PUSH_TAKEN || this.probe == Probe.PUSH_PLAIN) {
-                return true;
+                this.done = ++this.since > TOGETHER;
+                return this.done;
             }
             if (++this.since < (this.probe == Probe.PUSH_LONG ? LONG : SHORT)) {
                 return false;
@@ -1712,7 +1719,7 @@ final class Trials {
         @Override
         void send(PacketEvent event) {
             Packet<?> packet = event.getPacket();
-            boolean wanted = this.probe == Probe.PUSH_CONFIRMS ? packet instanceof C0FPacketConfirmTransaction : CheckGaps.isAnswer(packet);
+            boolean wanted = this.probe == Probe.PUSH_CONFIRMS ? packet instanceof C0FPacketConfirmTransaction : CheckGaps.isAnswer(packet, !this.kept.isEmpty());
             if (!wanted) {
                 return;
             }
@@ -1733,32 +1740,40 @@ final class Trials {
         @Override
         boolean receive(PacketEvent event) {
             Packet<?> packet = event.getPacket();
-            if (HeldArrivals.isPush(packet) && !this.done) {
-                if (packet instanceof net.minecraft.network.play.server.S12PacketEntityVelocity) {
-                    net.minecraft.network.play.server.S12PacketEntityVelocity one = (net.minecraft.network.play.server.S12PacketEntityVelocity) packet;
-                    this.push.set(one.getMotionX() / 8000.0, one.getMotionY() / 8000.0, one.getMotionZ() / 8000.0);
-                } else {
-                    net.minecraft.network.play.server.S27PacketExplosion one = (net.minecraft.network.play.server.S27PacketExplosion) packet;
-                    this.push.add(one.func_149149_c(), one.func_149144_d(), one.func_149147_e());
-                }
-                this.speed = this.push.on(0.0, 0.0, 0.0);
-                if (this.probe == Probe.PUSH_LINE && !this.arrived) {
-                    this.line.begin(HeldArrivals.UNTIL_TOLD);
-                } else if (this.leavesOut()) {
-                    this.keeps |= this.keepsAnswers();
-                    if (packet instanceof net.minecraft.network.play.server.S12PacketEntityVelocity) {
-                        event.setCancelled(true);
-                    } else {
-                        atlas.mixin.IAccessorS27PacketExplosion one = (atlas.mixin.IAccessorS27PacketExplosion) packet;
-                        one.setField_149152_f(0.0F);
-                        one.setField_149153_g(0.0F);
-                        one.setField_149159_h(0.0F);
+            if (HeldArrivals.isPush(packet)) {
+                synchronized (this.kept) {
+                    if (this.thrown && !this.done) {
+                        this.pushed(event, packet);
                     }
                 }
-                this.arrived = true;
             }
             this.line.offer(event);
             return false;
+        }
+
+        private void pushed(PacketEvent event, Packet<?> packet) {
+            if (packet instanceof net.minecraft.network.play.server.S12PacketEntityVelocity) {
+                net.minecraft.network.play.server.S12PacketEntityVelocity one = (net.minecraft.network.play.server.S12PacketEntityVelocity) packet;
+                this.push.set(one.getMotionX() / 8000.0, one.getMotionY() / 8000.0, one.getMotionZ() / 8000.0);
+            } else {
+                net.minecraft.network.play.server.S27PacketExplosion one = (net.minecraft.network.play.server.S27PacketExplosion) packet;
+                this.push.add(one.func_149149_c(), one.func_149144_d(), one.func_149147_e());
+            }
+            this.speed = this.push.on(0.0, 0.0, 0.0);
+            if (this.probe == Probe.PUSH_LINE && !this.arrived) {
+                this.line.begin(HeldArrivals.UNTIL_TOLD);
+            } else if (this.leavesOut()) {
+                this.keeps |= this.keepsAnswers();
+                if (packet instanceof net.minecraft.network.play.server.S12PacketEntityVelocity) {
+                    event.setCancelled(true);
+                } else {
+                    atlas.mixin.IAccessorS27PacketExplosion one = (atlas.mixin.IAccessorS27PacketExplosion) packet;
+                    one.setField_149152_f(0.0F);
+                    one.setField_149153_g(0.0F);
+                    one.setField_149159_h(0.0F);
+                }
+            }
+            this.arrived = true;
         }
 
         @Override

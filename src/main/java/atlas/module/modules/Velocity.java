@@ -256,7 +256,7 @@ public class Velocity extends Module {
     private boolean isVelocityPaused() {
         if (mc.thePlayer == null) return true;
 
-        if (atlas.management.Arbiter.carried() || Disabler.takesPushes()) return true;
+        if (atlas.management.Arbiter.carried()) return true;
         if (this.pauseOnS.getValue() && mc.gameSettings.keyBindBack.isKeyDown()) return true;
         if (this.onlyWhileTargeting.getValue()) {
             if (mc.objectMouseOver == null || mc.objectMouseOver.typeOfHit != MovingObjectPosition.MovingObjectType.ENTITY) return true;
@@ -280,7 +280,7 @@ public class Velocity extends Module {
         }
 
         VelocitySource.Kind kind = this.source.next(System.currentTimeMillis(), this.fakeCheck.getValue());
-        if (this.isVelocityPaused()) return;
+        if (this.isVelocityPaused() || Disabler.takes(kind == VelocitySource.Kind.EXPLOSION)) return;
 
         if (kind != VelocitySource.Kind.FAKE) {
             if (kind == VelocitySource.Kind.EXPLOSION && this.mode.getValue() <= 1) {
@@ -811,7 +811,7 @@ public class Velocity extends Module {
         }
         if (packet instanceof S12PacketEntityVelocity
                 && ((S12PacketEntityVelocity) packet).getEntityID() == mc.thePlayer.getEntityId()
-                && !this.isVelocityPaused()
+                && !this.isVelocityPaused() && !Disabler.takes(false)
                 && Math.random() * 100.0 < this.lagChance.getValue()
                 && (!this.lagOnlyInFight.getValue() || this.lagInFight())) {
             int ticks = VelocityLag.holdTicks(this.lagTicks.getValue(), atlas.util.Ping.own(), this.lagPingBudget.getValue());
@@ -869,7 +869,7 @@ public class Velocity extends Module {
     @EventTarget
     public void onPacket(PacketEvent event) {
         if (!this.isEnabled() || event.isCancelled()) return;
-        if (this.isVelocityPaused()) return;
+        if (this.isVelocityPaused() || event.getType() == EventType.RECEIVE && Disabler.takes(event.getPacket())) return;
 
         if (event.getType() == EventType.SEND) {
             if (this.mode.getValue() == 19 && event.getPacket() instanceof C0BPacketEntityAction && this.blocksHolding) {

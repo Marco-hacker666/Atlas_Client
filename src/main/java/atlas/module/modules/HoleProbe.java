@@ -469,7 +469,9 @@ final class HoleProbe {
                 }
                 break;
             case GO:
-                if (this.back) {
+                if (this.oddOff()) {
+                    this.tidy(Result.SKIPPED);
+                } else if (this.back) {
                     this.tidy(Result.BACK);
                 } else if (this.trial.tick(this.ticks)) {
                     this.next(Stage.WATCH);
@@ -580,6 +582,10 @@ final class HoleProbe {
             this.off("needs flat open ground, " + ROOM + " blocks ahead and " + EDGE + " to the sides");
             return;
         }
+        if (this.oddOff()) {
+            this.result(Result.SKIPPED);
+            return;
+        }
         if (Trials.weak(this.probe()) && this.heals < HEALS) {
             if (this.heals++ == 0) {
                 this.say(this.probe().key() + " waits until you have healed, stay where you are");
@@ -614,6 +620,10 @@ final class HoleProbe {
         } else {
             this.result(Result.SKIPPED);
         }
+    }
+
+    private boolean oddOff() {
+        return this.probe().odd() && !this.fly.probeOdd.getValue();
     }
 
     private void go() {

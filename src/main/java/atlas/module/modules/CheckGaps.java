@@ -93,6 +93,8 @@ final class CheckGaps {
     private volatile Object line;
     private volatile long began;
     private volatile boolean hurry;
+
+    private volatile int raisedFor;
     private volatile long attacked;
     private volatile double[] push;
     private volatile int pushAge;
@@ -156,9 +158,9 @@ final class CheckGaps {
                 && (this.edge || this.shield.up() && !this.pending.isEmpty() || !this.module.onlyEdges.getValue() || this.side() == HAWK);
     }
 
-    boolean takesPushes() {
+    boolean takesPushes(boolean explosion) {
         int side = this.side();
-        if (side == 0 || mc.thePlayer == null || !this.leavesOut()) {
+        if (side == 0 || mc.thePlayer == null || explosion && (side == HAWK || !this.module.noExplosions.getValue()) || !this.leavesOut()) {
             return false;
         }
         return !shields(side) || (this.shield.up() ? !this.hurry : System.currentTimeMillis() - this.attacked >= FIGHT);
@@ -241,7 +243,7 @@ final class CheckGaps {
     }
 
     private boolean raise(long now, long most) {
-        if (!this.module.isEnabled() || mc.thePlayer.getHealth() <= 0.0F || this.hurry && this.shield.up()) {
+        if (!this.module.isEnabled() || mc.thePlayer.getHealth() <= 0.0F || this.shield.up() && (this.hurry || this.side() != this.raisedFor)) {
             return false;
         }
         if (!this.shield.up()) {
@@ -249,6 +251,7 @@ final class CheckGaps {
                 return false;
             }
             this.shield = this.next(most);
+            this.raisedFor = this.side();
             this.line = connection();
             this.began = now;
             this.hurry = false;
@@ -311,7 +314,7 @@ final class CheckGaps {
                 this.lower();
             } else if (isAttack(packet)) {
                 this.hurry = true;
-            } else if (isAnswer(packet) && this.keepBack(event)) {
+            } else if (isAnswer(packet, !this.answers.isEmpty()) && this.keepBack(event)) {
                 return;
             }
         }
@@ -338,8 +341,8 @@ final class CheckGaps {
         }
     }
 
-    static boolean isAnswer(Packet<?> packet) {
-        return packet instanceof C0FPacketConfirmTransaction || packet instanceof C00PacketKeepAlive && !ConfirmOrder.mayPass(packet);
+    static boolean isAnswer(Packet<?> packet, boolean olderWait) {
+        return packet instanceof C0FPacketConfirmTransaction || packet instanceof C00PacketKeepAlive && (olderWait || !ConfirmOrder.mayPass(packet));
     }
 
     private static boolean kept() {
@@ -465,7 +468,7 @@ final class CheckGaps {
     void tick() {
         long now = System.currentTimeMillis();
         int side = this.side();
-        if (this.shield.up() && (this.hurry || !shields(side) || this.shield.over(now) && !this.waits(now)
+        if (this.shield.up() && (this.hurry || !shields(side) || side != this.raisedFor || this.shield.over(now) && !this.waits(now)
                 && !(this.dash.spends() && this.shield.age(now) < this.shield.most() + SHORTLY))) {
             this.lower();
         }

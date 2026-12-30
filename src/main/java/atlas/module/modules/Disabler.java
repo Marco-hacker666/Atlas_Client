@@ -79,52 +79,52 @@ public class Disabler extends Module {
     public final FloatProperty dashSpeed = new FloatProperty("dash-speed", 2.0F, 1.2F, 3.0F,
             () -> this.against.getValue() != 0 && this.against.getValue() != CheckGaps.NCP && this.savedDash.getValue());
     private final CheckGaps gaps;
-    public final BooleanProperty lifeboat = new BooleanProperty("lifeboat", false);
-    public final BooleanProperty grimPlace = new BooleanProperty("grim-place", false);
-    public final BooleanProperty vulcanScaffold = new BooleanProperty("vulcan-scaffold", false);
-    public final IntProperty vulcanPacketTick = new IntProperty("vulcan-packet-tick", 15, 1, 20);
-    public final BooleanProperty verusFly = new BooleanProperty("verus-fly", false);
-    public final BooleanProperty verusCombat = new BooleanProperty("verus-combat", false);
-    public final BooleanProperty onlyCombat = new BooleanProperty("only-combat", true);
-    public final BooleanProperty intaveFly = new BooleanProperty("intave-fly", false);
+    public final BooleanProperty lifeboat = new BooleanProperty("lifeboat", false, this::older);
+    public final BooleanProperty grimPlace = new BooleanProperty("grim-place", false, this::older);
+    public final BooleanProperty vulcanScaffold = new BooleanProperty("vulcan-scaffold", false, this::older);
+    public final IntProperty vulcanPacketTick = new IntProperty("vulcan-packet-tick", 15, 1, 20, () -> this.vulcanScaffold.getValue());
+    public final BooleanProperty verusFly = new BooleanProperty("verus-fly", false, this::older);
+    public final BooleanProperty verusCombat = new BooleanProperty("verus-combat", false, this::older);
+    public final BooleanProperty onlyCombat = new BooleanProperty("only-combat", true, () -> this.verusCombat.getValue());
+    public final BooleanProperty intaveFly = new BooleanProperty("intave-fly", false, this::older);
     private boolean shouldDelay = false;
 
     private final LinkedBlockingQueue<Packet<INetHandlerPlayClient>> packets = new LinkedBlockingQueue<>();
-    public final BooleanProperty noRotationDisabler = new BooleanProperty("no-rotation-disabler", false);
-    public final ModeProperty modifyMode = new ModeProperty("modify-mode", 0, new String[]{"ConvertNull", "Spoof", "Zero", "SpoofZero", "Negative", "OffsetYaw"});
-    public final BooleanProperty basicDisabler = new BooleanProperty("basic-disabler", false);
-    public final BooleanProperty cancelC00 = new BooleanProperty("cancel-c00", true);
-    public final BooleanProperty cancelC0F = new BooleanProperty("cancel-c0f", true);
-    public final BooleanProperty cancelC0A = new BooleanProperty("cancel-c0a", true);
-    public final BooleanProperty cancelC0B = new BooleanProperty("cancel-c0b", true);
-    public final BooleanProperty cancelC07 = new BooleanProperty("cancel-c07", true);
-    public final BooleanProperty cancelC13 = new BooleanProperty("cancel-c13", true);
-    public final BooleanProperty cancelC03 = new BooleanProperty("cancel-c03", true);
-    public final BooleanProperty c03NoMove = new BooleanProperty("c03-no-move", true);
-    public final BooleanProperty watchdogMotion = new BooleanProperty("watchdog-motion", false);
+    public final BooleanProperty noRotationDisabler = new BooleanProperty("no-rotation-disabler", false, this::older);
+    public final ModeProperty modifyMode = new ModeProperty("modify-mode", 0, new String[]{"ConvertNull", "Spoof", "Zero", "SpoofZero", "Negative", "OffsetYaw"}, () -> this.noRotationDisabler.getValue());
+    public final BooleanProperty basicDisabler = new BooleanProperty("basic-disabler", false, this::older);
+    public final BooleanProperty cancelC00 = new BooleanProperty("cancel-c00", true, () -> this.basicDisabler.getValue());
+    public final BooleanProperty cancelC0F = new BooleanProperty("cancel-c0f", true, () -> this.basicDisabler.getValue());
+    public final BooleanProperty cancelC0A = new BooleanProperty("cancel-c0a", true, () -> this.basicDisabler.getValue());
+    public final BooleanProperty cancelC0B = new BooleanProperty("cancel-c0b", true, () -> this.basicDisabler.getValue());
+    public final BooleanProperty cancelC07 = new BooleanProperty("cancel-c07", true, () -> this.basicDisabler.getValue());
+    public final BooleanProperty cancelC13 = new BooleanProperty("cancel-c13", true, () -> this.basicDisabler.getValue());
+    public final BooleanProperty cancelC03 = new BooleanProperty("cancel-c03", true, () -> this.basicDisabler.getValue());
+    public final BooleanProperty c03NoMove = new BooleanProperty("c03-no-move", true, () -> this.basicDisabler.getValue() && this.cancelC03.getValue());
+    public final BooleanProperty watchdogMotion = new BooleanProperty("watchdog-motion", false, this::older);
     private int flags = 0;
     private boolean execute = false;
     private boolean jump = false;
-    public final BooleanProperty watchdogInventory = new BooleanProperty("watchdog-inventory", false);
+    public final BooleanProperty watchdogInventory = new BooleanProperty("watchdog-inventory", false, this::older);
     private boolean c16 = false;
     private boolean c0d = false;
-    public final TextProperty message = new TextProperty("message", "/skill");
-    public final BooleanProperty chatDebug = new BooleanProperty("chat-debug", false);
+    public final TextProperty message = new TextProperty("message", "/skill", this::older);
+    public final BooleanProperty chatDebug = new BooleanProperty("chat-debug", false, this::older);
     private boolean transaction = false;
     public boolean isOnCombat = false;
-    public final BooleanProperty betaVerus = new BooleanProperty("verus-beta", false);
-    public final IntProperty betaVerusBufferSize = new IntProperty("buffer-size", 300, 0, 1000);
-    public final IntProperty betaVerusRepeatTimes = new IntProperty("repeat-times", 1, 1, 5);
-    public final IntProperty betaVerusRepeatTimesFighting = new IntProperty("repeat-times-fighting", 1, 1, 5);
-    public final IntProperty betaVerusFlagDelay = new IntProperty("flag-delay", 40, 35, 60);
+    public final BooleanProperty betaVerus = new BooleanProperty("verus-beta", false, this::older);
+    public final IntProperty betaVerusBufferSize = new IntProperty("buffer-size", 300, 0, 1000, () -> this.betaVerus.getValue());
+    public final IntProperty betaVerusRepeatTimes = new IntProperty("repeat-times", 1, 1, 5, () -> this.betaVerus.getValue());
+    public final IntProperty betaVerusRepeatTimesFighting = new IntProperty("repeat-times-fighting", 1, 1, 5, () -> this.betaVerus.getValue());
+    public final IntProperty betaVerusFlagDelay = new IntProperty("flag-delay", 40, 35, 60, () -> this.betaVerus.getValue());
     private boolean betaVerus2Stat = false;
     private boolean betaVerusModified = false;
     private final ArrayDeque<Packet<INetHandlerPlayClient>> betaVerusPacketBuffer = new ArrayDeque<>();
     private final TimerUtil betaVerusLagTimer = new TimerUtil();
-    public final BooleanProperty matrixDisabler = new BooleanProperty("matrix-disabler", false);
-    public final BooleanProperty matrixTA = new BooleanProperty("matrix-ta", true);
-    public final ModeProperty matrixT = new ModeProperty("matrix-t", 0, new String[]{"Off", "Pingspoof", "FunnyValue", "OldCancel"});
-    public final BooleanProperty matrixAllDir = new BooleanProperty("matrix-alldir", false);
+    public final BooleanProperty matrixDisabler = new BooleanProperty("matrix-disabler", false, this::older);
+    public final BooleanProperty matrixTA = new BooleanProperty("matrix-ta", true, () -> this.matrixDisabler.getValue());
+    public final ModeProperty matrixT = new ModeProperty("matrix-t", 0, new String[]{"Off", "Pingspoof", "FunnyValue", "OldCancel"}, () -> this.matrixDisabler.getValue());
+    public final BooleanProperty matrixAllDir = new BooleanProperty("matrix-alldir", false, () -> this.matrixDisabler.getValue());
     private final TimerUtil lastC00timer = new TimerUtil();
     private final TimerUtil lastSAPtimer = new TimerUtil();
     private final TimerUtil lastC03timer = new TimerUtil();
@@ -142,9 +142,9 @@ public class Disabler extends Module {
     public int savedAbusePacket = 0;
     private final ArrayDeque<Packet<?>> c00s = new ArrayDeque<>();
     private final ArrayDeque<LatePacket> c0fs = new ArrayDeque<>();
-    public final BooleanProperty verusExperimental = new BooleanProperty("verus-experimental", false);
-    public final BooleanProperty verusExpVoidTP = new BooleanProperty("exp-void-tp", false);
-    public final IntProperty verusExpVoidTPDelay = new IntProperty("exp-void-tp-delay", 1000, 0, 30000);
+    public final BooleanProperty verusExperimental = new BooleanProperty("verus-experimental", false, this::older);
+    public final BooleanProperty verusExpVoidTP = new BooleanProperty("exp-void-tp", false, () -> this.verusExperimental.getValue());
+    public final IntProperty verusExpVoidTPDelay = new IntProperty("exp-void-tp-delay", 1000, 0, 30000, () -> this.verusExperimental.getValue() && this.verusExpVoidTP.getValue());
     private long lastVoidTP = 0L;
     private int cancelNext = 0;
 
@@ -158,7 +158,7 @@ public class Disabler extends Module {
     private static final int PRESET_HYPIXEL_MOTION = 7;
     private static final int PRESET_KKCRAFT = 8;
     private static final int PRESET_BLOCKSMC = 9;
-    public final ModeProperty preset = new ModeProperty("preset", 0, new String[]{"Custom", "Polar", "Intave", "GrimExtreme", "GrimSpec", "Mineland", "Hypixel", "HypixelMotion", "KKCraft", "BlocksMC"})
+    public final ModeProperty preset = new ModeProperty("preset", 0, new String[]{"Custom", "Polar", "Intave", "GrimExtreme", "GrimSpec", "Mineland", "Hypixel", "HypixelMotion", "KKCraft", "BlocksMC"}, this::older)
 
             .hide("Mineland", "Hypixel", "HypixelMotion", "KKCraft", "BlocksMC");
     public final BooleanProperty presetPolarAirline = new BooleanProperty("preset-polar-airline", false, () -> preset.getValue() == PRESET_POLAR);
@@ -173,7 +173,7 @@ public class Disabler extends Module {
     public final BooleanProperty presetBlocksCombat = new BooleanProperty("preset-blocksmc-combat", true, () -> preset.getValue() == PRESET_BLOCKSMC);
     public final BooleanProperty presetBlocksWait = new BooleanProperty("preset-blocksmc-wait", true, () -> preset.getValue() == PRESET_BLOCKSMC && presetBlocksCombat.getValue());
     public final BooleanProperty presetBlocksPlace = new BooleanProperty("preset-blocksmc-place", false, () -> preset.getValue() == PRESET_BLOCKSMC);
-    public final TextProperty customCancelPackets = new TextProperty("custom-cancel-packets", "", () -> preset.getValue() == PRESET_CUSTOM);
+    public final TextProperty customCancelPackets = new TextProperty("custom-cancel-packets", "", () -> this.older() && preset.getValue() == PRESET_CUSTOM);
     public final BooleanProperty presetIntaveReach = new BooleanProperty("preset-intave-reach", false, () -> preset.getValue() == PRESET_INTAVE);
     public final BooleanProperty presetIntaveStrong = new BooleanProperty("preset-intave-strong", false, () -> preset.getValue() == PRESET_INTAVE);
     public final BooleanProperty presetHypixelMotionLobby = new BooleanProperty("preset-hypixel-motion-lobby", true, () -> preset.getValue() == PRESET_HYPIXEL_MOTION);
@@ -198,9 +198,25 @@ public class Disabler extends Module {
         return CheckGaps.shields(this.against.getValue());
     }
 
+    private boolean older() {
+        return this.against.getValue() == 0 || this.preset.getValue() != PRESET_CUSTOM || !this.customCancelPackets.getValue().trim().isEmpty()
+                || this.lifeboat.getValue() || this.grimPlace.getValue() || this.vulcanScaffold.getValue() || this.verusFly.getValue()
+                || this.verusCombat.getValue() || this.intaveFly.getValue() || this.noRotationDisabler.getValue() || this.basicDisabler.getValue()
+                || this.watchdogMotion.getValue() || this.watchdogInventory.getValue() || this.betaVerus.getValue() || this.matrixDisabler.getValue()
+                || this.verusExperimental.getValue();
+    }
+
     static boolean takesPushes() {
+        return takes(false);
+    }
+
+    static boolean takes(Packet<?> packet) {
+        return atlas.module.extra.HeldArrivals.isPush(packet) && takes(packet instanceof net.minecraft.network.play.server.S27PacketExplosion);
+    }
+
+    static boolean takes(boolean explosion) {
         Disabler disabler = (Disabler) atlas.Atlas.moduleManager.modules.get(Disabler.class);
-        return disabler != null && disabler.gaps.takesPushes();
+        return disabler != null && disabler.gaps.takesPushes(explosion);
     }
 
     @EventTarget(Priority.LOW)

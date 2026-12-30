@@ -978,6 +978,9 @@ public final class VelocityPorts implements PropertyGroup {
     }
 
     private boolean onRead(Packet<?> packet) {
+        if (Disabler.takes(packet)) {
+            return false;
+        }
         EntityPlayerSP player = mc.thePlayer;
         S12PacketEntityVelocity own = player != null && packet instanceof S12PacketEntityVelocity
                 && ((S12PacketEntityVelocity) packet).getEntityID() == player.getEntityId()

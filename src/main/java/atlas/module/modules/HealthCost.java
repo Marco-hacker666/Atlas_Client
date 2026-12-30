@@ -10,6 +10,10 @@ final class HealthCost {
         this.lowest = health;
     }
 
+    void forget() {
+        this.before = 0.0F;
+    }
+
     void see(float health) {
         if (this.before > 0.0F) {
             this.lowest = Math.min(this.lowest, health);

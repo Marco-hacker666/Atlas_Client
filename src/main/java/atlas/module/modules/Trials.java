@@ -223,6 +223,10 @@ final class Trials {
         OwnPush.see();
     }
 
+    static void forgetHealth() {
+        OwnPush.COST.forget();
+    }
+
     private static void send(Packet<?> packet) {
         PacketUtil.sendPacketNoEvent(packet);
     }
@@ -1830,8 +1834,11 @@ final class Trials {
 
         @Override
         void gone() {
-            this.keeps = false;
-            this.kept.clear();
+            synchronized (this.kept) {
+                this.done = true;
+                this.keeps = false;
+                this.kept.clear();
+            }
             this.line.forget();
         }
     }

@@ -126,6 +126,7 @@ final class HoleProbe {
     }
 
     void start() {
+        Trials.forgetHealth();
         String set = this.fly.probeSet.getModeString();
         Group group = "ALL".equals(set) ? null : Group.valueOf(set);
         int only = group == null ? 0 : this.fly.probeOnly.getValue();

@@ -26,4 +26,14 @@ public class HealthCostTest {
         cost.see(15.0F);
         Assert.assertEquals(7.0F, cost.most(), 1.0E-4F);
     }
+
+    @Test
+    public void whatWasBrokenOffDoesNotCount() {
+        HealthCost cost = new HealthCost();
+        cost.begin(20.0F);
+        cost.see(0.0F);
+        cost.forget();
+        cost.see(3.0F);
+        Assert.assertEquals(0.0F, cost.most(), 0.0F);
+    }
 }

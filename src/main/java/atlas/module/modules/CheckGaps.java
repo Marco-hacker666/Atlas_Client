@@ -197,12 +197,7 @@ final class CheckGaps {
                 && this.module.noExplosions.getValue() && this.leavesOut()) {
             this.blownAway((S27PacketExplosion) packet, side);
         } else if (this.shield.up() && HeldArrivals.isPush(packet)) {
-            this.hurry = true;
-            mc.addScheduledTask(() -> {
-                if (this.hurry && this.shield.up()) {
-                    this.lower();
-                }
-            });
+            this.letsThrough();
         } else if (side == HAWK && this.module.hisPast.getValue() > 0 && ofOthers(packet)) {
             this.past.offer(event);
         }
@@ -224,6 +219,7 @@ final class CheckGaps {
         synchronized (this.gate) {
             if (side != NCP) {
                 if (!this.raise(System.currentTimeMillis())) {
+                    this.letsThrough();
                     return;
                 }
                 this.pending.add(packet.func_149149_c(), packet.func_149144_d(), packet.func_149147_e());
@@ -252,8 +248,22 @@ final class CheckGaps {
             if (this.raise(System.currentTimeMillis())) {
                 this.pending.set(packet.getMotionX() / 8000.0, packet.getMotionY() / 8000.0, packet.getMotionZ() / 8000.0);
                 event.setCancelled(true);
+            } else {
+                this.letsThrough();
             }
         }
+    }
+
+    private void letsThrough() {
+        if (!this.shield.up()) {
+            return;
+        }
+        this.hurry = true;
+        mc.addScheduledTask(() -> {
+            if (this.hurry && this.shield.up()) {
+                this.lower();
+            }
+        });
     }
 
     private boolean raise(long now) {

@@ -1184,189 +1184,47 @@ public class Scaffold extends Module {
                     this.tellyTick(event);
                     return;
                 }
-                float currentYaw = this.getCurrentYaw();
-                float yawDiffTo180 = RotationUtil.wrapAngleDiff(currentYaw - 180.0F, event.getYaw());
-                float diagonalYaw = this.isDiagonal(currentYaw)
-                        ? yawDiffTo180
-                        : RotationUtil.wrapAngleDiff(currentYaw - 135.0F * ((currentYaw + 180.0F) % 90.0F < 45.0F ? 1.0F : -1.0F), event.getYaw());
-                boolean snapMode = this.rotationMode.getValue() == ROTATION_SNAP || this.rotationMode.getValue() == ROTATION_SNAP2
-                        || this.isSnapSpeedMode();
-                boolean threeFmcMode = this.rotationMode.getValue() == ROTATION_THREE_FMC;
-                boolean threeFmcTelly = this.isThreeFmcTellyMode();
+                Look look = this.directions(event);
                 this.snapRotating = false;
                 if (!this.canRotate) {
-                    this.firstLook(event, currentYaw, yawDiffTo180, diagonalYaw);
+                    this.firstLook(event, look);
                 }
-                BlockData blockData = this.getBlockData();
+                look.blockData = this.getBlockData();
 
-                float refYaw = event.getYaw();
-                float refPitch = event.getPitch();
-                if (this.isSnapSpeedMode()) {
-                    if (this.snapSide == 0) {
-                        this.snapSide = this.snapRandom.nextBoolean() ? 1 : -1;
-                        this.snapBackSide = this.snapRandom.nextBoolean() ? 1 : -1;
-                    }
-                    refYaw = RotationUtil.wrapAngleDiff(SnapBridge.backDiagonal(currentYaw, this.snapBackSide),
-                            event.getYaw());
-                }
-                float aimDiff = Float.MAX_VALUE;
-                Vec3 hitVec = null;
+                this.referenceLook(event, look);
+                look.hitVec = null;
 
-                boolean steadyAimed = false;
-                if (blockData != null) {
-                    double[][] offsets = faceOffsets(blockData.facing());
-                    double[] x = offsets[0];
-                    double[] y = offsets[1];
-                    double[] z = offsets[2];
-                    float bestYaw = -180.0F;
-                    float bestPitch = 0.0F;
-                    float bestDiff = 0.0F;
-                    for (double dx : x) {
-                        for (double dy : y) {
-                            for (double dz : z) {
-                                double relX = (double) blockData.blockPos().getX() + dx - mc.thePlayer.posX;
-                                double relY = (double) blockData.blockPos().getY() + dy - mc.thePlayer.posY - (double) mc.thePlayer.getEyeHeight();
-                                double relZ = (double) blockData.blockPos().getZ() + dz - mc.thePlayer.posZ;
-                                float baseYaw = RotationUtil.wrapAngleDiff(this.yaw, event.getYaw());
-                                float[] rotations = RotationUtil.getRotationsTo(relX, relY, relZ, baseYaw, this.pitch);
-                                MovingObjectPosition mop = RotationUtil.rayTrace(rotations[0], rotations[1], mc.playerController.getBlockReachDistance(), 1.0F);
-                                if (mop != null
-                                        && mop.typeOfHit == MovingObjectType.BLOCK
-                                        && mop.getBlockPos().equals(blockData.blockPos())
-                                        && mop.sideHit == blockData.facing()) {
-                                    float totalDiff = Math.abs(MathHelper.wrapAngleTo180_float(rotations[0] - refYaw))
-                                            + Math.abs(rotations[1] - refPitch);
-                                    if (bestYaw == -180.0F && bestPitch == 0.0F || totalDiff < bestDiff) {
-                                        bestYaw = rotations[0];
-                                        bestPitch = rotations[1];
-                                        bestDiff = totalDiff;
-                                        hitVec = mop.hitVec;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    if (bestYaw != -180.0F || bestPitch != 0.0F) {
-                        this.yaw = bestYaw;
-                        this.pitch = bestPitch;
-                        this.canRotate = true;
-                        aimDiff = bestDiff;
-                    } else if (threeFmcMode) {
-                        this.canRotate = false;
-                    }
-                    if (this.steadyYawOn() && !snapMode && !threeFmcMode) {
-                        float holdYaw = RotationUtil.quantizeAngle(this.rotationMode.getValue() == 2 ? yawDiffTo180 : diagonalYaw);
-                        float[] steady = this.steadyAim(blockData, holdYaw, event.getPitch());
-                        if (steady != null) {
-                            MovingObjectPosition steadyHit = this.lookHit(blockData, steady[0], steady[1]);
-                            this.yaw = steady[0];
-                            this.pitch = steady[1];
-                            this.canRotate = true;
-                            steadyAimed = true;
-                            hitVec = steadyHit.hitVec;
-                            aimDiff = Math.abs(MathHelper.wrapAngleTo180_float(steady[0] - refYaw)) + Math.abs(steady[1] - refPitch);
-                        }
-                    }
+                look.steadyAimed = false;
+                if (look.blockData != null) {
+                    this.nearestSpot(event, look);
+                    this.steadySpot(event, look);
                 }
-                boolean towerRotating = this.towering || this.isTowering();
+                look.towerRotating = this.towering || this.isTowering();
 
-                int need = towerRotating ? SurePlace.NOT_YET : this.surePlaceNeed(blockData);
-                boolean firmAimed = steadyAimed;
-                if (need > 0 && !steadyAimed) {
-                    float[] firm = this.firmLook(blockData, event.getYaw(), event.getPitch(), refYaw, refPitch);
-                    if (firm != null) {
-                        this.yaw = firm[0];
-                        this.pitch = firm[1];
-                        this.canRotate = true;
-                        firmAimed = true;
-                        hitVec = this.lookHit(blockData, firm[0], firm[1]).hitVec;
-                    }
-                }
-                boolean snapAlreadyLooking = false;
-                boolean snapCanPlace = true;
-                if (snapMode && !towerRotating && blockData != null) {
-                    MovingObjectPosition currentMop = this.getPlacementMop(blockData, event.getYaw(), event.getPitch());
-                    if (currentMop != null) {
-                        float[] snapRotation = this.getSnapRotation(blockData, event.getYaw(), event.getPitch());
-                        if (snapRotation == null) {
-                            snapCanPlace = false;
-                            hitVec = null;
-                        } else {
-                            this.yaw = snapRotation[0];
-                            this.pitch = snapRotation[1];
-                            this.canRotate = true;
-                            MovingObjectPosition snapMop = this.getPlacementMop(blockData, this.yaw, this.pitch);
-                            hitVec = snapMop != null ? snapMop.hitVec : currentMop.hitVec;
-                            this.snapRotating = true;
-                            int snapDelay = this.rotationMode.getValue() == ROTATION_SNAP2 ? 0 : 1;
-                            if (this.rotationTick > snapDelay) {
-                                this.rotationTick = snapDelay;
-                            }
-                        }
-                    } else if (hitVec != null && this.canRotate) {
-                        float[] snapRotation = this.getSnapRotation(blockData, this.yaw, this.pitch);
-                        if (snapRotation == null) {
-                            snapCanPlace = false;
-                            hitVec = null;
-                        } else {
-                            this.yaw = snapRotation[0];
-                            this.pitch = snapRotation[1];
-                            MovingObjectPosition snapMop = this.getPlacementMop(blockData, this.yaw, this.pitch);
-                            if (snapMop != null) {
-                                hitVec = snapMop.hitVec;
-                            }
-                            this.snapRotating = true;
-                            int snapDelay = this.rotationMode.getValue() == ROTATION_SNAP2 ? 0 : 1;
-                            if (this.rotationTick > snapDelay) {
-                                this.rotationTick = snapDelay;
-                            }
-                        }
-                    }
-                }
-                if (this.canRotate && MoveUtil.isForwardPressed() && Math.abs(MathHelper.wrapAngleTo180_float(yawDiffTo180 - this.yaw)) < 90.0F) {
-                    float held = Float.NaN;
-                    switch (this.rotationMode.getValue()) {
-                        case 2:
-                        case ROTATION_MOONWALK:
-                            held = RotationUtil.quantizeAngle(yawDiffTo180);
-                            break;
-                        case 3:
-                            held = RotationUtil.quantizeAngle(diagonalYaw);
-                    }
-                    if (!Float.isNaN(held)) {
-                        if (!this.surePlaceOn() || blockData == null || hitVec == null
-                                || this.lands(blockData, held, this.pitch, firmAimed)) {
-                            this.yaw = held;
-                        } else {
-                            float[] steady = this.steadyAim(blockData, held, this.pitch);
-                            if (steady != null) {
-                                this.yaw = steady[0];
-                                this.pitch = steady[1];
-                                firmAimed = true;
-                            }
-                        }
-                    }
-                }
-                float placeYaw = this.yaw;
-                float placePitch = this.pitch;
-                if (this.rotationMode.getValue() != 0 && (!snapMode || this.snapRotating || towerRotating
+                look.need = look.towerRotating ? SurePlace.NOT_YET : this.surePlaceNeed(look.blockData);
+                look.firmAimed = look.steadyAimed;
+                this.firmSpot(event, look);
+                look.snapCanPlace = true;
+                this.snapSpot(event, look);
+                this.straightSpot(look);
+                if (this.rotationMode.getValue() != 0 && (!look.snapMode || this.snapRotating || look.towerRotating
                         || this.isSnapSpeedMode())) {
                     float targetYaw = this.yaw;
                     float targetPitch = this.pitch;
 
-                    boolean gridChecked = firmAimed && !towerRotating;
-                    boolean urgent = need > 0 && !towerRotating;
-                    if (this.rotationRandom.getValue() > 0.0F && blockData != null && !towerRotating) {
+                    boolean gridChecked = look.firmAimed && !look.towerRotating;
+                    boolean urgent = look.need > 0 && !look.towerRotating;
+                    if (this.rotationRandom.getValue() > 0.0F && look.blockData != null && !look.towerRotating) {
                         float[] wandered = this.wander(targetYaw, targetPitch);
                         if (this.steadyYawOn()) {
                             wandered[0] = targetYaw;
                         }
-                        if (this.lands(blockData, wandered[0], wandered[1], gridChecked)) {
+                        if (this.lands(look.blockData, wandered[0], wandered[1], gridChecked)) {
                             targetYaw = wandered[0];
                             targetPitch = wandered[1];
                         }
                     }
-                    if ((!threeFmcMode || threeFmcTelly) && this.towering && (mc.thePlayer.motionY > 0.0 || mc.thePlayer.posY > (double) (this.startY + 1))) {
+                    if ((!look.threeFmcMode || look.threeFmcTelly) && this.towering && (mc.thePlayer.motionY > 0.0 || mc.thePlayer.posY > (double) (this.startY + 1))) {
                         float yawDiff = MathHelper.wrapAngleTo180_float(this.yaw - event.getYaw());
                         float tolerance = this.rotationTick >= 2 ? RandomUtil.nextFloat(tellystartrotationminspeed.getValue(), tellystartrotationmaxspeed.getValue()) : RandomUtil.nextFloat(tellynormalrotationminspeed.getValue(), tellynormalrotationmaxspeed.getValue());
                         if (Math.abs(yawDiff) > tolerance) {
@@ -1375,8 +1233,8 @@ public class Scaffold extends Module {
                             this.rotationTick = Math.max(this.rotationTick, 1);
                         }
                     }
-                    if (towerRotating && this.isTowering()) {
-                        if (!threeFmcMode || threeFmcTelly) {
+                    if (look.towerRotating && this.isTowering()) {
+                        if (!look.threeFmcMode || look.threeFmcTelly) {
                             float yawDelta = MathHelper.wrapAngleTo180_float(mc.thePlayer.rotationYaw - event.getYaw());
                             targetYaw = RotationUtil.quantizeAngle(event.getYaw() + yawDelta * RandomUtil.nextFloat(0.98F, 0.99F));
                             targetPitch = RotationUtil.quantizeAngle(RandomUtil.nextFloat(30.0F, 80.0F));
@@ -1385,27 +1243,27 @@ public class Scaffold extends Module {
                         this.towering = true;
                     }
 
-                    if (this.turnLimited() && !towerRotating && blockData != null
-                            && this.lookHit(blockData, event.getYaw(), event.getPitch()) != null) {
+                    if (this.turnLimited() && !look.towerRotating && look.blockData != null
+                            && this.lookHit(look.blockData, event.getYaw(), event.getPitch()) != null) {
                         targetYaw = event.getYaw();
                         targetPitch = event.getPitch();
                     }
 
-                    float cap = this.turnLimited() && !towerRotating && !urgent ? this.turnSpeed.getValue() : RotationHelper.NO_LIMIT;
-                    if (!snapMode) {
+                    float cap = this.turnLimited() && !look.towerRotating && !urgent ? this.turnSpeed.getValue() : RotationHelper.NO_LIMIT;
+                    if (!look.snapMode) {
                         float[] aimed = atlas.humanize.HumanTurn.apply(this.human, event.getYaw(), event.getPitch(),
                                 targetYaw, targetPitch);
-                        if (blockData == null || this.lands(blockData, aimed[0], aimed[1], gridChecked)) {
+                        if (look.blockData == null || this.lands(look.blockData, aimed[0], aimed[1], gridChecked)) {
                             targetYaw = aimed[0];
                             targetPitch = aimed[1];
                         }
                     }
                     int moveYaw = this.moveMode();
 
-                    float minStep = snapMode || urgent ? SNAP_STEP : MIN_STEP;
-                    float walkYaw = currentYaw;
+                    float minStep = look.snapMode || urgent ? SNAP_STEP : MIN_STEP;
+                    float walkYaw = look.currentYaw;
                     boolean takeOff = false;
-                    if (this.isSnapSpeedMode() && !towerRotating) {
+                    if (this.isSnapSpeedMode() && !look.towerRotating) {
                         moveYaw = RotationHelper.MOVE_FIX;
                         boolean onGround = mc.thePlayer.onGround;
 
@@ -1458,26 +1316,24 @@ public class Scaffold extends Module {
                     if (this.isSnapSpeedMode()) {
                         float[] sent = onGrid != null ? onGrid : new float[]{event.getYaw(), event.getPitch()};
                         this.snapAligned = SnapBridge.aligned(sent[0], walkYaw);
-                        this.snapSpeedTrace(blockData, targetYaw, targetPitch, sent, takeOff, cap);
+                        this.snapSpeedTrace(look.blockData, targetYaw, targetPitch, sent, takeOff, cap);
                     }
                     if (onGrid == null) {
                         onGrid = RotationEngine.quantize(event.getYaw(), event.getPitch(), targetYaw, targetPitch);
                     }
                     targetYaw = onGrid[0];
                     targetPitch = onGrid[1];
-                    placeYaw = targetYaw;
-                    placePitch = targetPitch;
                     if (this.moveFix.getModeString().equals("REAL")) {
                         Atlas.rotationManager.setRotation(targetYaw, targetPitch, 3, false);
                     }
                 }
 
-                this.planData = blockData;
-                this.planHitVec = hitVec;
-                this.planSnapCanPlace = snapCanPlace;
-                this.planSnapMode = snapMode;
-                this.planThreeFmc = threeFmcMode;
-                this.planNeed = need;
+                this.planData = look.blockData;
+                this.planHitVec = look.hitVec;
+                this.planSnapCanPlace = look.snapCanPlace;
+                this.planSnapMode = look.snapMode;
+                this.planThreeFmc = look.threeFmcMode;
+                this.planNeed = look.need;
                 this.planReady = true;
             }
         }
@@ -1581,39 +1437,39 @@ public class Scaffold extends Module {
         }
     }
 
-    private void firstLook(UpdateEvent event, float currentYaw, float yawDiffTo180, float diagonalYaw) {
+    private void firstLook(UpdateEvent event, Look look) {
         switch (this.rotationMode.getValue()) {
             case 1:
                 if (this.yaw == -180.0F && this.pitch == 0.0F) {
-                    this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
+                    this.yaw = RotationUtil.quantizeAngle(look.diagonalYaw);
                     this.pitch = RotationUtil.quantizeAngle(85.0F);
                 } else {
-                    this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
+                    this.yaw = RotationUtil.quantizeAngle(look.diagonalYaw);
                 }
                 break;
             case 2:
             case ROTATION_MOONWALK:
                 if (this.yaw == -180.0F && this.pitch == 0.0F) {
-                    this.yaw = RotationUtil.quantizeAngle(yawDiffTo180);
+                    this.yaw = RotationUtil.quantizeAngle(look.yawDiffTo180);
                     this.pitch = RotationUtil.quantizeAngle(85.0F);
                 } else {
-                    this.yaw = RotationUtil.quantizeAngle(yawDiffTo180);
+                    this.yaw = RotationUtil.quantizeAngle(look.yawDiffTo180);
                 }
                 break;
             case 3:
                 if (this.yaw == -180.0F && this.pitch == 0.0F) {
-                    this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
+                    this.yaw = RotationUtil.quantizeAngle(look.diagonalYaw);
                     this.pitch = RotationUtil.quantizeAngle(85.0F);
                 } else {
-                    this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
+                    this.yaw = RotationUtil.quantizeAngle(look.diagonalYaw);
                 }
                 break;
             case 5:
                 if (this.yaw == -180.0F && this.pitch == 0.0F) {
-                    this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
+                    this.yaw = RotationUtil.quantizeAngle(look.diagonalYaw);
                     this.pitch = RotationUtil.quantizeAngle(85.0F);
                 } else {
-                    float targetYaw = this.isDiagonal(currentYaw) ? diagonalYaw : yawDiffTo180;
+                    float targetYaw = this.isDiagonal(look.currentYaw) ? look.diagonalYaw : look.yawDiffTo180;
                     float yawDiff = MathHelper.wrapAngleTo180_float(targetYaw - this.yaw);
                     float pitchDiff = MathHelper.wrapAngleTo180_float(85.0F - this.pitch);
                     float yawTolerance = this.rotationTick >= 2 ? RandomUtil.nextFloat(tellystartrotationminspeed.getValue(), tellystartrotationmaxspeed.getValue()) : RandomUtil.nextFloat(tellynormalrotationminspeed.getValue(), tellynormalrotationmaxspeed.getValue());
@@ -1625,16 +1481,16 @@ public class Scaffold extends Module {
             case 6:
 
                 if (this.yaw == -180.0F && this.pitch == 0.0F) {
-                    this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
+                    this.yaw = RotationUtil.quantizeAngle(look.diagonalYaw);
                     this.pitch = RotationUtil.quantizeAngle(85.0F);
                 } else {
-                    this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
+                    this.yaw = RotationUtil.quantizeAngle(look.diagonalYaw);
                 }
                 break;
             case ROTATION_SNAP:
             case ROTATION_SNAP2:
             case ROTATION_SNAP_SPEED:
-                this.yaw = RotationUtil.quantizeAngle(yawDiffTo180);
+                this.yaw = RotationUtil.quantizeAngle(look.yawDiffTo180);
                 this.pitch = RotationUtil.quantizeAngle(85.0F);
                 break;
             case ROTATION_THREE_FMC:
@@ -1644,6 +1500,190 @@ public class Scaffold extends Module {
                 }
                 break;
         }
+    }
+
+    private Look directions(UpdateEvent event) {
+        Look look = new Look();
+        look.currentYaw = this.getCurrentYaw();
+        look.yawDiffTo180 = RotationUtil.wrapAngleDiff(look.currentYaw - 180.0F, event.getYaw());
+        look.diagonalYaw = this.isDiagonal(look.currentYaw)
+                ? look.yawDiffTo180
+                : RotationUtil.wrapAngleDiff(look.currentYaw - 135.0F * ((look.currentYaw + 180.0F) % 90.0F < 45.0F ? 1.0F : -1.0F), event.getYaw());
+        look.snapMode = this.rotationMode.getValue() == ROTATION_SNAP || this.rotationMode.getValue() == ROTATION_SNAP2
+                || this.isSnapSpeedMode();
+        look.threeFmcMode = this.rotationMode.getValue() == ROTATION_THREE_FMC;
+        look.threeFmcTelly = this.isThreeFmcTellyMode();
+        return look;
+    }
+
+    private void referenceLook(UpdateEvent event, Look look) {
+        look.refYaw = event.getYaw();
+        look.refPitch = event.getPitch();
+        if (this.isSnapSpeedMode()) {
+            if (this.snapSide == 0) {
+                this.snapSide = this.snapRandom.nextBoolean() ? 1 : -1;
+                this.snapBackSide = this.snapRandom.nextBoolean() ? 1 : -1;
+            }
+            look.refYaw = RotationUtil.wrapAngleDiff(SnapBridge.backDiagonal(look.currentYaw, this.snapBackSide),
+                    event.getYaw());
+        }
+    }
+
+    private void nearestSpot(UpdateEvent event, Look look) {
+        double[][] offsets = faceOffsets(look.blockData.facing());
+        double[] x = offsets[0];
+        double[] y = offsets[1];
+        double[] z = offsets[2];
+        float bestYaw = -180.0F;
+        float bestPitch = 0.0F;
+        float bestDiff = 0.0F;
+        for (double dx : x) {
+            for (double dy : y) {
+                for (double dz : z) {
+                    double relX = (double) look.blockData.blockPos().getX() + dx - mc.thePlayer.posX;
+                    double relY = (double) look.blockData.blockPos().getY() + dy - mc.thePlayer.posY - (double) mc.thePlayer.getEyeHeight();
+                    double relZ = (double) look.blockData.blockPos().getZ() + dz - mc.thePlayer.posZ;
+                    float baseYaw = RotationUtil.wrapAngleDiff(this.yaw, event.getYaw());
+                    float[] rotations = RotationUtil.getRotationsTo(relX, relY, relZ, baseYaw, this.pitch);
+                    MovingObjectPosition mop = RotationUtil.rayTrace(rotations[0], rotations[1], mc.playerController.getBlockReachDistance(), 1.0F);
+                    if (mop != null
+                            && mop.typeOfHit == MovingObjectType.BLOCK
+                            && mop.getBlockPos().equals(look.blockData.blockPos())
+                            && mop.sideHit == look.blockData.facing()) {
+                        float totalDiff = Math.abs(MathHelper.wrapAngleTo180_float(rotations[0] - look.refYaw))
+                                + Math.abs(rotations[1] - look.refPitch);
+                        if (bestYaw == -180.0F && bestPitch == 0.0F || totalDiff < bestDiff) {
+                            bestYaw = rotations[0];
+                            bestPitch = rotations[1];
+                            bestDiff = totalDiff;
+                            look.hitVec = mop.hitVec;
+                        }
+                    }
+                }
+            }
+        }
+        if (bestYaw != -180.0F || bestPitch != 0.0F) {
+            this.yaw = bestYaw;
+            this.pitch = bestPitch;
+            this.canRotate = true;
+        } else if (look.threeFmcMode) {
+            this.canRotate = false;
+        }
+    }
+
+    private void steadySpot(UpdateEvent event, Look look) {
+        if (this.steadyYawOn() && !look.snapMode && !look.threeFmcMode) {
+            float holdYaw = RotationUtil.quantizeAngle(this.rotationMode.getValue() == 2 ? look.yawDiffTo180 : look.diagonalYaw);
+            float[] steady = this.steadyAim(look.blockData, holdYaw, event.getPitch());
+            if (steady != null) {
+                MovingObjectPosition steadyHit = this.lookHit(look.blockData, steady[0], steady[1]);
+                this.yaw = steady[0];
+                this.pitch = steady[1];
+                this.canRotate = true;
+                look.steadyAimed = true;
+                look.hitVec = steadyHit.hitVec;
+            }
+        }
+    }
+
+    private void firmSpot(UpdateEvent event, Look look) {
+        if (look.need > 0 && !look.steadyAimed) {
+            float[] firm = this.firmLook(look.blockData, event.getYaw(), event.getPitch(), look.refYaw, look.refPitch);
+            if (firm != null) {
+                this.yaw = firm[0];
+                this.pitch = firm[1];
+                this.canRotate = true;
+                look.firmAimed = true;
+                look.hitVec = this.lookHit(look.blockData, firm[0], firm[1]).hitVec;
+            }
+        }
+    }
+
+    private void snapSpot(UpdateEvent event, Look look) {
+        if (look.snapMode && !look.towerRotating && look.blockData != null) {
+            MovingObjectPosition currentMop = this.getPlacementMop(look.blockData, event.getYaw(), event.getPitch());
+            if (currentMop != null) {
+                float[] snapRotation = this.getSnapRotation(look.blockData, event.getYaw(), event.getPitch());
+                if (snapRotation == null) {
+                    look.snapCanPlace = false;
+                    look.hitVec = null;
+                } else {
+                    this.yaw = snapRotation[0];
+                    this.pitch = snapRotation[1];
+                    this.canRotate = true;
+                    MovingObjectPosition snapMop = this.getPlacementMop(look.blockData, this.yaw, this.pitch);
+                    look.hitVec = snapMop != null ? snapMop.hitVec : currentMop.hitVec;
+                    this.snapRotating = true;
+                    int snapDelay = this.rotationMode.getValue() == ROTATION_SNAP2 ? 0 : 1;
+                    if (this.rotationTick > snapDelay) {
+                        this.rotationTick = snapDelay;
+                    }
+                }
+            } else if (look.hitVec != null && this.canRotate) {
+                float[] snapRotation = this.getSnapRotation(look.blockData, this.yaw, this.pitch);
+                if (snapRotation == null) {
+                    look.snapCanPlace = false;
+                    look.hitVec = null;
+                } else {
+                    this.yaw = snapRotation[0];
+                    this.pitch = snapRotation[1];
+                    MovingObjectPosition snapMop = this.getPlacementMop(look.blockData, this.yaw, this.pitch);
+                    if (snapMop != null) {
+                        look.hitVec = snapMop.hitVec;
+                    }
+                    this.snapRotating = true;
+                    int snapDelay = this.rotationMode.getValue() == ROTATION_SNAP2 ? 0 : 1;
+                    if (this.rotationTick > snapDelay) {
+                        this.rotationTick = snapDelay;
+                    }
+                }
+            }
+        }
+    }
+
+    private void straightSpot(Look look) {
+        if (this.canRotate && MoveUtil.isForwardPressed() && Math.abs(MathHelper.wrapAngleTo180_float(look.yawDiffTo180 - this.yaw)) < 90.0F) {
+            float held = Float.NaN;
+            switch (this.rotationMode.getValue()) {
+                case 2:
+                case ROTATION_MOONWALK:
+                    held = RotationUtil.quantizeAngle(look.yawDiffTo180);
+                    break;
+                case 3:
+                    held = RotationUtil.quantizeAngle(look.diagonalYaw);
+            }
+            if (!Float.isNaN(held)) {
+                if (!this.surePlaceOn() || look.blockData == null || look.hitVec == null
+                        || this.lands(look.blockData, held, this.pitch, look.firmAimed)) {
+                    this.yaw = held;
+                } else {
+                    float[] steady = this.steadyAim(look.blockData, held, this.pitch);
+                    if (steady != null) {
+                        this.yaw = steady[0];
+                        this.pitch = steady[1];
+                        look.firmAimed = true;
+                    }
+                }
+            }
+        }
+    }
+
+    private static final class Look {
+        BlockData blockData;
+        Vec3 hitVec;
+        float currentYaw;
+        float yawDiffTo180;
+        float diagonalYaw;
+        float refYaw;
+        float refPitch;
+        boolean snapMode;
+        boolean threeFmcMode;
+        boolean threeFmcTelly;
+        boolean towerRotating;
+        boolean steadyAimed;
+        boolean firmAimed;
+        boolean snapCanPlace;
+        int need;
     }
 
     @EventTarget(Priority.LOWEST)

@@ -88,6 +88,7 @@ final class HoleProbe {
     private final Map<String, ProbeProgress> seen = new HashMap<String, ProbeProgress>();
 
     private volatile boolean hit;
+    private String lacks;
     private float fell;
     private int tries;
     private int heals;
@@ -312,7 +313,8 @@ final class HoleProbe {
 
     private void result(Result result) {
         Probe probe = this.probe();
-        String detail = this.trial == null ? "" : this.trial.detail();
+        String detail = this.lacks != null ? this.lacks : this.trial == null ? "" : this.trial.detail();
+        this.lacks = null;
         this.endTrial();
         this.book.note(probe, result);
         this.keep(this.progress.note(probe, result));
@@ -349,8 +351,10 @@ final class HoleProbe {
         }
         if (this.stage == Stage.GO || this.stage == Stage.WATCH) {
             Replies.note(this.replies, event.getPacket(), System.currentTimeMillis());
-            this.hit |= event.getPacket() instanceof net.minecraft.network.play.server.S2BPacketChangeGameState
-                    && ((net.minecraft.network.play.server.S2BPacketChangeGameState) event.getPacket()).getGameState() == GAME_MODE;
+            if (event.getPacket() instanceof net.minecraft.network.play.server.S2BPacketChangeGameState
+                    && ((net.minecraft.network.play.server.S2BPacketChangeGameState) event.getPacket()).getGameState() == GAME_MODE) {
+                this.hit = true;
+            }
         }
         boolean known = now.receive(event);
         if (!known && event.getPacket() instanceof S08PacketPlayerPosLook && (this.stage == Stage.GO || this.stage == Stage.WATCH) && !this.back) {
@@ -511,7 +515,9 @@ final class HoleProbe {
     private void watchForHits() {
         if (this.stage == Stage.GO || this.stage == Stage.WATCH) {
             this.fell = Math.max(this.fell, mc.thePlayer.fallDistance);
-            this.hit |= !this.trial.hurts() && mc.thePlayer.hurtTime > 0 && mc.thePlayer.hurtTime == mc.thePlayer.maxHurtTime && this.fell < FALL;
+            if (!this.trial.hurts() && mc.thePlayer.hurtTime > 0 && mc.thePlayer.hurtTime == mc.thePlayer.maxHurtTime && this.fell < FALL) {
+                this.hit = true;
+            }
         }
     }
 
@@ -529,7 +535,7 @@ final class HoleProbe {
             case ROOF:
                 return "(blocks)";
             default:
-                return probe.group == Group.BLOCKS ? "(blocks)" : probe.group == Group.PUSHES ? "(fireballs, enough health, and 14 blocks of open ground ahead)" : "(room, and nobody near)";
+                return probe.group == Group.FOLLOW_UP ? "(a sword, blocks, food or a golden apple, and 23 blocks of open ground ahead)" : probe.group == Group.BLOCKS ? "(blocks)" : probe.group == Group.PUSHES ? "(fireballs, enough health, and 14 blocks of open ground ahead)" : "(room, and nobody near)";
         }
     }
 
@@ -601,7 +607,12 @@ final class HoleProbe {
         }
         this.heals = 0;
         this.trial = Trials.of(this.probe(), this);
-        if (this.trial.goes() && !room(this.trial.room()) || !this.trial.ready()) {
+        if (this.trial.goes() && !room(this.trial.room())) {
+            this.lacks = "it needs " + this.trial.room() + " blocks of open, flat ground ahead";
+        } else if (!this.trial.ready()) {
+            this.lacks = "what it needs is not in the hotbar";
+        }
+        if (this.lacks != null) {
             this.result(Result.SKIPPED);
             return;
         }

@@ -180,9 +180,9 @@ final class CheckGaps {
     private void arrives(PacketEvent event) {
         Packet<?> packet = event.getPacket();
         int side = this.side();
-        if (packet instanceof net.minecraft.network.play.server.S32PacketConfirmTransaction
-                && ((net.minecraft.network.play.server.S32PacketConfirmTransaction) packet).getWindowId() == 0) {
-            this.kept.asked(((net.minecraft.network.play.server.S32PacketConfirmTransaction) packet).getActionNumber());
+        Integer question = packet instanceof net.minecraft.network.play.server.S32PacketConfirmTransaction ? atlas.util.Confirmations.question(packet) : null;
+        if (question != null) {
+            this.kept.asked(question);
             this.blown = 0L;
         } else if (packet instanceof S07PacketRespawn) {
             this.past.offer(event);
@@ -194,7 +194,9 @@ final class CheckGaps {
             this.interrupted = true;
         } else if (packet instanceof S06PacketUpdateHealth) {
             this.died = ((S06PacketUpdateHealth) packet).getHealth() <= 0.0F;
-            this.hurry |= this.died;
+            if (this.died) {
+                this.hurry = true;
+            }
         } else if (side != 0 && packet instanceof S12PacketEntityVelocity && HeldArrivals.isPush(packet) && this.leavesOut()) {
             this.pushed(event, (S12PacketEntityVelocity) packet, side);
         } else if (side != 0 && side != HAWK && packet instanceof S27PacketExplosion && HeldArrivals.isPush(packet)
@@ -485,9 +487,7 @@ final class CheckGaps {
                     break;
                 }
             }
-            if (this.kept.isEmpty()) {
-                this.pending.clear();
-            }
+            this.pending = this.kept.rest();
             this.letting = true;
             this.push(speed);
         }
@@ -503,8 +503,8 @@ final class CheckGaps {
     }
 
     private static boolean answers(Packet<?> packet, int question) {
-        return packet instanceof C0FPacketConfirmTransaction && ((C0FPacketConfirmTransaction) packet).getWindowId() == 0
-                && ((C0FPacketConfirmTransaction) packet).getUid() == question;
+        Integer answered = packet instanceof C0FPacketConfirmTransaction ? atlas.util.Confirmations.question(packet) : null;
+        return answered != null && answered == question;
     }
 
     private void push(double[] speed) {

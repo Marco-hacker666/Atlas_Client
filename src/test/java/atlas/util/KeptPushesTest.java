@@ -61,4 +61,22 @@ public class KeptPushesTest {
         assertArrayEquals(new double[]{0.3, 0.5, 0.6}, kept.next(false).on(1.0, 1.0, 1.0), 1.0E-9);
         assertTrue(kept.isEmpty());
     }
+
+    @Test
+    public void whatHasBeenTakenIsNotLeftOver() {
+        KeptPushes kept = new KeptPushes();
+        kept.add(0.3, 0.1, 0.0, false);
+        kept.asked(1);
+        kept.add(0.0, 0.2, 0.4, false);
+        kept.asked(2);
+        kept.next(false);
+        assertArrayEquals("only the second explosion", new double[]{1.0, 0.2, 0.4}, kept.rest().on(1.0, 0.0, 0.0), 1.0E-9);
+        kept.add(0.0, 0.36, -0.4, true);
+        kept.asked(3);
+        kept.add(0.1, 0.0, 0.0, false);
+        kept.asked(4);
+        assertArrayEquals("knockback replaces, what follows adds", new double[]{0.1, 0.36, -0.4}, kept.rest().on(1.0, 0.0, 0.0), 1.0E-9);
+        kept.next(true);
+        assertTrue(kept.rest().isEmpty());
+    }
 }

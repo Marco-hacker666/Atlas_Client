@@ -69,6 +69,18 @@ public final class KeptPushes {
         return this.pushes.isEmpty() ? null : this.pushes.get(onlyTheLast ? this.pushes.size() - 1 : 0);
     }
 
+    public synchronized PendingPush rest() {
+        PendingPush rest = new PendingPush();
+        for (Push push : this.pushes) {
+            if (push.sets) {
+                rest.set(push.x, push.y, push.z);
+            } else {
+                rest.add(push.x, push.y, push.z);
+            }
+        }
+        return rest;
+    }
+
     public synchronized void clear() {
         this.pushes.clear();
     }

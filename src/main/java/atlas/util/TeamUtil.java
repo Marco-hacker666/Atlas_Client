@@ -8,7 +8,9 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.item.EntityArmorStand;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.scoreboard.ScoreObjective;
 import net.minecraft.scoreboard.ScorePlayerTeam;
+import net.minecraft.scoreboard.Scoreboard;
 
 import java.awt.*;
 import java.util.List;
@@ -26,6 +28,29 @@ public class TeamUtil {
 
     public static List<Entity> getLoadedEntitiesSorted() {
         return atlas.util.EntitySort.farFirst(TeamUtil.mc.theWorld.loadedEntityList, TeamUtil.mc.getRenderManager());
+    }
+
+    private static final String[] HEALTH_TITLES = {"\u2764", "\u2665", "hp", "health"};
+    private static final int BELOW_NAME = 2;
+
+    static boolean titlesHealth(String title) {
+        String plain = title == null ? "" : title.toLowerCase(java.util.Locale.ROOT);
+        for (String word : HEALTH_TITLES) {
+            if (plain.contains(word)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static float shownHealth(EntityLivingBase entity) {
+        Scoreboard board = entity instanceof EntityPlayer && entity.worldObj != null ? entity.worldObj.getScoreboard() : null;
+        ScoreObjective below = board == null ? null : board.getObjectiveInDisplaySlot(BELOW_NAME);
+        if (below == null || !titlesHealth(below.getDisplayName()) || !board.entityHasObjective(entity.getName(), below)) {
+            return entity.getHealth();
+        }
+        int points = board.getValueFromObjective(entity.getName(), below).getScorePoints();
+        return points > 0 ? points : entity.getHealth();
     }
 
     public static float getHealthScore(EntityLivingBase entityLivingBase) {

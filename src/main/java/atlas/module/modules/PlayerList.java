@@ -147,7 +147,8 @@ public class PlayerList extends Module {
                 }
                 String line = this.showPing.getValue() ? String.format("%s §7%dms", name, info.getResponseTime()) : name;
                 entries.add(new Entry(line, name, info.getResponseTime()));
-            } catch (Exception ignored) {
+            } catch (Exception swallowed) {
+                atlas.util.Swallowed.note("PlayerList.rebuild", swallowed);
             }
         }
         if (this.sort.getValue() == 1) {

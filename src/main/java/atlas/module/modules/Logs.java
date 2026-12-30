@@ -114,7 +114,8 @@ public class Logs extends Module {
                     try {
                         java.nio.file.Files.move(file.toPath(), new File(DIR, name + ".old").toPath(),
                                 java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-                    } catch (java.io.IOException ignored) {
+                    } catch (java.io.IOException swallowed) {
+                        atlas.util.Swallowed.note("Logs.cleanOld", swallowed);
                     }
                 }
             }

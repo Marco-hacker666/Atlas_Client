@@ -268,7 +268,8 @@ public class Velocity extends Module {
         try {
             net.minecraft.util.Timer timer = ((IAccessorMinecraft) mc).getTimer();
             if (timer != null) atlas.util.TimerControl.release(this);
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("Velocity.resetAppendedTimer", swallowed);
         }
     }
 
@@ -778,7 +779,8 @@ public class Velocity extends Module {
                         else atlas.util.TimerControl.release(this);
                         this.intaveTimerSet = timer.timerSpeed != 1.0F;
                     }
-                } catch (Exception ignored) {
+                } catch (Exception swallowed) {
+                    atlas.util.Swallowed.note("Velocity.onUpdate", swallowed);
                 }
             }
         } else if (event.getType() == EventType.PRE && this.intaveTimerSet) {

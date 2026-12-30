@@ -85,7 +85,8 @@ public final class SupportLink {
         try {
             CONSENT.getParentFile().mkdirs();
             Files.write(CONSENT.toPath(), consentCache.getBytes(StandardCharsets.UTF_8));
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("SupportLink.setConsent", swallowed);
         }
         asked = false;
         activeUntil = System.currentTimeMillis() + FAST_FOR_MS;
@@ -389,7 +390,8 @@ public final class SupportLink {
             try {
                 String name = Config.lastConfig == null || Config.lastConfig.isEmpty() ? "default" : Config.lastConfig;
                 new Config(name, false).save();
-            } catch (Exception ignored) {
+            } catch (Exception swallowed) {
+                atlas.util.Swallowed.note("SupportLink.applyChange", swallowed);
             }
             String list = String.join(", ", done);
             ChatUtil.sendFormatted("&6[Atlas owner] &7changed your settings: &f"

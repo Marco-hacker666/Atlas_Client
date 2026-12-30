@@ -2,7 +2,7 @@ package atlas.module.modules;
 
 import atlas.Atlas;
 import atlas.module.Module;
-import atlas.ui.impl.clickgui.normal.ClickGuiScreen;
+import atlas.ui.impl.clickgui.atlas.AtlasClickGui;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.input.Keyboard;
 
@@ -29,6 +29,6 @@ public class GuiModule extends Module {
             }
             return;
         }
-        mc.displayGuiScreen(ClickGuiScreen.getInstance());
+        mc.displayGuiScreen(AtlasClickGui.getInstance());
     }
 }

@@ -179,4 +179,20 @@ public class AimingTest {
         assertEquals(2.0, p[1], 1e-9);
         assertEquals(2.5, p[2], 1e-9);
     }
+
+    @Test
+    public void thereAreSpotsToTryAllOverTheVisibleSide() {
+        double[] box = {-0.4, 0.0, 2.0, 0.4, 2.0, 2.8};
+        java.util.List<double[]> spots = PointTracker.pointsToTry(new double[]{0.0, 1.62, 0.0}, box);
+        org.junit.Assert.assertTrue(spots.size() > 60);
+        double low = 9.0;
+        double high = -9.0;
+        for (double[] p : spots) {
+            org.junit.Assert.assertEquals(2.0, p[2], 1.0E-6);
+            low = Math.min(low, p[1]);
+            high = Math.max(high, p[1]);
+        }
+        org.junit.Assert.assertTrue(low < 0.2 && high > 1.8);
+        org.junit.Assert.assertEquals(1, PointTracker.pointsToTry(new double[]{0.0, 1.0, 2.4}, box).size());
+    }
 }

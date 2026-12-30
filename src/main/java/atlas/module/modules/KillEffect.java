@@ -91,14 +91,16 @@ public class KillEffect extends Module {
             try {
                 EntityLightningBolt lightning = new EntityLightningBolt(mc.theWorld, x, y, z);
                 mc.theWorld.addWeatherEffect(lightning);
-            } catch (Exception ignored) {
+            } catch (Exception swallowed) {
+                atlas.util.Swallowed.note("KillEffect.playEffect", swallowed);
             }
         }
         if (this.sound.getValue()) {
             try {
                 SoundUtil.playSound("ambient.weather.thunder");
                 mc.thePlayer.playSound("ambient.weather.thunder", this.volume.getValue(), 1.0F);
-            } catch (Exception ignored) {
+            } catch (Exception swallowed) {
+                atlas.util.Swallowed.note("KillEffect.playEffect#2", swallowed);
             }
         }
         if (this.particles.getValue()) {
@@ -113,7 +115,8 @@ public class KillEffect extends Module {
                         mc.theWorld.spawnParticle(EnumParticleTypes.FIREWORKS_SPARK, x + ox, centerY + oy, z + oz, 0.0, 0.08, 0.0);
                     }
                 }
-            } catch (Exception ignored) {
+            } catch (Exception swallowed) {
+                atlas.util.Swallowed.note("KillEffect.playEffect#3", swallowed);
             }
         }
         this.kills++;

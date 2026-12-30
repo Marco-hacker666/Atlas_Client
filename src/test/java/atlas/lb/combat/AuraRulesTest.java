@@ -53,4 +53,41 @@ public class AuraRulesTest {
         assertTrue(AuraRules.criticalAllows(AuraRules.CRITS_ALWAYS, false, false, -0.3, 0.5F, false, 3));
         assertTrue(AuraRules.criticalAllows(AuraRules.CRITS_IGNORE, true, false, 0.0, 0.0F, true, -1));
     }
+
+    @Test
+    public void whoeverHangsInTheAirDoesNotWaitForACrit() {
+        assertTrue(AuraRules.hovers(false, 0.0, 0.0F));
+        assertTrue(AuraRules.hovers(false, -0.07, 0.0F));
+        assertFalse(AuraRules.hovers(false, 0.2, 0.0F));
+        assertFalse(AuraRules.hovers(false, -0.2, 0.4F));
+        assertFalse(AuraRules.hovers(true, -0.0784, 0.0F));
+        assertTrue(AuraRules.shouldWaitForCrit(false, false, 0.0, 0.0F, false, -1));
+        assertFalse(AuraRules.shouldWaitForCrit(false, false, 0.0, 0.0F, true, -1));
+    }
+
+    @Test
+    public void theTopOfAPlainJumpIsNotHanging() {
+        double motion = AuraRules.JUMP_MOTION;
+        float fallen = 0.0F;
+        int hanging = 0;
+        int longest = 0;
+        for (int tick = 0; tick < 11; tick++) {
+            if (motion < 0.0) {
+                fallen -= motion;
+            }
+            motion = (motion - 0.08) * 0.98;
+            hanging = AuraRules.hovers(false, motion, fallen) ? hanging + 1 : 0;
+            longest = Math.max(longest, hanging);
+        }
+        assertTrue("" + longest, longest <= AuraRules.HOVER_TICKS);
+    }
+
+    @Test
+    public void aPlainClickIsHelpedOnlyWhereTheSettingsSaySo() {
+        assertFalse(AuraRules.reachesFurther(false, 2.9, 0.0F));
+        assertTrue(AuraRules.reachesFurther(false, 3.4, 0.0F));
+        assertFalse(AuraRules.reachesFurther(true, 2.0, 0.0F));
+        assertTrue(AuraRules.reachesFurther(true, 2.0, 2.5F));
+        assertFalse(AuraRules.reachesFurther(true, 2.8, 2.5F));
+    }
 }

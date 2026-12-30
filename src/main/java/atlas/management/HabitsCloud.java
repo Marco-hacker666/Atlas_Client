@@ -140,7 +140,8 @@ public final class HabitsCloud {
                 out.write(bytes);
                 out.close();
                 c.getResponseCode();
-            } catch (Exception ignored) {
+            } catch (Exception swallowed) {
+                atlas.util.Swallowed.note("HabitsCloud.tell", swallowed);
             }
         });
     }

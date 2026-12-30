@@ -16,7 +16,8 @@ public final class FallView {
             if (player.capabilities != null && player.capabilities.isFlying) {
                 return false;
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("FallView.shouldApplyFallView", swallowed);
         }
         if (player.onGround) {
             return false;

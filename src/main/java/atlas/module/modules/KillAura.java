@@ -64,6 +64,7 @@ public class KillAura extends Module {
     private static final long ROTATION_UPDATE_INTERVAL_MS = 50;
 
     public final ModeProperty engine = new ModeProperty("engine", 0, new String[]{"LiquidBounce", "Atlas"});
+    public final BooleanProperty allSettings = new BooleanProperty("all-settings", false);
     public final ModeProperty cpsMode;
     public final ModeProperty mode;
     public final ModeProperty sort;
@@ -373,13 +374,15 @@ public class KillAura extends Module {
             try {
                 field.setAccessible(true);
                 Object value = field.get(this);
-                if (value instanceof atlas.property.Property && value != this.engine) {
+                if (value instanceof atlas.property.Property && value != this.engine && value != this.allSettings) {
                     ((atlas.property.Property<?>) value).alsoWhen(this::atlasEngine);
                 }
-            } catch (IllegalAccessException ignored) {
+            } catch (IllegalAccessException swallowed) {
+                atlas.util.Swallowed.note("KillAura.KillAura", swallowed);
             }
         }
         this.pauseWhen(() -> !this.atlasEngine());
+        atlas.module.Basics.switchedBy(this.allSettings, "KillAura", "KillAuraLB");
     }
 
     public boolean atlasEngine() {

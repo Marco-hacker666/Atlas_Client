@@ -136,7 +136,8 @@ public class ClosestPlayerHUD extends Module {
             lines.add(line);
             try {
                 width = Math.max(width, mc.fontRendererObj.getStringWidth(line));
-            } catch (Exception ignored) {
+            } catch (Exception swallowed) {
+                atlas.util.Swallowed.note("ClosestPlayerHUD.onRender", swallowed);
             }
         }
         if (lines.isEmpty()) {
@@ -202,7 +203,8 @@ public class ClosestPlayerHUD extends Module {
                 if (TeamUtil.isBot(player)) {
                     continue;
                 }
-            } catch (Exception ignored) {
+            } catch (Exception swallowed) {
+                atlas.util.Swallowed.note("ClosestPlayerHUD.rebuild", swallowed);
             }
             String key = teamKey(player);
             if (key == null) {
@@ -237,7 +239,8 @@ public class ClosestPlayerHUD extends Module {
             int health = 0;
             try {
                 health = (int) Math.ceil(nearest.getHealth());
-            } catch (Exception ignored) {
+            } catch (Exception swallowed) {
+                atlas.util.Swallowed.note("ClosestPlayerHUD.rebuild#2", swallowed);
             }
             Row row = new Row(entry.getKey(), nearest.getName(), Math.sqrt(best), entry.getValue().size(), heightDiff, health);
             if (ownTeam != null && entry.getKey().equals(ownTeam)) {
@@ -274,7 +277,8 @@ public class ClosestPlayerHUD extends Module {
                     }
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("ClosestPlayerHUD.teamKey", swallowed);
         }
         try {
             String formatted = player.getDisplayName().getFormattedText();
@@ -285,7 +289,8 @@ public class ClosestPlayerHUD extends Module {
                     }
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("ClosestPlayerHUD.teamKey#2", swallowed);
         }
         return null;
     }

@@ -67,4 +67,11 @@ public class FightBotPlannerTest {
         int mid = AuraRender.lerp(0xFF000000, 0xFFFFFFFF, 0.5F);
         assertEquals(0xFF808080, mid);
     }
+
+    @Test
+    public void heBacksOffOnlyFromSomebodyWhoCannotBeHurtYet() {
+        assertTrue(FightBotPlanner.backsOff(2.0, 3.0, false));
+        assertFalse(FightBotPlanner.backsOff(2.0, 3.0, true));
+        assertFalse(FightBotPlanner.backsOff(5.0, 3.0, false));
+    }
 }

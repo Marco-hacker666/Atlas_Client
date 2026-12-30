@@ -804,7 +804,8 @@ public class ProjectileAimBot extends Module {
                     this.habits.load(new String(java.nio.file.Files.readAllBytes(file.toPath()),
                             java.nio.charset.StandardCharsets.UTF_8));
                 }
-            } catch (Exception ignored) {
+            } catch (Exception swallowed) {
+                atlas.util.Swallowed.note("ProjectileAimBot.habits", swallowed);
             }
         }
         return this.habits;
@@ -905,7 +906,8 @@ public class ProjectileAimBot extends Module {
                             : "moved " + reaction + " ticks in" + (Double.isNaN(sample) ? " (not a reaction)" : ""),
                     way < 0 ? "carried on" : atlas.sim.TargetDodges.WAYS[way].name, habit.reaction, habit.reactions,
                     habit.usual(), habit.shots()));
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("ProjectileAimBot.watch", swallowed);
         }
     }
 

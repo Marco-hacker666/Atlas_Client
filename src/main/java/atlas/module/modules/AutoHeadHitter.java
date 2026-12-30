@@ -205,7 +205,9 @@ public class AutoHeadHitter extends Module {
             mc.thePlayer.swingItem();
         } else {
             try { mc.getNetHandler().addToSendQueue(new C0APacketAnimation()); }
-            catch (Exception ignored) {}
+            catch (Exception swallowed) {
+                atlas.util.Swallowed.note("AutoHeadHitter.onUpdate", swallowed);
+            }
         }
 
         lastPlaceTime = now;

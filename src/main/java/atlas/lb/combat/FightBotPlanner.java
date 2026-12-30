@@ -58,6 +58,10 @@ public final class FightBotPlanner {
         return best != null ? best : fallback;
     }
 
+    public static boolean backsOff(double distance, double reach, boolean canBeHurt) {
+        return !canBeHurt && distance < reach;
+    }
+
     public static double[] runawayPosition(double playerX, double playerZ, float requiredYaw, double range) {
         double[] d = direction(requiredYaw);
         return new double[]{playerX + d[0] * range, playerZ + d[1] * range};

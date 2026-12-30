@@ -47,6 +47,7 @@ public class AutoWeapon extends Module {
     public final BooleanProperty onlyAura = new BooleanProperty("only-aura", false);
 
     public final IntProperty waitTicks = new IntProperty("wait-ticks", 2, 0, 5);
+    public final BooleanProperty beforeFirstHit = new BooleanProperty("before-first-hit", true, () -> this.waitTicks.getValue() > 0);
 
     public AutoWeapon() {
         super("AutoWeapon", false, false, "Automatically switches to your strongest weapon when attacking.");
@@ -162,6 +163,14 @@ public class AutoWeapon extends Module {
         }
     }
 
+    private static final double SOON = 1.5;
+
+    private static Entity nextOfAura() {
+        KillAura aura = (KillAura) atlas.Atlas.moduleManager.modules.get(KillAura.class);
+        KillAuraLB engine = aura == null || !aura.isEnabled() ? null : aura.liquidBounce();
+        return engine != null && engine.isAttackAllowed() ? engine.targetWithin(SOON) : null;
+    }
+
     private Entity fighting() {
         if (mc.currentScreen != null || mc.thePlayer.isUsingItem() || atlas.management.Arbiter.catching()
                 || this.onlyAura.getValue() && !this.isKillAuraActive()) {
@@ -173,6 +182,10 @@ public class AutoWeapon extends Module {
             return hit;
         }
         this.attacked = null;
+        Entity next = this.beforeFirstHit.getValue() ? nextOfAura() : null;
+        if (next != null) {
+            return next;
+        }
         if (mc.objectMouseOver != null && mc.objectMouseOver.entityHit instanceof EntityLivingBase
                 && mc.objectMouseOver.entityHit.isEntityAlive() && atlas.util.PlayerUtil.isAttacking()) {
             return mc.objectMouseOver.entityHit;

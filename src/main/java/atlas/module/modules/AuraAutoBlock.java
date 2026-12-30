@@ -197,7 +197,8 @@ public class AuraAutoBlock extends Module {
             if (auraTarget != null) {
                 return auraTarget;
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("AuraAutoBlock.resolveTarget", swallowed);
         }
         if (mc.objectMouseOver != null && mc.objectMouseOver.entityHit instanceof EntityLivingBase) {
             return (EntityLivingBase) mc.objectMouseOver.entityHit;

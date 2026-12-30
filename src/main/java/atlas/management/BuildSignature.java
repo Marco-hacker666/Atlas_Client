@@ -79,7 +79,8 @@ public final class BuildSignature {
             c.setRequestProperty("X-Atlas-Install", mine.id);
             c.setRequestProperty("X-Atlas-Time", Long.toString(t));
             c.setRequestProperty("X-Atlas-Sig", sig);
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("BuildSignature.signWith", swallowed);
         }
     }
 
@@ -211,7 +212,8 @@ public final class BuildSignature {
                 Files.move(temp, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
             ownerOnly(file.toPath());
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("BuildSignature.write", swallowed);
         }
     }
 

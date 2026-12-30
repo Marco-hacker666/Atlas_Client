@@ -66,7 +66,8 @@ public class LatencyGovernor extends Module {
             if (module != null && !module.isEnabled()) {
                 try {
                     module.setEnabled(true);
-                } catch (Exception ignored) {
+                } catch (Exception swallowed) {
+                    atlas.util.Swallowed.note("LatencyGovernor.giveBack", swallowed);
                 }
             }
         }

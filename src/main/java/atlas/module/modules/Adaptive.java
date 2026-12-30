@@ -603,7 +603,8 @@ public class Adaptive extends Module {
             writer = new PrintWriter(new FileWriter(this.logTarget, true));
             writer.println(LINE_STAMP.format(new Date()) + "  [" + Brain.server() + "]  " + line);
             writer.flush();
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("Adaptive.log", swallowed);
         } finally {
             if (writer != null) {
                 writer.close();

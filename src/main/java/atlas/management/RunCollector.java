@@ -54,7 +54,7 @@ public final class RunCollector {
 
     public RunCollector() {
         this.retry = loadPending();
-        Runtime.getRuntime().addShutdownHook(new Thread(this::savePending, "Atlas run data"));
+        Shutdown.register(Shutdown.Stage.SAVE_STATE, "RunCollector", this::savePending);
     }
 
     private static synchronized String state() {
@@ -217,7 +217,8 @@ public final class RunCollector {
                 return;
             }
             Files.write(PENDING_FILE.toPath(), String.join("\n", rows).getBytes(StandardCharsets.UTF_8));
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("RunCollector.savePending", swallowed);
         }
     }
 
@@ -232,7 +233,8 @@ public final class RunCollector {
                 PENDING_FILE.delete();
                 return rows.size() > CAPACITY ? new ArrayList<String>(rows.subList(0, CAPACITY)) : rows;
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("RunCollector.loadPending", swallowed);
         }
         return new ArrayList<String>();
     }

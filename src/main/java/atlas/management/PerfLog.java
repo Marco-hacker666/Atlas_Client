@@ -141,7 +141,8 @@ public class PerfLog {
                 atlas.Atlas.notificationManager.add(message, 8000L, 0xFFC857);
             }
             atlas.util.ChatUtil.sendFormatted(atlas.Atlas.clientName + "&e" + message);
-        } catch (Throwable ignored) {
+        } catch (Throwable swallowed) {
+            atlas.util.Swallowed.note("PerfLog.tell", swallowed);
         }
     }
 
@@ -179,7 +180,8 @@ public class PerfLog {
             for (GarbageCollectorMXBean gc : ManagementFactory.getGarbageCollectorMXBeans()) {
                 total += Math.max(0L, gc.getCollectionTime());
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable swallowed) {
+            atlas.util.Swallowed.note("PerfLog.gcMillis", swallowed);
         }
         return total;
     }

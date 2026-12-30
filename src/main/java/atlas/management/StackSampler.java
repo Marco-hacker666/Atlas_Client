@@ -58,7 +58,8 @@ public final class StackSampler {
                     continue;
                 }
                 sample();
-            } catch (Throwable ignored) {
+            } catch (Throwable swallowed) {
+                atlas.util.Swallowed.note("StackSampler.loop", swallowed);
             }
         }
     }

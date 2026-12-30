@@ -155,7 +155,8 @@ public final class Conflicts {
                     atlas.Atlas.notificationManager.add(conflict.message, 6000L, 0xFFC857);
                 }
             }
-        } catch (Exception ignoredWarning) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("Conflicts.warnOnEnable", swallowed);
         }
     }
 
@@ -191,7 +192,8 @@ public final class Conflicts {
                         }
                     }
                 }
-            } catch (Exception ignoredRead) {
+            } catch (Exception swallowed) {
+                atlas.util.Swallowed.note("Conflicts.ignored", swallowed);
             }
         }
         return ignored;

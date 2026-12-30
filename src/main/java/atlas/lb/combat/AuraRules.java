@@ -18,7 +18,17 @@ public final class AuraRules {
     public static final double JUMP_MOTION = 0.42;
     private static final double GRAVITY = 0.08;
 
+    public static final int HOVER_TICKS = 2;
+
     private AuraRules() {
+    }
+
+    public static boolean hovers(boolean onGround, double motionY, float fallDistance) {
+        return !onGround && motionY <= 0.0 && fallDistance <= 0.0F;
+    }
+
+    public static boolean reachesFurther(boolean blocked, double distance, float wallsRange) {
+        return blocked ? distance <= wallsRange : distance > VANILLA_REACH;
     }
 
     public static boolean requirementsMet(int required, boolean clickedRecently, boolean weapon, boolean emptyHand,

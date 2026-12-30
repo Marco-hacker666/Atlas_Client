@@ -63,6 +63,10 @@ final class Trials {
     private Trials() {
     }
 
+    private static final class Late {
+        static final HeldArrivals LINE = new HeldArrivals("FlyProbe", "Fly", 20000L, "a probe lets nothing in for a moment");
+    }
+
     static Trial of(Probe probe, HoleProbe run) {
         switch (probe) {
             case JUMP:
@@ -463,7 +467,7 @@ final class Trials {
         private static final int STOPS = 16;
         private final HoleProbe run;
         private final int kind;
-        private final HeldArrivals hold = new HeldArrivals("FlyProbe", "Fly", 6000L, "nothing is answered for a moment");
+        private final HeldArrivals hold = Late.LINE;
         private int used;
         private double up;
 
@@ -790,7 +794,7 @@ final class Trials {
         private static final int BEFORE = 10;
         private final HoleProbe run;
         private final Probe probe;
-        private final HeldArrivals hold = new HeldArrivals("FlyProbe", "Fly", 6000L, "nothing is answered for a moment");
+        private final HeldArrivals hold = Late.LINE;
         private volatile boolean asked;
         private int from;
         private boolean into;
@@ -1504,7 +1508,7 @@ final class Trials {
         private static final long NOTHING = 1600L;
         private final HoleProbe run;
         private final int length;
-        private final HeldArrivals hold = new HeldArrivals("FlyProbe", "Fly", 20000L, "nothing is answered for a moment");
+        private final HeldArrivals hold = Late.LINE;
         private volatile boolean holds;
         private volatile long last;
         private long start;
@@ -1576,7 +1580,7 @@ final class Trials {
         private static float before;
         private final HoleProbe run;
         private final Probe probe;
-        private final HeldArrivals line = new HeldArrivals("FlyProbe", "Fly", 20000L, "a push comes later");
+        private final HeldArrivals line = Late.LINE;
         private final java.util.Queue<Packet<?>> kept = new java.util.concurrent.ConcurrentLinkedQueue<Packet<?>>();
         private final atlas.util.PendingPush push = new atlas.util.PendingPush();
         private volatile boolean keeps;
@@ -2070,7 +2074,7 @@ final class Trials {
         private static final int LOCK_WAIT = 60;
         private static final int STANDS = 12;
         private final HoleProbe run;
-        private final HeldArrivals hold = new HeldArrivals("FlyProbe", "Fly", 8000L, "the block stands until he is off it");
+        private final HeldArrivals hold = Late.LINE;
         private int blocks;
         private int other;
         private BlockPos ground;

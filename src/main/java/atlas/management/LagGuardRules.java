@@ -47,6 +47,8 @@ public final class LagGuardRules {
         UNGUARDED.add("LongBackTrack");
         UNGUARDED.add("SpeedPotion");
         UNGUARDED.add("SpeedCeiling");
+        UNGUARDED.add("Shield");
+        UNGUARDED.add("HawkPast");
         KNOCKBACK_TOLERANT.add("InvulnBlink");
         PUSH_STORES.add("Fly");
     }

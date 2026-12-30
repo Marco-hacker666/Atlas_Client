@@ -674,12 +674,17 @@ public final class ModuleDocs {
         help("WallClimb", "lean", "身體壓進牆裡多少（萬分之一格）。");
         help("WallClimb", "only-after-falling", "平常不作用，掉下去之後才抓牆。");
         help("WallClimb", "fall-first", "掉多少格之後才抓。");
+        d("HighJump", "跳上兩格高的牆，不用方塊也不用藥水。按著方向鍵朝牆跳就好。在 Intave 和 Omni 測過；Grim、Hawk、NoCheatPlus 會拉回。");
+        help("HighJump", "mode", "INTAVE：貼著牆跳就能上兩格。OMNI：要從大約兩格外助跑起跳，貼著牆跳會變成普通跳，因為它不准貼著牆升高。POLAR_UNTESTED：貼著牆跳，用別的客戶端在 Pika 上用過的高度；我們沒有 Polar 可以測。");
+        help("HighJump", "only-walls", "開啟 = 先算普通跳上不上得去，上不去、而且跳高剛好上得去時才跳高，其他時候是普通跳。關閉 = 每一跳都跳高，比較容易被拉回。");
+        help("HighJump", "no-notes", "INTAVE：讓 Intave 一筆紀錄都不留。可以連跳 2 次，之後每 10 秒 1 次，沒額度時是普通跳。關閉就不限次數，但會留下紀錄。");
         help("Fly", "water-landing", "FIREBALL_CHAIN、FALL_PUSH、STORED_KNOCKBACK、HAWK_LEAP：快捷欄有水桶時，快落地前自動算好落點倒水，落地不扣血。不保證一定成功：開著畫面（背包、聊天）時、落點不是完整方塊時倒不了水。沒有水桶的話，一般伺服器上 2 顆火焰彈落地扣 9 顆心，3 顆會摔死。地獄不能用。");
         help("Fly", "fall-safe", "先算血量夠不夠，落地會死的話就少疊幾次。快捷欄有水桶就不算落地的傷害。");
         help("Fly", "ncp-speed", "NCP_FLY：每一段第一格時間衝幾格，之後自己慢下來。3 = 平均每秒約 13 格，9 = 約 30 格。太快會來不及轉彎。");
         help("Fly", "ncp-packets", "NCP_FLY：停在空中時每格時間多送幾個空封包。2 = 停約 1 秒，1 = 約 1.5 秒，0 = 約 3 秒。");
-        help("Fly", "probe-set", "PROBE：測哪一組。MOVES = 19 種移動（約 3 分鐘）；CLOCK = 時間和延遲，例如存時間、停止回應幾秒；PACKETS = 多送、亂送、換順序的封包，最容易被當成改過的客戶端，最後再測；BLOCKS = 放方塊和挖方塊；ALL = 全部，約 8 分鐘。");
+        help("Fly", "probe-set", "PROBE：測哪一組。MOVES = 19 種移動（約 3 分鐘）；CLOCK = 時間和延遲，例如存時間、停止回應幾秒；PACKETS = 多送、亂送、換順序的封包，最容易被當成改過的客戶端，最後再測；BLOCKS = 放方塊和挖方塊；IDEAS = 17 個概念，每個都是反作弊可能理所當然相信的事，例如「誤差小就沒關係」「安靜就是網路差」「他可能在別的環境」；SWITCHES = 找 Disabler：做了某件事（切換快捷欄、開始挖、不回答確認、剛被拉回）之後，用物品全速跑、飄、加快時間會不會就不管了，要帶一把劍；LIMITS = 量尺：跳多高、跑多快、落多慢、時間加多少還不會被拉回，由小到大各量一次（約 2 分鐘），結果可以拿來調模組；PUSHES = 用自己的火焰彈測「先不回答確認」有沒有用，不用找朋友，約 1 分鐘：快捷欄放 8 顆火焰彈，滿血、吃飽，站在平地，前方留 14 格。每次會扣幾顆心，血不夠時會自己等回血再繼續；ALL = 全部，約 17 分鐘。");
         help("Fly", "probe-again", "PROBE：打開 = 把這一組在這個伺服器的進度清掉，從頭再測一次。清掉後會自己關回去。");
+        help("Fly", "probe-odd-packets", "PROBE：連一般遊戲不可能送出的封包也測（PACKETS 大部分、SWITCHES 和 IDEAS 的一部分）。有些反作弊看到一次就封鎖，例如 Intave；只用不怕被封的帳號開。預設關閉，這些項目會跳過。");
         help("Fly", "probe-only", "PROBE：只測這一組裡的第幾項，測過的也會再測一次，0 = 全部。想再確認某一項時用。");
         help("Fly", "omni-speed", "OMNI_FLY：每刻幾格。1 = 每秒 20 格，2 = 每秒 40 格。");
         help("Fly", "omni-up", "OMNI_FLY：按空白鍵上升、按蹲下鍵下降的速度，每刻幾格。");
@@ -964,7 +969,21 @@ public final class ModuleDocs {
         d("ResourceSpoofer", "回應伺服器的材質包要求但不真的載入，並隱藏模組專用的頻道。");
         d("NoRotate", "伺服器拉回你的位置時，不讓它改掉你的視角。");
 
-        d("Disabler", "針對特定反作弊的繞過手段集合（多數只對特定伺服器有效，可能被抓）。");
+        d("Disabler", "讓反作弊的某些檢查暫時不作用。先在 against 選伺服器用的反作弊，再選要關掉哪一種；這一區每一項都用真的客戶端在本機伺服器測過。下面其他選項是從別的客戶端搬來的，沒有測過。");
+        help("Disabler", "against", "伺服器用哪一種反作弊。GRIM、INTAVE、NCP、HAWK 各有不同做法。POLAR_UNTESTED = 跟 GRIM 一樣的做法，我們沒有 Polar 可以測，不知道有沒有用；先用不怕被封的帳號，找朋友打你幾下，看有沒有被拉回。OFF = 這一區全部不作用。");
+        help("Disabler", "no-knockback", "不吃擊退（爆炸照樣推你，要連爆炸也不吃再開 no-explosions）。GRIM、INTAVE：第一次被打開始，先不回答伺服器的確認，所以它不知道你已經收到擊退；適合跑步、搭橋、挖床：在虛空的橋上被打也不會掉下去。這段時間打人會打不到或被記，所以你一出手就會先恢復回答，兩秒內打過人就照平常吃擊退；對打時沒有用。NCP：直接不吃，它不檢查。開著時 Velocity、KnockbackDelay、EdgeGuard 會自動讓開，不用關。HAWK：在地上被打時改成往你要去的方向跳一下，擊退只剩一小部分；在空中照樣吃；那一下會把你推下去時就完全不吃，留 1 筆紀錄。");
+        help("Disabler", "no-explosions", "連火焰彈、TNT 炸你的推力也不吃，搭橋時用。開著的時候你自己丟火焰彈也飛不起來，所以預設關閉。");
+        help("Disabler", "only-at-edges", "只有附近是懸空、被打會掉下去時才不吃擊退，平地照樣被打退。別人比較看不出來，被檢舉的機會也小。挖床要站著不動的話請關閉。");
+        help("Disabler", "shield-quiet", "GRIM、INTAVE：最後一次被打之後多久（毫秒）才恢復回答。");
+        help("Disabler", "shield-most", "GRIM、INTAVE：最多連續多久（毫秒）不回答。太久可能被當成斷線。");
+        help("Disabler", "take-the-last", "GRIM、INTAVE：恢復時吃下最後那一次擊退，連一筆紀錄都不留。如果那一下會把你推下去，就等你走到安全的地方；到 shield-most 還不安全就不吃，留 1 筆紀錄。關閉 = 完全不吃，每次留 1 筆紀錄。HAWK：開啟 = 用跳的回應，關閉 = 完全不吃，每一下留 1 筆紀錄，挖床時用。");
+        help("Disabler", "double-hit", "NCP：用傷害只有 1 的東西打人（空手、方塊、擊退棒）時，距離和角度都不檢查：背對他、隔 6 格都打得到，擊退照算。劍沒有用。每次發動至少留 1 筆紀錄，打太多會被踢，所以最多連打 10 下，之後每 2.5 秒補 1 下。伺服器要是 1.8。");
+        help("Disabler", "hit-everyone", "NCP：雙擊時連周圍 5.7 格內的其他敵人一起打，同一刻全部擊退（隊友、好友、假人除外）。用擊退棒可以一次推下一群人。");
+        help("Disabler", "his-past", "HAWK：別人的位置晚這麼多毫秒才顯示，延遲也一起變高，Hawk 就承認你打他剛才的位置。網路快的人設 300，逃跑的人在 5.8 格外還打得到；延遲已經 200 以上的人設 100 就好，加起來超過 6 格伺服器不收。開了之後大約 10 秒內慢慢生效。0 = 關閉。");
+        help("Disabler", "clock", "加快遊戲時間。NCP：一直 1.05 倍，它容許。HAWK：剛進伺服器或換世界後的 135 刻內用 clock-speed 的速度，這段時間它不檢查；死掉重生不算。");
+        help("Disabler", "clock-speed", "HAWK：那段時間要幾倍速。");
+        help("Disabler", "saved-dash", "站著不動時把時間存起來，一開始走就用快轉跑出去，適合衝出基地或逃跑。站 2 到 3 秒存滿：HAWK 36 刻、INTAVE 40 刻、GRIM 18 刻（20 刻 = 1 秒）。名稱旁邊的 +數字 = 已經存了幾刻。10 格內有敵人、開著箱子、按著滑鼠時不會存。GRIM 每 10 秒要重存一次；INTAVE 站超過 40 秒就作廢，跑 5 秒後才會再存。打人或被傳送也會作廢。");
+        help("Disabler", "dash-speed", "saved-dash 起跑時要幾倍速。越快，存的時間越快用完，總共多跑的距離差不多。");
         d("GhostHand", "準心可以穿過隊友，直接點到後面的東西。");
         d("ClientSpoofer", "偽裝回報給伺服器的客戶端品牌。");
 
@@ -1126,6 +1145,7 @@ public final class ModuleDocs {
                 h("重複檢查", "DuplicateInWorld", "DuplicateInTab", "DuplicateCompareMode"),
                 h("處理", "RemoveFromWorld", "Remove-Interval", "Debug"));
         g("Disabler",
+                h("測過的（先選反作弊）", "against", "no-knockback", "no-explosions", "only-at-edges", "shield-*", "take-the-last", "double-hit", "hit-everyone", "his-past", "clock*", "saved-dash", "dash-speed"),
                 h("Grim / 通用", "grim-place", "basic-disabler", "no-rotation-disabler", "modify-mode", "only-combat"),
                 h("取消封包", "cancel-*", "c03-no-move"),
                 h("Vulcan", "vulcan-*"),

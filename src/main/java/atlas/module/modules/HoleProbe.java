@@ -41,7 +41,7 @@ final class HoleProbe {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final File DIR = new File("./config/Atlas/");
     private static final File PROGRESS = new File(DIR, "probe-progress.txt");
-    private static final int ROOM = 8;
+    static final int ROOM = 8;
     private static final int PAUSE = 30;
 
     private static final int LONG_PAUSE = 100;
@@ -58,6 +58,8 @@ final class HoleProbe {
     private static final int WAIT = 30;
     private static final int TRIES = 3;
 
+    private static final int HEALS = 60;
+
     private static final float FALL = 3.0F;
     private static final String WET = "there is water where you stand: take it away or go somewhere dry, then switch it on again, it goes on from here";
 
@@ -72,6 +74,7 @@ final class HoleProbe {
     private volatile Stage stage = Stage.OFF;
     private volatile Trial trial;
     private volatile boolean back;
+    private volatile boolean told;
     private volatile int ticks;
     private int still;
     private int pause = PAUSE;
@@ -87,6 +90,7 @@ final class HoleProbe {
     private boolean hit;
     private float fell;
     private int tries;
+    private int heals;
 
     private boolean redo;
     private boolean ran;
@@ -122,16 +126,17 @@ final class HoleProbe {
     }
 
     void start() {
-        int set = this.fly.probeSet.getValue();
-        Group group = set >= Group.values().length ? null : Group.values()[set];
+        Trials.forgetHealth();
+        String set = this.fly.probeSet.getModeString();
+        Group group = "ALL".equals(set) ? null : Group.valueOf(set);
         int only = group == null ? 0 : this.fly.probeOnly.getValue();
-        List<Probe> wanted = ProbeBook.plan(group, only);
+        List<Probe> wanted = ProbeBook.plan(group, only, this.fly.probeOdd.getValue());
         this.at = 0;
         this.tries = 0;
         this.pause = PAUSE;
         this.plan = wanted;
         if (wanted.isEmpty()) {
-            this.off("there is no probe with that number");
+            this.off("there is no probe with that number, or it needs probe-odd-packets");
             return;
         }
         this.load();
@@ -235,7 +240,6 @@ final class HoleProbe {
         if (this.stage != Stage.OFF) {
             Probe now = this.probe();
             boolean ran = this.stage == Stage.GO || this.stage == Stage.WATCH;
-
             boolean tried = ran && (this.reason != null || this.progress.movedBefore(now));
             if (ran && !tried) {
                 this.keep(this.progress.moved(now));
@@ -346,6 +350,7 @@ final class HoleProbe {
         }
         boolean known = now.receive(event);
         if (!known && event.getPacket() instanceof S08PacketPlayerPosLook && (this.stage == Stage.GO || this.stage == Stage.WATCH) && !this.back) {
+            this.told = false;
             this.back = true;
         }
     }
@@ -360,15 +365,23 @@ final class HoleProbe {
 
     void send(PacketEvent event) {
         Trial now = this.trial;
-        if (now != null && this.stage == Stage.GO && event.getType() == EventType.SEND && !event.isCancelled()) {
+        if (now != null && this.back && !this.told && event.getType() == EventType.SEND) {
+            this.told = true;
+            now.putBack();
+        }
+        if (now != null && !this.back && this.stage == Stage.GO && event.getType() == EventType.SEND && !event.isCancelled()) {
             now.send(event);
         }
     }
 
     static boolean room() {
+        return room(ROOM);
+    }
+
+    private static boolean room(int blocks) {
         AxisAlignedBB box = mc.thePlayer.getEntityBoundingBox();
         double way = Math.toRadians(mc.thePlayer.rotationYaw);
-        for (double far = 0.0; far <= ROOM; far += 0.5) {
+        for (double far = 0.0; far <= blocks; far += 0.5) {
             AxisAlignedBB there = box.offset(-Math.sin(way) * far, 0.0, Math.cos(way) * far);
             if (!mc.theWorld.getCollidingBoundingBoxes(mc.thePlayer, there.addCoord(0.0, 2.5, 0.0).offset(0.0, 0.01, 0.0)).isEmpty()
                     || mc.theWorld.getCollidingBoundingBoxes(mc.thePlayer, there.offset(0.0, -0.5, 0.0)).isEmpty()) {
@@ -401,6 +414,7 @@ final class HoleProbe {
             return;
         }
         this.ticks++;
+        Trials.watchHealth();
         if (this.stage == Stage.PAUSED) {
             boolean stands = mc.currentScreen == null && mc.thePlayer.isEntityAlive() && mc.thePlayer.onGround;
             this.still = stands ? this.still + 1 : 0;
@@ -457,7 +471,9 @@ final class HoleProbe {
                 }
                 break;
             case GO:
-                if (this.back) {
+                if (this.oddOff()) {
+                    this.tidy(Result.SKIPPED);
+                } else if (this.back) {
                     this.tidy(Result.BACK);
                 } else if (this.trial.tick(this.ticks)) {
                     this.next(Stage.WATCH);
@@ -491,7 +507,7 @@ final class HoleProbe {
     private void watchForHits() {
         if (this.stage == Stage.GO || this.stage == Stage.WATCH) {
             this.fell = Math.max(this.fell, mc.thePlayer.fallDistance);
-            this.hit |= mc.thePlayer.hurtTime > 0 && mc.thePlayer.hurtTime == mc.thePlayer.maxHurtTime && this.fell < FALL;
+            this.hit |= !this.trial.hurts() && mc.thePlayer.hurtTime > 0 && mc.thePlayer.hurtTime == mc.thePlayer.maxHurtTime && this.fell < FALL;
         }
     }
 
@@ -509,7 +525,7 @@ final class HoleProbe {
             case ROOF:
                 return "(blocks)";
             default:
-                return probe.group == Group.BLOCKS ? "(blocks)" : "(room, and nobody near)";
+                return probe.group == Group.BLOCKS ? "(blocks)" : probe.group == Group.PUSHES ? "(fireballs, enough health, and 14 blocks of open ground ahead)" : "(room, and nobody near)";
         }
     }
 
@@ -568,8 +584,20 @@ final class HoleProbe {
             this.off("needs flat open ground, " + ROOM + " blocks ahead and " + EDGE + " to the sides");
             return;
         }
+        if (this.oddOff()) {
+            this.result(Result.SKIPPED);
+            return;
+        }
+        if (Trials.weak(this.probe()) && this.heals < HEALS) {
+            if (this.heals++ == 0) {
+                this.say(this.probe().key() + " waits until you have healed, stay where you are");
+            }
+            this.next(Stage.READY);
+            return;
+        }
+        this.heals = 0;
         this.trial = Trials.of(this.probe(), this);
-        if (this.trial.goes() && !room() || !this.trial.ready()) {
+        if (this.trial.goes() && !room(this.trial.room()) || !this.trial.ready()) {
             this.result(Result.SKIPPED);
             return;
         }
@@ -594,6 +622,10 @@ final class HoleProbe {
         } else {
             this.result(Result.SKIPPED);
         }
+    }
+
+    private boolean oddOff() {
+        return this.probe().odd() && !this.fly.probeOdd.getValue();
     }
 
     private void go() {
@@ -645,7 +677,6 @@ final class HoleProbe {
         double yaw = Math.toRadians(mc.thePlayer.rotationYaw);
         double forward = z * Math.cos(yaw) - x * Math.sin(yaw);
         double left = x * Math.cos(yaw) + z * Math.sin(yaw);
-
         boolean near = far < SLOWLY && !mc.thePlayer.isInWater();
         float pace = near ? 0.3F : 1.0F;
         mc.thePlayer.movementInput.moveForward = Math.abs(forward) > 0.38 ? (float) Math.signum(forward) * pace : 0.0F;

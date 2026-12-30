@@ -132,10 +132,11 @@ public class Fly extends Module {
     private final NcpFly ncpFly = new NcpFly(this);
     private boolean ncpFlying;
     private boolean omniFlying;
-    public final ModeProperty probeSet = new ModeProperty("probe-set", 0, new String[]{"MOVES", "CLOCK", "PACKETS", "BLOCKS", "ALL"}, () -> this.mode.getValue() == PROBE);
+    public final ModeProperty probeSet = new ModeProperty("probe-set", 0, new String[]{"MOVES", "CLOCK", "PACKETS", "BLOCKS", "ALL", "IDEAS", "SWITCHES", "LIMITS", "PUSHES"}, () -> this.mode.getValue() == PROBE);
 
     public final IntProperty probeOnly = new IntProperty("probe-only", 0, 0, 20, () -> this.mode.getValue() == PROBE);
 
+    public final BooleanProperty probeOdd = new BooleanProperty("probe-odd-packets", false, () -> this.mode.getValue() == PROBE);
     public final BooleanProperty probeAgain = new BooleanProperty("probe-again", false, () -> this.mode.getValue() == PROBE);
     private final HoleProbe holeProbe = new HoleProbe(this);
     private boolean probing;
@@ -154,7 +155,6 @@ public class Fly extends Module {
         int now = this.isEnabled() ? this.mode.getValue() : -1;
         if (now != this.lastMode) {
             this.lastMode = now;
-
             this.bank.normal();
             this.leaping(false, false);
             this.leapingFromBlocks(false, false);
@@ -442,7 +442,6 @@ public class Fly extends Module {
                 this.ncpFly.tick();
                 return;
             }
-
             this.bank.most = this.flightSpeed.getValue() <= 1.0F ? 0 : this.mode.getValue() == HAWK ? this.ladderBank.getValue() : this.timeBank.getValue();
             this.bank.speed = this.flightSpeed.getValue();
             this.chaining();
@@ -463,7 +462,6 @@ public class Fly extends Module {
                 this.build.stop(null);
             }
             this.build.tick();
-
             this.buildingMarks(this.build.busy());
             this.stored.tick();
             this.water.tick(this.waterLanding.getValue() && this.isEnabled() && !this.build.busy() && (this.stored.comingDown() || this.intaveLeap.comingDown() || this.hawkLeap.comingDown()));
@@ -773,7 +771,6 @@ public class Fly extends Module {
         this.stored.newWorld();
         this.water.newWorld();
         this.bank.close();
-
         if (this.stored.chain != null && this.stored.chain.stage() != FireballChain.Stage.OFF) {
             this.stored.chain.stop("a new world");
         }

@@ -53,10 +53,7 @@ public class KnockbackMerge extends Module {
         return fly == null || !fly.isEnabled();
     }
 
-    private boolean landsWell(S12PacketEntityVelocity push) {
-        double vx = push.getMotionX() / 8000.0;
-        double vy = push.getMotionY() / 8000.0;
-        double vz = push.getMotionZ() / 8000.0;
+    static boolean landsWell(double vx, double vy, double vz, int drop) {
         double x = 0.0;
         double y = 0.0;
         double z = 0.0;
@@ -72,14 +69,13 @@ public class KnockbackMerge extends Module {
                 break;
             }
         }
-
         x += vx * 2.2;
         z += vz * 2.2;
-        return this.ground(x, z) && this.ground(x * 0.6, z * 0.6);
+        return ground(x, z, drop) && ground(x * 0.6, z * 0.6, drop);
     }
 
-    private boolean ground(double x, double z) {
-        return !mc.theWorld.getCollidingBoundingBoxes(mc.thePlayer, mc.thePlayer.getEntityBoundingBox().offset(x, 0.0, z).addCoord(0.0, -this.drop.getValue(), 0.0)).isEmpty();
+    private static boolean ground(double x, double z, int drop) {
+        return !mc.theWorld.getCollidingBoundingBoxes(mc.thePlayer, mc.thePlayer.getEntityBoundingBox().offset(x, 0.0, z).addCoord(0.0, -drop, 0.0)).isEmpty();
     }
 
     private boolean near() {
@@ -129,7 +125,7 @@ public class KnockbackMerge extends Module {
             this.letGo();
         } else if (first && !this.near()) {
             this.letGo();
-        } else if (this.mode.getValue() == EDGE ? this.landsWell(push) : this.kept >= this.hits.getValue()) {
+        } else if (this.mode.getValue() == EDGE ? landsWell(push.getMotionX() / 8000.0, push.getMotionY() / 8000.0, push.getMotionZ() / 8000.0, this.drop.getValue()) : this.kept >= this.hits.getValue()) {
             this.letGo();
         } else if (System.currentTimeMillis() - this.since >= this.maxHold.getValue()) {
             this.letGo();

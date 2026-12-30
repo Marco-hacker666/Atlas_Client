@@ -718,6 +718,7 @@ public final class VelocityPorts implements PropertyGroup {
     }
 
     public static boolean read(Packet<?> packet) {
+        Disabler.reads(packet);
         VelocityPorts ports = instance;
         if (ports == null) {
             return false;
@@ -978,6 +979,9 @@ public final class VelocityPorts implements PropertyGroup {
     }
 
     private boolean onRead(Packet<?> packet) {
+        if (Disabler.ours()) {
+            return false;
+        }
         EntityPlayerSP player = mc.thePlayer;
         S12PacketEntityVelocity own = player != null && packet instanceof S12PacketEntityVelocity
                 && ((S12PacketEntityVelocity) packet).getEntityID() == player.getEntityId()

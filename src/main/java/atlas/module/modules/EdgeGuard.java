@@ -165,7 +165,7 @@ public class EdgeGuard extends Module {
         }
         this.budget = this.budgetNow();
 
-        this.armed = this.budget > 0 && !atlas.management.Arbiter.pushOwned() && this.canArm();
+        this.armed = this.budget > 0 && !atlas.management.Arbiter.pushOwned() && !Disabler.takesPushes() && this.canArm();
         if (this.holding && this.decision != null) {
             this.heldTick();
         }

@@ -140,7 +140,7 @@ public final class LagGuard {
         return false;
     }
 
-    private static double distanceTo(S08PacketPlayerPosLook pos) {
+    public static double distanceTo(S08PacketPlayerPosLook pos) {
         java.util.Set<S08PacketPlayerPosLook.EnumFlags> flags = pos.func_179834_f();
         boolean relX = flags != null && flags.contains(S08PacketPlayerPosLook.EnumFlags.X);
         boolean relY = flags != null && flags.contains(S08PacketPlayerPosLook.EnumFlags.Y);

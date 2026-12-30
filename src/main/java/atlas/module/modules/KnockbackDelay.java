@@ -339,6 +339,9 @@ public class KnockbackDelay extends Module {
             return;
         }
         Packet<?> packet = event.getPacket();
+        if (this.line.isEmpty() && Disabler.takes(packet)) {
+            return;
+        }
         if (this.mode.getValue() == CLASSIC) {
             this.classicPacket(event, packet);
             return;

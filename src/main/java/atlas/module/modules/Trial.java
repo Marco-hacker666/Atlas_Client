@@ -41,6 +41,9 @@ abstract class Trial {
         return false;
     }
 
+    void putBack() {
+    }
+
     void end() {
     }
 
@@ -61,6 +64,14 @@ abstract class Trial {
 
     boolean tidy(int t) {
         return true;
+    }
+
+    int room() {
+        return HoleProbe.ROOM;
+    }
+
+    boolean hurts() {
+        return false;
     }
 
     String detail() {

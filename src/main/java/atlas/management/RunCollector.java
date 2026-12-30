@@ -54,7 +54,7 @@ public final class RunCollector {
 
     public RunCollector() {
         this.retry = loadPending();
-        Runtime.getRuntime().addShutdownHook(new Thread(this::savePending, "Atlas run data"));
+        Shutdown.register(Shutdown.Stage.SAVE_STATE, "RunCollector", this::savePending);
     }
 
     private static synchronized String state() {

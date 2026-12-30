@@ -1161,75 +1161,14 @@ public class Scaffold extends Module {
     @EventTarget(Priority.HIGH)
     public void onUpdate(UpdateEvent event) {
         if (this.isEnabled() && event.getType() == EventType.PRE) {
-            this.placedThisTick = false;
-            this.planReady = false;
-            this.planNeed = SurePlace.NOT_YET;
-            this.tick++;
-            if (this.pauseTicks > 0) {
-                this.pauseTicks--;
-            }
-            if (this.correctionPending) {
-                this.correctionPending = false;
-                if (this.pauseOnCorrection.getValue()) {
-                    this.pauseTicks = Math.max(this.pauseTicks, this.roundTripTicks() + 1);
-                }
-            }
-            this.drainRefusals();
-            this.updateThreeFmcState();
-            this.quietThreeFmcMovement();
-            if (this.safeStuckDelayTicks > 0) {
-                this.safeStuckDelayTicks--;
-                if (this.safeStuckDelayTicks <= 0) {
-                    this.safeStuckTicks = 1;
-                }
-            }
-            if (this.safeStuckTicks > 0) {
-                if (!this.safeStuckActive) {
-                    this.savedMotionX = mc.thePlayer.motionX;
-                    this.savedMotionY = mc.thePlayer.motionY;
-                    this.savedMotionZ = mc.thePlayer.motionZ;
-                    this.safeStuckActive = true;
-                }
-                Atlas.blinkManager.setBlinkState(true, BlinkModules.SCAFFOLD);
-                mc.thePlayer.motionX = 0.0;
-                mc.thePlayer.motionY = 0.0;
-                mc.thePlayer.motionZ = 0.0;
-            } else if (this.safeStuckActive) {
-                Atlas.blinkManager.setBlinkState(false, BlinkModules.SCAFFOLD);
-                mc.thePlayer.motionX = this.savedMotionX;
-                mc.thePlayer.motionY = this.savedMotionY;
-                mc.thePlayer.motionZ = this.savedMotionZ;
-                this.safeStuckActive = false;
-            }
+            this.beginTick();
+            this.holdSafeStuck();
             if (this.rotationTick > 0) {
                 this.rotationTick--;
             }
             this.updateEagle();
-            if (hypixeltower.getValue() && mc.thePlayer.motionY <= 0.0 && Math.sqrt(mc.thePlayer.motionX * mc.thePlayer.motionX + mc.thePlayer.motionZ * mc.thePlayer.motionZ) <= 0.02D && mc.thePlayer.motionY >= -0.09 && !(atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindForward.getKeyCode()) ||
-                    atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindBack.getKeyCode()) ||
-                    atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindLeft.getKeyCode()) ||
-                    atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindRight.getKeyCode())) && atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindJump.getKeyCode())) {
-                mc.thePlayer.motionY = -0.38;
-            }
-            if (mc.thePlayer.onGround) {
-                if (this.stage > 0) {
-                    this.stage--;
-                }
-                if (this.stage < 0) {
-                    this.stage++;
-                }
-                if (this.stage == 0
-                        && (this.keepY.getValue() != 0 || this.rotationMode.getValue() == ROTATION_TELLY
-                        || this.isSnapSpeedMode() && SnapBridge.autoJump(this.snapMove.getValue(), true))
-                        && (!(Boolean) this.keepYonPress.getValue() || PlayerUtil.isUsingItem())
-                        && (!this.disableWhileJumpActive.getValue() || !mc.thePlayer.isPotionActive(Potion.jump))
-                        && !mc.gameSettings.keyBindJump.isKeyDown()) {
-                    this.stage = 1;
-                }
-                this.startY = this.shouldKeepY ? this.startY : MathHelper.floor_double(mc.thePlayer.posY);
-                this.shouldKeepY = false;
-                this.towering = false;
-            }
+            this.pullTowerDown();
+            this.trackGround();
 
             this.runPlan = null;
             this.stillPlan = null;
@@ -1619,6 +1558,83 @@ public class Scaffold extends Module {
                 this.planNeed = need;
                 this.planReady = true;
             }
+        }
+    }
+
+    private void beginTick() {
+        this.placedThisTick = false;
+        this.planReady = false;
+        this.planNeed = SurePlace.NOT_YET;
+        this.tick++;
+        if (this.pauseTicks > 0) {
+            this.pauseTicks--;
+        }
+        if (this.correctionPending) {
+            this.correctionPending = false;
+            if (this.pauseOnCorrection.getValue()) {
+                this.pauseTicks = Math.max(this.pauseTicks, this.roundTripTicks() + 1);
+            }
+        }
+        this.drainRefusals();
+        this.updateThreeFmcState();
+        this.quietThreeFmcMovement();
+    }
+
+    private void holdSafeStuck() {
+        if (this.safeStuckDelayTicks > 0) {
+            this.safeStuckDelayTicks--;
+            if (this.safeStuckDelayTicks <= 0) {
+                this.safeStuckTicks = 1;
+            }
+        }
+        if (this.safeStuckTicks > 0) {
+            if (!this.safeStuckActive) {
+                this.savedMotionX = mc.thePlayer.motionX;
+                this.savedMotionY = mc.thePlayer.motionY;
+                this.savedMotionZ = mc.thePlayer.motionZ;
+                this.safeStuckActive = true;
+            }
+            Atlas.blinkManager.setBlinkState(true, BlinkModules.SCAFFOLD);
+            mc.thePlayer.motionX = 0.0;
+            mc.thePlayer.motionY = 0.0;
+            mc.thePlayer.motionZ = 0.0;
+        } else if (this.safeStuckActive) {
+            Atlas.blinkManager.setBlinkState(false, BlinkModules.SCAFFOLD);
+            mc.thePlayer.motionX = this.savedMotionX;
+            mc.thePlayer.motionY = this.savedMotionY;
+            mc.thePlayer.motionZ = this.savedMotionZ;
+            this.safeStuckActive = false;
+        }
+    }
+
+    private void pullTowerDown() {
+        if (hypixeltower.getValue() && mc.thePlayer.motionY <= 0.0 && Math.sqrt(mc.thePlayer.motionX * mc.thePlayer.motionX + mc.thePlayer.motionZ * mc.thePlayer.motionZ) <= 0.02D && mc.thePlayer.motionY >= -0.09 && !(atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindForward.getKeyCode()) ||
+                atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindBack.getKeyCode()) ||
+                atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindLeft.getKeyCode()) ||
+                atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindRight.getKeyCode())) && atlas.util.KeyBindUtil.isKeyDown(mc.gameSettings.keyBindJump.getKeyCode())) {
+            mc.thePlayer.motionY = -0.38;
+        }
+    }
+
+    private void trackGround() {
+        if (mc.thePlayer.onGround) {
+            if (this.stage > 0) {
+                this.stage--;
+            }
+            if (this.stage < 0) {
+                this.stage++;
+            }
+            if (this.stage == 0
+                    && (this.keepY.getValue() != 0 || this.rotationMode.getValue() == ROTATION_TELLY
+                    || this.isSnapSpeedMode() && SnapBridge.autoJump(this.snapMove.getValue(), true))
+                    && (!(Boolean) this.keepYonPress.getValue() || PlayerUtil.isUsingItem())
+                    && (!this.disableWhileJumpActive.getValue() || !mc.thePlayer.isPotionActive(Potion.jump))
+                    && !mc.gameSettings.keyBindJump.isKeyDown()) {
+                this.stage = 1;
+            }
+            this.startY = this.shouldKeepY ? this.startY : MathHelper.floor_double(mc.thePlayer.posY);
+            this.shouldKeepY = false;
+            this.towering = false;
         }
     }
 

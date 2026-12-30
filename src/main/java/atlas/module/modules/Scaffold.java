@@ -1195,68 +1195,7 @@ public class Scaffold extends Module {
                 boolean threeFmcTelly = this.isThreeFmcTellyMode();
                 this.snapRotating = false;
                 if (!this.canRotate) {
-                    switch (this.rotationMode.getValue()) {
-                        case 1:
-                            if (this.yaw == -180.0F && this.pitch == 0.0F) {
-                                this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
-                                this.pitch = RotationUtil.quantizeAngle(85.0F);
-                            } else {
-                                this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
-                            }
-                            break;
-                        case 2:
-                        case ROTATION_MOONWALK:
-                            if (this.yaw == -180.0F && this.pitch == 0.0F) {
-                                this.yaw = RotationUtil.quantizeAngle(yawDiffTo180);
-                                this.pitch = RotationUtil.quantizeAngle(85.0F);
-                            } else {
-                                this.yaw = RotationUtil.quantizeAngle(yawDiffTo180);
-                            }
-                            break;
-                        case 3:
-                            if (this.yaw == -180.0F && this.pitch == 0.0F) {
-                                this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
-                                this.pitch = RotationUtil.quantizeAngle(85.0F);
-                            } else {
-                                this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
-                            }
-                            break;
-                        case 5:
-                            if (this.yaw == -180.0F && this.pitch == 0.0F) {
-                                this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
-                                this.pitch = RotationUtil.quantizeAngle(85.0F);
-                            } else {
-                                float targetYaw = this.isDiagonal(currentYaw) ? diagonalYaw : yawDiffTo180;
-                                float yawDiff = MathHelper.wrapAngleTo180_float(targetYaw - this.yaw);
-                                float pitchDiff = MathHelper.wrapAngleTo180_float(85.0F - this.pitch);
-                                float yawTolerance = this.rotationTick >= 2 ? RandomUtil.nextFloat(tellystartrotationminspeed.getValue(), tellystartrotationmaxspeed.getValue()) : RandomUtil.nextFloat(tellynormalrotationminspeed.getValue(), tellynormalrotationmaxspeed.getValue());
-                                float pitchTolerance = this.rotationTick >= 2 ? RandomUtil.nextFloat(tellystartrotationminspeed.getValue(), tellystartrotationmaxspeed.getValue()) : RandomUtil.nextFloat(tellynormalrotationminspeed.getValue(), tellynormalrotationmaxspeed.getValue());
-                                this.yaw = RotationUtil.quantizeAngle(this.yaw + RotationUtil.clampAngle(yawDiff, yawTolerance));
-                                this.pitch = RotationUtil.quantizeAngle(this.pitch + RotationUtil.clampAngle(pitchDiff, pitchTolerance));
-                            }
-                            break;
-                        case 6:
-
-                            if (this.yaw == -180.0F && this.pitch == 0.0F) {
-                                this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
-                                this.pitch = RotationUtil.quantizeAngle(85.0F);
-                            } else {
-                                this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
-                            }
-                            break;
-                        case ROTATION_SNAP:
-                        case ROTATION_SNAP2:
-                        case ROTATION_SNAP_SPEED:
-                            this.yaw = RotationUtil.quantizeAngle(yawDiffTo180);
-                            this.pitch = RotationUtil.quantizeAngle(85.0F);
-                            break;
-                        case ROTATION_THREE_FMC:
-                            if (this.yaw == -180.0F && this.pitch == 0.0F) {
-                                this.yaw = RotationUtil.quantizeAngle(event.getYaw());
-                                this.pitch = RotationUtil.quantizeAngle(event.getPitch());
-                            }
-                            break;
-                    }
+                    this.firstLook(event, currentYaw, yawDiffTo180, diagonalYaw);
                 }
                 BlockData blockData = this.getBlockData();
 
@@ -1639,6 +1578,71 @@ public class Scaffold extends Module {
                     break;
                 }
             }
+        }
+    }
+
+    private void firstLook(UpdateEvent event, float currentYaw, float yawDiffTo180, float diagonalYaw) {
+        switch (this.rotationMode.getValue()) {
+            case 1:
+                if (this.yaw == -180.0F && this.pitch == 0.0F) {
+                    this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
+                    this.pitch = RotationUtil.quantizeAngle(85.0F);
+                } else {
+                    this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
+                }
+                break;
+            case 2:
+            case ROTATION_MOONWALK:
+                if (this.yaw == -180.0F && this.pitch == 0.0F) {
+                    this.yaw = RotationUtil.quantizeAngle(yawDiffTo180);
+                    this.pitch = RotationUtil.quantizeAngle(85.0F);
+                } else {
+                    this.yaw = RotationUtil.quantizeAngle(yawDiffTo180);
+                }
+                break;
+            case 3:
+                if (this.yaw == -180.0F && this.pitch == 0.0F) {
+                    this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
+                    this.pitch = RotationUtil.quantizeAngle(85.0F);
+                } else {
+                    this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
+                }
+                break;
+            case 5:
+                if (this.yaw == -180.0F && this.pitch == 0.0F) {
+                    this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
+                    this.pitch = RotationUtil.quantizeAngle(85.0F);
+                } else {
+                    float targetYaw = this.isDiagonal(currentYaw) ? diagonalYaw : yawDiffTo180;
+                    float yawDiff = MathHelper.wrapAngleTo180_float(targetYaw - this.yaw);
+                    float pitchDiff = MathHelper.wrapAngleTo180_float(85.0F - this.pitch);
+                    float yawTolerance = this.rotationTick >= 2 ? RandomUtil.nextFloat(tellystartrotationminspeed.getValue(), tellystartrotationmaxspeed.getValue()) : RandomUtil.nextFloat(tellynormalrotationminspeed.getValue(), tellynormalrotationmaxspeed.getValue());
+                    float pitchTolerance = this.rotationTick >= 2 ? RandomUtil.nextFloat(tellystartrotationminspeed.getValue(), tellystartrotationmaxspeed.getValue()) : RandomUtil.nextFloat(tellynormalrotationminspeed.getValue(), tellynormalrotationmaxspeed.getValue());
+                    this.yaw = RotationUtil.quantizeAngle(this.yaw + RotationUtil.clampAngle(yawDiff, yawTolerance));
+                    this.pitch = RotationUtil.quantizeAngle(this.pitch + RotationUtil.clampAngle(pitchDiff, pitchTolerance));
+                }
+                break;
+            case 6:
+
+                if (this.yaw == -180.0F && this.pitch == 0.0F) {
+                    this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
+                    this.pitch = RotationUtil.quantizeAngle(85.0F);
+                } else {
+                    this.yaw = RotationUtil.quantizeAngle(diagonalYaw);
+                }
+                break;
+            case ROTATION_SNAP:
+            case ROTATION_SNAP2:
+            case ROTATION_SNAP_SPEED:
+                this.yaw = RotationUtil.quantizeAngle(yawDiffTo180);
+                this.pitch = RotationUtil.quantizeAngle(85.0F);
+                break;
+            case ROTATION_THREE_FMC:
+                if (this.yaw == -180.0F && this.pitch == 0.0F) {
+                    this.yaw = RotationUtil.quantizeAngle(event.getYaw());
+                    this.pitch = RotationUtil.quantizeAngle(event.getPitch());
+                }
+                break;
         }
     }
 

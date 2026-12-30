@@ -113,6 +113,16 @@ public final class PointTracker {
         return new Point(point, box);
     }
 
+    public static List<double[]> pointsToTry(double[] eyes, double[] box) {
+        List<double[]> out = new ArrayList<double[]>();
+        out.add(nearestPoint(box, eyes));
+        List<double[]> seen = projectPointsOnBox(eyes, box, MAX_POINTS);
+        if (seen != null) {
+            out.addAll(seen);
+        }
+        return out;
+    }
+
     private boolean exempted(double[] box, double[] best, double[] point) {
         double length = (box[4] - box[1]) / 3.0;
         if ((this.exemptParts & PART_HEAD) != 0 && point[1] <= box[4] && point[1] > box[4] - length) {

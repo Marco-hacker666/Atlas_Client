@@ -105,6 +105,9 @@ public class KillAuraLB extends Module {
     public final IntProperty hurtTime = new IntProperty("HurtTime", 10, 0, 10);
     public final ModeProperty priority = new ModeProperty("Priority", 0,
             new String[]{"Health", "Distance", "Direction", "HurtTime", "Age"});
+    public final ModeProperty thenBy = new ModeProperty("ThenBy", 0,
+            new String[]{"None", "Health", "Distance", "Direction", "HurtTime", "Age"});
+    public final BooleanProperty playersFirst = new BooleanProperty("PlayersFirst", true);
     public final BooleanProperty players = new BooleanProperty("Players", true);
     public final BooleanProperty mobs = new BooleanProperty("Mobs", true);
     public final BooleanProperty animals = new BooleanProperty("Animals", false);
@@ -242,6 +245,7 @@ public class KillAuraLB extends Module {
             new String[]{"Off", "Strict", "Silent", "ChangeLook"});
     public final FloatProperty resetThreshold = new FloatProperty("ResetThreshold", 2.0F, 1.0F, 180.0F);
     public final IntProperty ticksUntilReset = new IntProperty("TicksUntilReset", 5, 1, 30);
+    private static final int TIMING_ON_TICK = 2;
     public final ModeProperty rotationTiming = new ModeProperty("RotationTiming", 0, new String[]{"Normal", "Snap", "OnTick"});
     public final BooleanProperty aimThroughWalls = new BooleanProperty("ThroughWalls", false);
     public final BooleanProperty lazyRotation = new BooleanProperty("LazyRotation", false);
@@ -271,11 +275,15 @@ public class KillAuraLB extends Module {
 
     public final ModeProperty raycast = new ModeProperty("Raycast", 2, new String[]{"None", "Enemy", "All"});
 
+    private static final int PATH_PACKET = 0;
+    private static final int PATH_INPUT = 2;
     public final ModeProperty attackPath = new ModeProperty("AttackPath", 2, new String[]{"Packet", "Vanilla", "Input"});
     public final ModeProperty criticals = new ModeProperty("Criticals", 0, new String[]{"Smart", "Ignore", "Always"});
-    public final BooleanProperty keepSprint = new BooleanProperty("KeepSprint", true);
-    public final BooleanProperty ignoreOpenInventory = new BooleanProperty("IgnoreOpenInventory", true);
-    public final BooleanProperty simulateInventoryClosing = new BooleanProperty("SimulateInventoryClosing", true);
+    public final BooleanProperty keepSprint = new BooleanProperty("KeepSprint", true,
+            () -> this.attackPath.getValue() == PATH_PACKET);
+    public final BooleanProperty ignoreOpenInventory = new BooleanProperty("IgnoreOpenInventory", true, () -> !inputPath());
+    public final BooleanProperty simulateInventoryClosing = new BooleanProperty("SimulateInventoryClosing", true,
+            () -> !inputPath() && this.ignoreOpenInventory.getValue());
 
     public final BooleanProperty autoBlocking = new BooleanProperty("AutoBlocking", false);
     public final ModeProperty blockMode = new ModeProperty("BlockMode", 1, new String[]{"Basic", "Interact", "Fake",
@@ -453,7 +461,7 @@ public class KillAuraLB extends Module {
     private boolean inDanger;
     private int reblockTicks = -1;
     private int pauseOnUnblockTicks = -1;
-    private int flushTicks;
+    private final atlas.lb.combat.BlockBlink blockHold = new atlas.lb.combat.BlockBlink();
     private boolean blinking;
 
     private final atlas.lb.combat.RhythmBlock rhythm = new atlas.lb.combat.RhythmBlock();
@@ -478,7 +486,7 @@ public class KillAuraLB extends Module {
         super("LiquidAura", false, false, "LiquidBounce's KillAura");
 
         AimFeed.listen(this.recordedAim::addLive);
-        this.clicker.setEnforced(tick -> tick == 0 && damageHitDue());
+        this.clicker.setEnforced(tick -> tick == 0 && (damageHitDue() || hitOwed()));
     }
 
     private boolean damageHitDue() {
@@ -518,6 +526,13 @@ public class KillAuraLB extends Module {
 
     public EntityLivingBase getTarget() {
         return this.targetTracker.target();
+    }
+
+    public EntityLivingBase targetWithin(double beyondReach) {
+        EntityLivingBase target = this.targetTracker.target();
+        return target != null && target.isEntityAlive() && mc.thePlayer != null
+                && RotationUtil.distanceToBox(target, mc.thePlayer.getPositionEyes(1.0F)) <= interactionRange() + beyondReach
+                ? target : null;
     }
 
     public boolean isAttackAllowed() {
@@ -651,6 +666,7 @@ public class KillAuraLB extends Module {
         this.serverSamples.clear();
         this.rotations.reset();
         this.enforcedBlocking = false;
+        this.swordUpThere = false;
         this.blockVisual = false;
         setBlink(false);
 
@@ -664,8 +680,30 @@ public class KillAuraLB extends Module {
         }
     }
 
+    private boolean swordUpThere;
+
+    private void followSword(atlas.events.PacketEvent event) {
+        if (event.getType() != EventType.SEND || event.isCancelled()) {
+            return;
+        }
+        net.minecraft.network.Packet<?> packet = event.getPacket();
+        if (packet instanceof net.minecraft.network.play.client.C08PacketPlayerBlockPlacement) {
+            net.minecraft.network.play.client.C08PacketPlayerBlockPlacement use =
+                    (net.minecraft.network.play.client.C08PacketPlayerBlockPlacement) packet;
+            if (use.getPlacedBlockDirection() == 255 && use.getStack() != null && use.getStack().getItem() instanceof ItemSword) {
+                this.swordUpThere = true;
+            }
+        } else if (packet instanceof net.minecraft.network.play.client.C09PacketHeldItemChange
+                || packet instanceof net.minecraft.network.play.client.C07PacketPlayerDigging
+                && ((net.minecraft.network.play.client.C07PacketPlayerDigging) packet).getStatus()
+                == net.minecraft.network.play.client.C07PacketPlayerDigging.Action.RELEASE_USE_ITEM) {
+            this.swordUpThere = false;
+        }
+    }
+
     @EventTarget
     public void onPacket(atlas.events.PacketEvent event) {
+        followSword(event);
         if (event.getType() == EventType.SEND && !event.isCancelled() && event.getPacket() instanceof C02PacketUseEntity
                 && ((C02PacketUseEntity) event.getPacket()).getAction() == C02PacketUseEntity.Action.ATTACK) {
             this.lbLastAttackTick = this.rhythmTick;
@@ -846,7 +884,8 @@ public class KillAuraLB extends Module {
 
         this.targetTracker.fov = this.targetFov.getValue();
         this.targetTracker.maxHurtTime = this.hurtTime.getValue();
-        this.targetTracker.priorities = new int[]{this.priority.getValue() + 1};
+        this.targetTracker.typeFirst = this.playersFirst.getValue();
+        this.targetTracker.priorities = new int[]{this.priority.getValue() + 1, this.thenBy.getValue()};
         if (this.scanAddition < 0.0F) {
             this.scanAddition = this.scanRangeIncrease.random();
         }
@@ -895,6 +934,8 @@ public class KillAuraLB extends Module {
             return;
         }
         this.rhythmTick++;
+        this.hoverTicks = AuraRules.hovers(mc.thePlayer.onGround, mc.thePlayer.motionY, mc.thePlayer.fallDistance)
+                ? this.hoverTicks + 1 : 0;
         applySettings();
         sampleServerPositions();
         if (this.placeYieldTicks > 0) {
@@ -913,17 +954,9 @@ public class KillAuraLB extends Module {
             this.lastAttackKeyAt = System.currentTimeMillis();
         }
 
-        this.flushTicks++;
         this.inDanger = this.lbBlocking.getAsBoolean() && this.onlyWhenInDanger.getValue() && isInDanger();
-        int blink = this.blockBlink.getValue();
-        if (blink > 0 && isBlockVisual() && !this.enforcedBlocking && this.flushTicks < blink) {
-            setBlink(true);
-        } else {
-            if (this.blinking) {
-                this.flushTicks = 0;
-            }
-            setBlink(false);
-        }
+        setBlink(this.blockHold.tick(this.lbBlocking.getAsBoolean() ? this.blockBlink.getValue() : 0, isBlockVisual(),
+                this.enforcedBlocking));
         Rotation sent = null;
         if (inputPath()) {
             this.inputTarget = think();
@@ -957,7 +990,7 @@ public class KillAuraLB extends Module {
     private boolean inputThought;
 
     private boolean inputPath() {
-        return this.attackPath.getValue() == 2 || rhythmSelected();
+        return this.attackPath.getValue() == PATH_INPUT && this.rotationTiming.getValue() != TIMING_ON_TICK || rhythmSelected();
     }
 
     private void setBlink(boolean on) {
@@ -1017,7 +1050,7 @@ public class KillAuraLB extends Module {
             this.waitTicks--;
         }
         Rotation player = new Rotation(mc.thePlayer.rotationYaw, mc.thePlayer.rotationPitch);
-        boolean inventory = mc.currentScreen instanceof GuiContainer;
+        boolean shut = mc.currentScreen instanceof GuiContainer && (inputPath() || !this.ignoreOpenInventory.getValue());
         boolean dead = mc.thePlayer.isDead || mc.thePlayer.getHealth() <= 0.0F || mc.thePlayer.isSpectator();
         boolean paused = shouldPauseCombat() || this.placeYieldTicks > 0;
         this.verdict = null;
@@ -1038,17 +1071,19 @@ public class KillAuraLB extends Module {
             this.nearMissPending = this.nearMiss.due(this.nearMissRate.getValue(), immune(previousTarget));
             this.nearMissWaits = 0;
         }
-        if (inventory && !this.ignoreOpenInventory.getValue() || dead || !requirementsMet()) {
+        if (shut || dead || !requirementsMet()) {
             this.targetTracker.reset();
         } else if (!paused) {
             updateTarget();
+        } else if (this.targetTracker.target() != null && !shouldBeAttacked(this.targetTracker.target())) {
+            this.targetTracker.reset();
         }
         if (this.targetTracker.target() != this.trackedTarget) {
             this.trackedTarget = this.targetTracker.target();
             this.tracking.reseed();
         }
 
-        Rotation rotation = inventory && !this.ignoreOpenInventory.getValue() ? this.rotations.current()
+        Rotation rotation = shut ? this.rotations.current()
                 : this.rotations.update(player, RotationUtil.gcd());
         boolean held = this.heldLook != null;
         if (held) {
@@ -1116,7 +1151,7 @@ public class KillAuraLB extends Module {
         if (lookingAt(target, look, VANILLA_REACH, 0.0) == null) {
             return false;
         }
-        Entity hit = clickAlong(look);
+        Entity hit = clickAlong(look, null);
         if (hit == null) {
             return false;
         }
@@ -1200,14 +1235,9 @@ public class KillAuraLB extends Module {
                 atlas.lb.combat.LagCompensation.margin(atlas.util.Ping.own(), this.lagMargin.getValue()));
     }
 
-    private double[] aimBox(Entity entity) {
-        double[] shown = box(hitBox(entity));
-        if (!this.lagAware.getValue() || !(entity instanceof EntityOtherPlayerMP)) {
-            return shown;
-        }
-        double[] predicted = predictedBox(entity);
-        double[] shared = predicted == null ? null : atlas.lb.combat.LagCompensation.overlap(shown, predicted);
-        return shared != null ? shared : shown;
+    private double[] sharedBox(Entity entity) {
+        double[] predicted = this.lagAware.getValue() && entity instanceof EntityOtherPlayerMP ? predictedBox(entity) : null;
+        return predicted == null ? null : atlas.lb.combat.LagCompensation.overlap(box(hitBox(entity)), predicted);
     }
 
     public void afterRotations(UpdateEvent event) {
@@ -1303,7 +1333,8 @@ public class KillAuraLB extends Module {
             boolean outOfDanger = atlas.lb.combat.FightBotPlanner.outOfDanger(target.rotationYaw, requiredFromTarget,
                     this.dangerousYaw.getValue());
             jumpForTarget = outOfDistance && !outOfDanger;
-            if (this.runawayOnCooldown.getValue() && !this.clicker.willClickAt(1)) {
+            if (this.runawayOnCooldown.getValue() && atlas.lb.combat.FightBotPlanner.backsOff(distance, interactionRange(),
+                    atlas.management.HitTimer.canHurt(target))) {
                 goal = atlas.lb.combat.FightBotPlanner.runawayPosition(px, pz, requiredFromTarget, range);
             } else {
                 final double y = mc.thePlayer.posY;
@@ -1349,7 +1380,7 @@ public class KillAuraLB extends Module {
             Vec3 to = new Vec3(living.posX - eyes.xCoord, living.posY + living.height / 2.0 - eyes.yCoord,
                     living.posZ - eyes.zCoord).normalize();
             all.add(new TargetTracker.Candidate<EntityLivingBase>(living, living instanceof EntityPlayer,
-                    living instanceof EntityMob || living instanceof EntitySlime, living.getHealth(),
+                    living instanceof EntityMob || living instanceof EntitySlime, atlas.util.TeamUtil.shownHealth(living),
                     distance * distance, look.dotProduct(to), living.hurtTime, living.ticksExisted));
         }
         List<TargetTracker.Candidate<EntityLivingBase>> sorted = this.targetTracker.targets(all);
@@ -1623,14 +1654,20 @@ public class KillAuraLB extends Module {
                 return new Object[]{current, hit};
             }
         }
-        PointTracker.Point point;
         if (this.angleSmooth.getValue() == SMOOTH_AIMASSIST) {
             Rotation from = this.rotations.current() != null ? this.rotations.current()
                     : new Rotation(mc.thePlayer.rotationYaw, mc.thePlayer.rotationPitch);
-            point = aimAssistPoint(entity, eyes, from);
-        } else {
-            point = this.pointTracker.findPoint(new double[]{eyes.xCoord, eyes.yCoord, eyes.zCoord}, aimBox(entity));
+            return rotationTo(eyes, aimAssistPoint(entity, eyes, from), range, wallsRange);
         }
+        double[] from = {eyes.xCoord, eyes.yCoord, eyes.zCoord};
+        double[] shared = sharedBox(entity);
+        Object[] found = shared == null ? null
+                : rotationTo(eyes, this.pointTracker.findPoint(from, shared), range, wallsRange);
+        return found != null ? found
+                : rotationTo(eyes, this.pointTracker.findPoint(from, box(hitBox(entity))), range, wallsRange);
+    }
+
+    private Object[] rotationTo(Vec3 eyes, PointTracker.Point point, float range, float wallsRange) {
         Object[] found = raytraceBox(eyes, point, range, wallsRange);
         if (found == null && this.aimThroughWalls.getValue()) {
             found = raytraceBox(eyes, point, range, range);
@@ -1641,29 +1678,26 @@ public class KillAuraLB extends Module {
     private Object[] raytraceBox(Vec3 eyes, PointTracker.Point point, float range, float wallsRange) {
         Rotation preferred = Rotation.fromVector(point.pos[0] - eyes.xCoord, point.pos[1] - eyes.yCoord,
                 point.pos[2] - eyes.zCoord);
-        Vec3 best = null;
-        float bestDiff = Float.MAX_VALUE;
-        Vec3 tracked = new Vec3(point.pos[0], point.pos[1], point.pos[2]);
-        if (reachable(eyes, tracked, range, wallsRange)) {
-            best = tracked;
-            bestDiff = 0.0F;
-        } else {
-            double[] b = point.box;
-            for (double x = 0.0; x <= 1.0001; x += 0.2) {
-                for (double y = 0.0; y <= 1.0001; y += 0.2) {
-                    for (double z = 0.0; z <= 1.0001; z += 0.2) {
-                        Vec3 spot = new Vec3(b[0] + (b[3] - b[0]) * x, b[1] + (b[4] - b[1]) * y, b[2] + (b[5] - b[2]) * z);
-                        if (!reachable(eyes, spot, range, wallsRange)) {
-                            continue;
-                        }
-                        Rotation r = Rotation.fromVector(spot.xCoord - eyes.xCoord, spot.yCoord - eyes.yCoord,
-                                spot.zCoord - eyes.zCoord);
-                        float diff = r.deltaLengthTo(preferred);
-                        if (diff < bestDiff) {
-                            bestDiff = diff;
-                            best = spot;
-                        }
-                    }
+        AxisAlignedBB box = new AxisAlignedBB(point.box[0], point.box[1], point.box[2], point.box[3], point.box[4],
+                point.box[5]);
+        Vec3 best = new Vec3(point.pos[0], point.pos[1], point.pos[2]);
+        if (reach(eyes, best, box, range, wallsRange) == REACH_NONE) {
+            best = null;
+            int bestReach = REACH_NONE;
+            float bestDiff = Float.MAX_VALUE;
+            double[] from = {eyes.xCoord, eyes.yCoord, eyes.zCoord};
+            List<double[]> spots = PointTracker.pointsToTry(from, point.box);
+            for (double[] p : spots) {
+                Vec3 spot = new Vec3(p[0], p[1], p[2]);
+                int reach = reach(eyes, spot, box, range, wallsRange);
+                if (reach == REACH_NONE || reach < bestReach) {
+                    continue;
+                }
+                float diff = Rotation.fromVector(p[0] - from[0], p[1] - from[1], p[2] - from[2]).deltaLengthTo(preferred);
+                if (reach > bestReach || diff < bestDiff) {
+                    bestReach = reach;
+                    bestDiff = diff;
+                    best = spot;
                 }
             }
         }
@@ -1674,15 +1708,36 @@ public class KillAuraLB extends Module {
         return new Object[]{rotation, best};
     }
 
-    private static boolean reachable(Vec3 eyes, Vec3 spot, float range, float wallsRange) {
-        double distance = eyes.distanceTo(spot);
-        if (distance > range) {
-            return false;
+    private static final int REACH_NONE = 0;
+    private static final int REACH_THROUGH_WALLS = 1;
+    private static final int REACH_SEEN = 2;
+
+    private int reach(Vec3 eyes, Vec3 spot, AxisAlignedBB box, float range, float wallsRange) {
+        Vec3 skin = spot;
+        if (box.isVecInside(eyes)) {
+            skin = eyes;
+        } else {
+            MovingObjectPosition hit = box.calculateIntercept(eyes, eyes.addVector((spot.xCoord - eyes.xCoord) * 2.0,
+                    (spot.yCoord - eyes.yCoord) * 2.0, (spot.zCoord - eyes.zCoord) * 2.0));
+            if (hit != null) {
+                skin = hit.hitVec;
+            }
         }
-        return distance <= wallsRange || mc.theWorld.rayTraceBlocks(eyes, spot, false, true, false) == null;
+        double distance = eyes.distanceTo(skin);
+        if (distance > range) {
+            return REACH_NONE;
+        }
+        if (sees(eyes, skin)) {
+            return REACH_SEEN;
+        }
+        return distance <= wallsRange ? REACH_THROUGH_WALLS : REACH_NONE;
     }
 
-    private static Vec3 lookingAt(Entity entity, Rotation rotation, double range, double wallsRange) {
+    private boolean sees(Vec3 eyes, Vec3 spot) {
+        return mc.theWorld.rayTraceBlocks(eyes, spot, false, !vanillaPath(), false) == null;
+    }
+
+    private Vec3 lookingAt(Entity entity, Rotation rotation, double range, double wallsRange) {
         Vec3 eyes = mc.thePlayer.getPositionEyes(1.0F);
         AxisAlignedBB box = hitBox(entity);
         if (box.isVecInside(eyes)) {
@@ -1698,7 +1753,7 @@ public class KillAuraLB extends Module {
         if (distance > range) {
             return null;
         }
-        if (distance > wallsRange && mc.theWorld.rayTraceBlocks(eyes, hit.hitVec, false, true, false) != null) {
+        if (distance > wallsRange && !sees(eyes, hit.hitVec)) {
             return null;
         }
         return hit.hitVec;
@@ -1785,7 +1840,12 @@ public class KillAuraLB extends Module {
         Vec3 hit = lookingAt(target, rotation, interactionRange(), wallsRange());
         Vec3 eyes = mc.thePlayer.getPositionEyes(1.0F);
         boolean inRange = hit != null && eyes.distanceTo(hit) <= interactionRange();
-        if (inRange && !lagOk(target)) {
+        if (!inRange) {
+            this.owedUntil = Integer.MIN_VALUE;
+        } else if (!hitOwed() && !lagOk(target)) {
+            if (this.clicker.ticksSinceLastClick() >= reblockTicks()) {
+                startBlocking();
+            }
             return;
         }
         if (inRange && this.clicker.isClickTick() && holdsClick(target)) {
@@ -1811,7 +1871,7 @@ public class KillAuraLB extends Module {
                 long now = System.currentTimeMillis();
                 prepareForAttack(rotation, () -> {
                     if (vanillaPath()) {
-                        if (clickAlong(rotation) == target) {
+                        if (clickAlong(rotation, target) == target) {
                             this.humanizer.landed(now);
                         } else {
                             this.humanizer.unlucky(now);
@@ -1826,7 +1886,7 @@ public class KillAuraLB extends Module {
             }
         }
         if (!inRange) {
-            if (this.autoBlocking.getValue() && this.onScanRange.getValue()
+            if (this.lbBlocking.getAsBoolean() && this.onScanRange.getValue()
                     && RotationUtil.distanceToBox(target, eyes) <= scanRange()) {
                 if (this.clicker.ticksSinceLastClick() >= reblockTicks()) {
                     startBlocking();
@@ -1847,7 +1907,7 @@ public class KillAuraLB extends Module {
                     return false;
                 }
                 if (vanillaPath()) {
-                    Entity clicked = clickAlong(rotation);
+                    Entity clicked = clickAlong(rotation, target);
                     if (this.humanizer.profile() != null) {
                         if (clicked != null) {
                             this.humanizer.landed(System.currentTimeMillis());
@@ -1865,9 +1925,10 @@ public class KillAuraLB extends Module {
                     }
                 }
                 this.damageHits.spend();
+                this.owedUntil = Integer.MIN_VALUE;
                 if (this.humanizer.doubleClick()) {
                     if (vanillaPath()) {
-                        clickAlong(rotation);
+                        clickAlong(rotation, target);
                     } else {
                         attackEntity(target);
                     }
@@ -1907,7 +1968,7 @@ public class KillAuraLB extends Module {
             return;
         }
         EntityLivingBase living = (EntityLivingBase) target;
-        MovingObjectPosition over = pick(rotation);
+        MovingObjectPosition over = reachFor(target, rotation, pick(rotation));
         Vec3 eyes = mc.thePlayer.getPositionEyes(1.0F);
         boolean onTarget = over != null && over.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY
                 && over.entityHit == target && eyes.distanceTo(over.hitVec) <= interactionRange();
@@ -2022,17 +2083,21 @@ public class KillAuraLB extends Module {
     }
 
     private boolean inReachSoon(Entity target) {
+        double range = interactionRange();
+        return distanceIn(target, 0) <= range || distanceIn(target, 1) <= range;
+    }
+
+    private double distanceIn(Entity target, int ticks) {
+        return distanceIn(target, box(hitBox(target)), ticks);
+    }
+
+    private double distanceIn(Entity target, double[] box, double ticks) {
         Vec3 e = mc.thePlayer.getPositionEyes(1.0F);
         double[] eyes = {e.xCoord, e.yCoord, e.zCoord};
-        double[] shown = box(hitBox(target));
-        double range = interactionRange();
-        if (atlas.lb.combat.LagCompensation.distanceToBox(eyes, shown) <= range) {
-            return true;
-        }
-        double[] next = atlas.lb.combat.LagCompensation.offset(shown,
-                target.posX - target.lastTickPosX - mc.thePlayer.motionX, 0.0,
-                target.posZ - target.lastTickPosZ - mc.thePlayer.motionZ);
-        return atlas.lb.combat.LagCompensation.distanceToBox(eyes, next) <= range;
+        double[] then = atlas.lb.combat.LagCompensation.offset(box,
+                (target.posX - target.lastTickPosX - mc.thePlayer.motionX) * ticks, 0.0,
+                (target.posZ - target.lastTickPosZ - mc.thePlayer.motionZ) * ticks);
+        return atlas.lb.combat.LagCompensation.distanceToBox(eyes, then);
     }
 
     private void rhythmApply(Rotation sent) {
@@ -2161,7 +2226,7 @@ public class KillAuraLB extends Module {
                     new net.minecraft.network.play.client.C07PacketPlayerDigging(
                             net.minecraft.network.play.client.C07PacketPlayerDigging.Action.RELEASE_USE_ITEM,
                             net.minecraft.util.BlockPos.ORIGIN, net.minecraft.util.EnumFacing.DOWN);
-            blink.release(release);
+            blink.releaseAsFirstAct(release);
             atlas.management.TickActions.noteDirect(release);
             mc.thePlayer.stopUsingItem();
         }
@@ -2270,11 +2335,31 @@ public class KillAuraLB extends Module {
 
     private int lbLastAttackTick = Integer.MIN_VALUE / 2;
 
+    private static final int LOWERING_TICKS = 2;
+    private static final double LOWERING_MARGIN = 0.1;
+
+    private boolean staysInReach(Entity target) {
+        if (distanceIn(target, LOWERING_TICKS) > interactionRange() - LOWERING_MARGIN) {
+            return false;
+        }
+        double[] ahead = this.lagAware.getValue() && target instanceof EntityOtherPlayerMP ? predictedBox(target) : null;
+        if (ahead == null) {
+            return true;
+        }
+        double most = interactionRange() - atlas.lb.combat.LagCompensation.margin(atlas.util.Ping.own(), this.lagMargin.getValue());
+        double lead = atlas.lb.combat.LagCompensation.leadTicks(atlas.util.Ping.own(), this.lagMaxLead.getValue());
+        return distanceIn(target, ahead, LOWERING_TICKS) <= most
+                && distanceIn(target, box(hitBox(target)), LOWERING_TICKS + lead) <= most;
+    }
+
     private boolean lbWorthLowering(Entity target) {
         if (!(target instanceof EntityLivingBase)) {
             return true;
         }
         EntityLivingBase living = (EntityLivingBase) target;
+        if (!staysInReach(target)) {
+            return false;
+        }
         int since = this.rhythmTick - this.lbLastAttackTick;
         int back = Math.max(3, Math.round(atlas.util.Ping.own() / 50.0F) + 2);
         if (since < back && living.hurtTime == 0) {
@@ -2316,6 +2401,17 @@ public class KillAuraLB extends Module {
         }
     }
 
+    private void letBlinkOut() {
+        this.blockHold.letOut();
+        setBlink(false);
+    }
+
+    private int owedUntil = Integer.MIN_VALUE;
+
+    private boolean hitOwed() {
+        return this.owedUntil >= this.rhythmTick;
+    }
+
     private boolean startBlocking() {
         if (!this.lbBlocking.getAsBoolean()) {
             return false;
@@ -2330,6 +2426,9 @@ public class KillAuraLB extends Module {
         }
         if (mc.thePlayer.isUsingItem()) {
             this.hasBlockedSinceAttack = true;
+            return false;
+        }
+        if (this.lbLoweredAt == this.rhythmTick && lbKeyBlock() || hitOwed()) {
             return false;
         }
         if (Math.random() * 100.0 >= this.blockChance.getValue()) {
@@ -2349,10 +2448,8 @@ public class KillAuraLB extends Module {
             this.reblockTicks = this.reblock.random();
             return false;
         }
+        letBlinkOut();
         if (lbKeyBlock()) {
-            if (this.lbLoweredAt == this.rhythmTick) {
-                return false;
-            }
 
             int use = mc.gameSettings.keyBindUseItem.getKeyCode();
             atlas.util.VanillaInput.useOver(lbUseOver());
@@ -2429,6 +2526,9 @@ public class KillAuraLB extends Module {
                 mc.thePlayer.stopUsingItem();
             }
             lbLetGo();
+            if (this.swordUpThere && !mc.thePlayer.isUsingItem()) {
+                mc.playerController.onStoppedUsingItem(mc.thePlayer);
+            }
             this.lbLoweredAt = this.rhythmTick;
             this.enforcedBlocking = false;
             return true;
@@ -2692,8 +2792,15 @@ public class KillAuraLB extends Module {
         return !(inventory && !this.ignoreOpenInventory.getValue() && !this.simulateInventoryClosing.getValue());
     }
 
+    private int hoverTicks;
+
+    private boolean hovering() {
+        Module fly = atlas.Atlas.moduleManager == null ? null : atlas.Atlas.moduleManager.modules.get(Fly.class);
+        return fly != null && fly.isEnabled() || this.hoverTicks > AuraRules.HOVER_TICKS;
+    }
+
     private boolean criticalAllows() {
-        boolean blocked = mc.thePlayer.isOnLadder() || mc.thePlayer.isInWater() || mc.thePlayer.isInLava()
+        boolean blocked = hovering() || mc.thePlayer.isOnLadder() || mc.thePlayer.isInWater() || mc.thePlayer.isInLava()
                 || mc.thePlayer.isPotionActive(Potion.blindness) || mc.thePlayer.ridingEntity != null
                 || mc.thePlayer.capabilities.isFlying
                 || mc.theWorld.isMaterialInBB(mc.thePlayer.getEntityBoundingBox(), Material.web);
@@ -2718,7 +2825,7 @@ public class KillAuraLB extends Module {
     }
 
     private void prepareForAttack(Rotation rotation, atlas.lb.clicking.ClickPlan.Attempt attempt) {
-        if (!this.clicker.canExecuteClickNow(missOk())) {
+        if (!this.clicker.canExecuteClickNow(missOk()) || inputPath() && mc.currentScreen != null) {
             return;
         }
 
@@ -2740,9 +2847,15 @@ public class KillAuraLB extends Module {
             if (!this.autoBlocking.getValue()) {
                 return;
             }
-            if (this.unblockMode.getValue() != 2 && stopBlocking(true) && pauseTicks() > 0) {
-                this.waitTicks = this.pauseOnUnblockTicks;
-                return;
+            if (this.unblockMode.getValue() != 2 && stopBlocking(true)) {
+                int pause = Math.max(0, pauseTicks());
+                if (pause > 0 || this.lbLoweredAt == this.rhythmTick) {
+                    this.owedUntil = this.rhythmTick + pause + 1;
+                }
+                if (pause > 0) {
+                    this.waitTicks = pause;
+                    return;
+                }
             }
         } else if (mc.thePlayer.isUsingItem()) {
             return;
@@ -2779,15 +2892,28 @@ public class KillAuraLB extends Module {
         return this.attackPath.getValue() >= 1;
     }
 
-    private Entity clickAlong(Rotation rotation) {
-        return inputPath() ? inputClick(rotation) : vanillaClick(rotation);
+    private Entity clickAlong(Rotation rotation, Entity target) {
+        return inputPath() ? inputClick(rotation, target) : vanillaClick(rotation, target);
     }
 
-    private Entity inputClick(Rotation rotation) {
+    private MovingObjectPosition reachFor(Entity target, Rotation rotation, MovingObjectPosition over) {
+        if (target == null || over != null && over.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY) {
+            return over;
+        }
+        Vec3 hit = lookingAt(target, rotation, interactionRange(), wallsRange());
+        if (hit == null) {
+            return over;
+        }
+        boolean blocked = over != null && over.typeOfHit == MovingObjectPosition.MovingObjectType.BLOCK;
+        return AuraRules.reachesFurther(blocked, mc.thePlayer.getPositionEyes(1.0F).distanceTo(hit), wallsRange())
+                ? new MovingObjectPosition(target, hit) : over;
+    }
+
+    private Entity inputClick(Rotation rotation, Entity target) {
         if (mc.currentScreen != null) {
             return null;
         }
-        MovingObjectPosition over = pick(rotation);
+        MovingObjectPosition over = reachFor(target, rotation, pick(rotation));
         Entity hit = over != null && over.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY ? over.entityHit : null;
         if (hit instanceof EntityPlayer && atlas.util.TeamUtil.isFriend((EntityPlayer) hit)) {
             return null;
@@ -2803,7 +2929,7 @@ public class KillAuraLB extends Module {
         return atlas.util.VanillaInput.pick(rotation.yaw, rotation.pitch);
     }
 
-    private Entity vanillaClick(Rotation rotation) {
+    private Entity vanillaClick(Rotation rotation, Entity target) {
         net.minecraft.client.entity.EntityPlayerSP p = mc.thePlayer;
         MovingObjectPosition saved = mc.objectMouseOver;
         Entity savedPointed = mc.pointedEntity;
@@ -2826,7 +2952,8 @@ public class KillAuraLB extends Module {
             p.prevRotationPitch = prevPitch;
             p.prevRotationYawHead = prevHead;
         }
-        MovingObjectPosition over = mc.objectMouseOver;
+        MovingObjectPosition over = reachFor(target, rotation, mc.objectMouseOver);
+        mc.objectMouseOver = over;
         Entity hit = over != null && over.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY ? over.entityHit : null;
         try {
             if (hit instanceof EntityPlayer && atlas.util.TeamUtil.isFriend((EntityPlayer) hit)) {

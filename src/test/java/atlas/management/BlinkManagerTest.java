@@ -115,6 +115,21 @@ public class BlinkManagerTest {
     }
 
     @Test
+    public void whatIsLetGoFirstStaysBehindTheAnswersOfThatTick() throws Exception {
+        BlinkManager.holdTransactions = () -> true;
+        RecordingAll blink = new RecordingAll();
+        blink.setBlinkState(true, BlinkModules.RHYTHM);
+        offerOnClientThread(blink, new C0FPacketConfirmTransaction());
+        offerOnClientThread(blink, new C0FPacketConfirmTransaction());
+        offerOnClientThread(blink, new Numbered(1));
+        offerOnClientThread(blink, new C0FPacketConfirmTransaction());
+        blink.releaseAsFirstAct(new Numbered(7));
+        assertEquals(Arrays.asList("C0F", "C0F", "7"), blink.sent);
+        assertTrue(blink.setBlinkState(false, BlinkModules.RHYTHM));
+        assertEquals(Arrays.asList("C0F", "C0F", "7", "1", "C0F"), blink.sent);
+    }
+
+    @Test
     public void leavingDropsEverything() throws Exception {
         BlinkManager.holdTransactions = () -> true;
         RecordingAll blink = new RecordingAll();

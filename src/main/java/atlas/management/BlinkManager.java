@@ -67,7 +67,6 @@ public class BlinkManager {
             @Override
             public String owner() {
                 BlinkModules owner = blinkModule;
-
                 return owner == BlinkModules.NONE || draining ? null : owner.moduleName();
             }
 
@@ -95,6 +94,20 @@ public class BlinkManager {
         } finally {
             this.releasing = before;
         }
+    }
+
+    public void releaseAsFirstAct(Packet<?> packet) {
+        synchronized (this.queueLock) {
+            for (Packet<?> held; isAnswer(held = this.blinkedPackets.peek()); ) {
+                this.blinkedPackets.poll();
+                release(held);
+            }
+            release(packet);
+        }
+    }
+
+    private static boolean isAnswer(Packet<?> packet) {
+        return packet instanceof C0FPacketConfirmTransaction || packet instanceof C00PacketKeepAlive;
     }
 
     public static volatile BooleanSupplier holdTransactions = () -> false;
@@ -207,7 +220,6 @@ public class BlinkManager {
             end();
             return;
         }
-
         synchronized (this.queueLock) {
             if (!this.blinkedPackets.isEmpty()) {
                 ActionLedger.note(module.moduleName(), "release", this.blinkedPackets.size());
@@ -230,7 +242,6 @@ public class BlinkManager {
             return false;
         }
         ActionLedger.note(module.moduleName(), "taken back", this.blinkedPackets.size());
-
         synchronized (this.queueLock) {
             Thread before = this.releasing;
             this.releasing = Thread.currentThread();

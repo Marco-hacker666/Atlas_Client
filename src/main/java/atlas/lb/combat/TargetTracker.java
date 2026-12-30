@@ -48,6 +48,7 @@ public final class TargetTracker<E> {
     public float range = -1.0F;
 
     public int[] priorities = {PRIORITY_HEALTH};
+    public boolean typeFirst = true;
 
     private E target;
     private double closestSquaredEnemyDistance;
@@ -98,9 +99,11 @@ public final class TargetTracker<E> {
     }
 
     private Comparator<Candidate<E>> comparator() {
-        Comparator<Candidate<E>> chain = Comparator.<Candidate<E>>comparingInt(c -> c.typeWeight());
+        Comparator<Candidate<E>> chain = Comparator.<Candidate<E>>comparingInt(c -> this.typeFirst ? c.typeWeight() : 0);
         for (int priority : this.priorities) {
-            chain = chain.thenComparing(by(priority));
+            if (priority != PRIORITY_TYPE) {
+                chain = chain.thenComparing(by(priority));
+            }
         }
         return chain;
     }

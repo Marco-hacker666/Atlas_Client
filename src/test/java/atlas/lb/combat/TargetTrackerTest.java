@@ -47,4 +47,25 @@ public class TargetTrackerTest {
         assertEquals("ahead-far", sorted.get(1).entity);
         assertEquals("aside", sorted.get(2).entity);
     }
+
+    @Test
+    public void theSecondOrderDecidesBetweenEquals() {
+        TargetTracker<String> tracker = new TargetTracker<String>();
+        tracker.priorities = new int[]{TargetTracker.PRIORITY_HURT_TIME, TargetTracker.PRIORITY_DISTANCE};
+        List<TargetTracker.Candidate<String>> sorted = tracker.targets(Arrays.asList(
+                c("far", true, 2, 3, 1, 0), c("near", true, 20, 1, 1, 0), c("hit", true, 1, 0.5, 1, 4)));
+        assertEquals("near", sorted.get(0).entity);
+        assertEquals("far", sorted.get(1).entity);
+        assertEquals("hit", sorted.get(2).entity);
+    }
+
+    @Test
+    public void withoutPlayersFirstAMobMayComeFirst() {
+        TargetTracker<String> tracker = new TargetTracker<String>();
+        tracker.typeFirst = false;
+        tracker.priorities = new int[]{TargetTracker.PRIORITY_DISTANCE, TargetTracker.PRIORITY_TYPE};
+        List<TargetTracker.Candidate<String>> sorted = tracker.targets(Arrays.asList(
+                c("player", true, 20, 3, 1, 0), c("zombie", false, 20, 1, 1, 0)));
+        assertEquals("zombie", sorted.get(0).entity);
+    }
 }

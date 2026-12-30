@@ -295,6 +295,7 @@ public final class ModuleDocs {
         help("AutoRod", "on-using-item", "正在使用物品或格擋時也甩。");
         d("AutoWeapon", "攻擊時自動切換最佳武器。");
         help("AutoWeapon", "wait-ticks", "開始打一個敵人後，隔這麼多 tick（每次隨機差一點）才換武器；之前那幾下用手上的東西打。0 = 第一下的同一瞬間就換，比較不像真人。");
+        help("AutoWeapon", "before-first-hit", "Silent Aura 的目標快要進到攻擊距離（差 1.5 格）時就先換好武器，不用等第一下打完。剛放過方塊的半秒內不換。");
         d("Arrows", "在畫面邊緣指示畫面外的玩家。");
         d("ModSpoofer", "偽造客戶端品牌封包。");
         d("PingSpoof", "偽造延遲以製造封包延遲效果。");
@@ -1214,7 +1215,7 @@ public final class ModuleDocs {
         g("KillAuraLB",
                 h("一般", "Technique", "MinCPS", "MaxCPS", "MaxPerTick", "MissCooldown", "NearMiss*"),
                 h("距離", "RangeIncrease", "RangeDrift", "LagAware*", "ThroughWallsRange", "ScanRangeIncrease*"),
-                h("目標", "TargetFOV", "HurtTime", "Priority", "Players", "Mobs", "Animals", "Golems", "Silverfish",
+                h("目標", "TargetFOV", "HurtTime", "Priority", "ThenBy", "PlayersFirst", "Players", "Mobs", "Animals", "Golems", "Silverfish",
                         "Bosses", "Teams", "BotCheck"),
                 h("轉頭", "AngleSmooth", "MovementCorrection", "ResetThreshold", "TicksUntilReset", "RotationTiming",
                         "ThroughWalls", "LazyRotation"),
@@ -1501,9 +1502,16 @@ public final class ModuleDocs {
         help("TellyRecorder", "only-when-clicking", "最近 1 秒內有揮手或按著攻擊鍵才錄：真的在打，不是只站在人旁邊。");
         help("KillAuraLB", "RangeDrift", "第一下要等到比攻擊距離短多少以內才打（隨機，0 到這個值）。目標每次進出這個距離就重抽一次，所以開打的距離不會每次都一樣。只會變短，不會變長。0 = 關。");
         help("KillAuraLB", "RangeIncrease", "攻擊距離 = 3.0 + 這個值。LB 預設 1.0 也就是 4 格，會檢查距離的伺服器請調低。");
+        help("KillAuraLB", "ThroughWallsRange", "隔著方塊也打得到的距離（不會超過攻擊距離）。0 = 只打看得到的人。真的滑鼠點不到方塊後面，會檢查的伺服器請保持 0。");
+        help("KillAuraLB", "ThenBy", "Priority 分不出高下時，再用這個比。None = 不比。");
+        help("KillAuraLB", "PlayersFirst", "同時有玩家和怪物時先選玩家。關掉就全部一起按 Priority 比。");
+        help("KillAuraLB", "RotationTiming", "Normal：一直瞄著。Snap：快要出手才轉過去。OnTick：只在出手那一瞬間轉過去再轉回來，每一下多送兩個轉頭封包，Grim 會抓（Timer）。");
+        help("KillAuraLB", "KeepSprint", "打中人不減速。只在 AttackPath = Packet 時有用；其他兩種請用 KeepSprint 模組。");
+        help("KillAuraLB", "IgnoreOpenInventory", "開著背包或箱子也繼續打。AttackPath = Input 時沒有這個選項：開著畫面不能點人。");
+        help("KillAuraLB", "Blink", "放下劍打人、再舉起來之前，先扣住送出的封包最多這麼多 tick，伺服器幾乎看不到劍放下來。0 = 不用。");
         help("KillAuraLB", "MovementCorrection", "Off：照鏡頭走。Strict：照伺服器朝向走。Silent：連按鍵方向一起轉。ChangeLook：鏡頭跟著瞄準轉。");
         help("KillAuraLB", "AutoBlocking", "LB 的自動格擋：兩下之間舉劍，打之前放下。");
-        help("KillAuraLB", "FightBot", "自動走位：走到目標視線外的側邊，還沒到點擊時就後退。");
+        help("KillAuraLB", "FightBot", "自動走位：走到目標視線外的側邊。RunawayOnCooldown 開著時，打中後到他能再受傷之前會先退開。");
         help(ka, "auto-block", "自動格擋方式。Yuri-Hypixel：3 格內兩下之間舉劍一 tick，8 CPS。Yuri-Legit：自己 hurtTime 6-10 且目標 3 格內時按住右鍵，5 CPS。Yuri-NCP：每 tick 先放下、移動封包後再舉。Yuri-Vanilla：每 tick 送格擋封包。LEGIT：只在對方面向你、正在揮劍（或你剛被打）時才 block hit——打完立刻舉劍、下一下之前放下，不降 CPS；對方沒威脅就不格擋，跑得快。SameTick：要點的那 tick 先放下、打、立刻再舉，其餘時間舉著；離開揮手距離就放下。");
         help(ka, "LegitThreat", "LEGIT 什麼時候算「有危險」才舉劍。Look（建議，參考 LiquidBounce NextGen）：敵人的準心真的對著你（他的視線在攻擊距離內打到你、中間沒有牆）才擋，擋得少、跑得快。Swing：舊的判斷，你剛被打，或敵人在 3.6 格內面向你（60 度內）在揮手；打架時幾乎一直成立。");
         help(ka, "LegitTolerance", "Look 判斷時把你的身體放大幾格。越大越早舉劍、擋得越多；0.3 是 NextGen 的預設。");

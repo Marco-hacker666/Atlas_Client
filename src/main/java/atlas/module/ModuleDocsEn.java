@@ -344,6 +344,7 @@ final class ModuleDocsEn {
         d("AutoGapple", "Eats a golden apple when health falls below a percentage.");
         d("AutoTool", "Switches to the best tool for the block being mined.");
         help("AutoWeapon", "wait-ticks", "Ticks (a little more or less each time) after a fight with an enemy starts before the slot changes; the hits before that go with what is in hand. 0 = in the same instant as the first hit, which no hand does.");
+        help("AutoWeapon", "before-first-hit", "The weapon is taken when the target of Silent Aura is 1.5 blocks from being in reach, not after the first hit. Not within half a second of placing a block.");
 
         help("Blink", "long-first", "LONG: ticks of movement that go out at once when it ends; the rest follows slowly. Grim 18, NCP up to 80. Intave takes no slow release: 40 there, and hold for one second only.");
         help("Blink", "long-per-tick", "LONG: how many follow each tick. Stand still until it has caught up.");
@@ -1087,6 +1088,11 @@ final class ModuleDocsEn {
         help("KillAuraLB", "RangeDrift", "How much shorter than the reach the first hit may wait for (random, 0 to this). Drawn again each time the target crosses it, so the aura does not start at the same distance every time. Only ever shorter. 0 = off.");
         help("KillAuraLB", "RangeIncrease", "Reach = 3.0 + this. LiquidBounce's default 1.0 means 4.0 blocks: lower it for servers that check reach.");
         help("KillAuraLB", "ThroughWallsRange", "Reach for a target behind a block (never more than the reach).");
+        help("KillAuraLB", "ThenBy", "Decides between targets that Priority finds equal. None: nothing more.");
+        help("KillAuraLB", "PlayersFirst", "A player before any mob. Off: everybody is compared by Priority alone.");
+        help("KillAuraLB", "KeepSprint", "No slowing down by a hit. Works with AttackPath Packet only; for the other two there is the KeepSprint module.");
+        help("KillAuraLB", "IgnoreOpenInventory", "Goes on hitting with the inventory or a chest open. Not there with AttackPath Input: nobody can click with a screen open.");
+        help("KillAuraLB", "Blink", "From lowering the sword for a hit until it is up again, what is sent waits up to this many ticks, so the server hardly sees it down. 0 = off.");
         help("KillAuraLB", "AngleSmooth", "How each tick turns: Linear (degrees a tick), Sigmoid, Interpolation (Bezier/sigmoid ease), Acceleration (turn rate built up from the last tick's), AimAssist (Atlas's AimAssist Smooth turn and aim point, using the AimAssist module's own speeds, smoothing, lead and multipoint; AimAssist itself can stay off), Tracking, Noise (speed and aim point drift with a smooth noise; the turn speeds up and slows down), Noise-React (reacts a few ticks late, swings like a spring, small tremor), Recorded (your own aim from the Recorder's aim files, matched by how far off you are).");
         help("KillAuraLB", "Noise-AimSpeed", "Noise: the top turn speed, degrees a tick, drawn per target in this range.");
         help("KillAuraLB", "Noise-Acceleration", "Noise: how much the turn speed may change in one tick. Lower is smoother and slower to start.");
@@ -1110,12 +1116,12 @@ final class ModuleDocsEn {
         help("TellyRecorder", "aim-fov", "Only record ticks where your look is within this many degrees of the target, so looking away teaches nothing.");
         help("TellyRecorder", "only-when-clicking", "Only record when you swung or held the attack key in the last second: fighting, not just standing near someone.");
         help("KillAuraLB", "MovementCorrection", "Off: walk by the camera. Strict: walk along the server yaw. Silent: also turn the walk keys. ChangeLook: the camera follows the aim.");
-        help("KillAuraLB", "RotationTiming", "Normal: aim all the time. Snap: aim only when a click will come as it arrives. OnTick: turn only on the click (look packets there and back).");
+        help("KillAuraLB", "RotationTiming", "Normal: aim all the time. Snap: aim only when a click will come as it arrives. OnTick: turn only on the click, with two more look packets for each hit; Grim notices (Timer).");
         help("KillAuraLB", "Raycast", "What a click hits along the look: None (the target), Enemy (an enemy in the way), All (anything in the way).");
         help("KillAuraLB", "Criticals", "Smart: hold a click while a jump is about to fall into a crit. Always: click only on a crit. Ignore: never wait.");
         help("KillAuraLB", "AutoBlocking", "LiquidBounce's auto block: raise the sword between clicks, lower it to hit.");
         help("KillAuraLB", "FailSwing", "Swings at the air at an enemy just out of reach, for the look of it.");
-        help("KillAuraLB", "FightBot", "Walks for you: to a spot beside the target out of its view, backing off while no click is due.");
+        help("KillAuraLB", "FightBot", "Walks for you: to a spot beside the target out of its view. With RunawayOnCooldown it backs off after a hit until he can be hurt again.");
         help("KillAuraLB", "RangeIndicator", "Draws your reach around your feet.");
         help("KillAuraLB", "TargetRender", "Marks the target: Legacy, Circle, GlowingCircle or Ghost.");
         help(ka, "auto-block", "How it blocks. Yuri-Hypixel: within 3 blocks the sword is up one tick between hits, 8 CPS. Yuri-Legit: right click held while your hurt time is 6-10 and the target within 3 blocks, 5 CPS. Yuri-NCP: let go before each tick, block after the movement packet. Yuri-Vanilla: a block packet every tick. LEGIT: block hits only while the target can hit back (facing you and swinging, or you were just hit): raised right after a hit, lowered before the next, CPS unchanged; no threat, no blocking, full speed. SameTick: on a click tick lower, hit and raise again at once; blocking between clicks; lowered out of swing range.");

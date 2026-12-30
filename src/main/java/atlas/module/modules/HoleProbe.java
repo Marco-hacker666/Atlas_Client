@@ -87,7 +87,7 @@ final class HoleProbe {
 
     private final Map<String, ProbeProgress> seen = new HashMap<String, ProbeProgress>();
 
-    private boolean hit;
+    private volatile boolean hit;
     private float fell;
     private int tries;
     private int heals;
@@ -333,6 +333,8 @@ final class HoleProbe {
         }
     }
 
+    private static final int GAME_MODE = 3;
+
     void packet(PacketEvent event) {
         this.build.packet(event);
         if (this.stage != Stage.OFF && trip < 0 && event.getType() == EventType.RECEIVE && event.getPacket() instanceof S37PacketStatistics) {
@@ -347,6 +349,8 @@ final class HoleProbe {
         }
         if (this.stage == Stage.GO || this.stage == Stage.WATCH) {
             Replies.note(this.replies, event.getPacket(), System.currentTimeMillis());
+            this.hit |= event.getPacket() instanceof net.minecraft.network.play.server.S2BPacketChangeGameState
+                    && ((net.minecraft.network.play.server.S2BPacketChangeGameState) event.getPacket()).getGameState() == GAME_MODE;
         }
         boolean known = now.receive(event);
         if (!known && event.getPacket() instanceof S08PacketPlayerPosLook && (this.stage == Stage.GO || this.stage == Stage.WATCH) && !this.back) {

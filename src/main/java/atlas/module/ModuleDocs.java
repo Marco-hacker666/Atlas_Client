@@ -684,7 +684,7 @@ public final class ModuleDocs {
         help("Fly", "fall-safe", "先算血量夠不夠，落地會死的話就少疊幾次。快捷欄有水桶就不算落地的傷害。");
         help("Fly", "ncp-speed", "NCP_FLY：每一段第一格時間衝幾格，之後自己慢下來。3 = 平均每秒約 13 格，9 = 約 30 格。太快會來不及轉彎。");
         help("Fly", "ncp-packets", "NCP_FLY：停在空中時每格時間多送幾個空封包。2 = 停約 1 秒，1 = 約 1.5 秒，0 = 約 3 秒。");
-        help("Fly", "probe-set", "PROBE：測哪一組。MOVES = 19 種移動（約 3 分鐘）；CLOCK = 時間和延遲，例如存時間、停止回應幾秒；PACKETS = 多送、亂送、換順序的封包，最容易被當成改過的客戶端，最後再測；BLOCKS = 放方塊和挖方塊；IDEAS = 17 個概念，每個都是反作弊可能理所當然相信的事，例如「誤差小就沒關係」「安靜就是網路差」「他可能在別的環境」；SWITCHES = 找 Disabler：做了某件事（切換快捷欄、開始挖、不回答確認、剛被拉回）之後，用物品全速跑、飄、加快時間會不會就不管了，要帶一把劍；LIMITS = 量尺：跳多高、跑多快、落多慢、時間加多少還不會被拉回，由小到大各量一次（約 2 分鐘），結果可以拿來調模組；PUSHES = 用自己的火焰彈測「先不回答確認」有沒有用，不用找朋友，約 1 分鐘：快捷欄放 8 顆火焰彈，滿血、吃飽，站在平地，前方留 14 格。每次會扣幾顆心，血不夠時會自己等回血再繼續；ALL = 全部，約 17 分鐘。");
+        help("Fly", "probe-set", "PROBE：測哪一組。MOVES = 19 種移動（約 3 分鐘）；CLOCK = 時間和延遲，例如存時間、停止回應幾秒；PACKETS = 多送、亂送、換順序的封包，最容易被當成改過的客戶端，最後再測；BLOCKS = 放方塊和挖方塊；IDEAS = 17 個概念，每個都是反作弊可能理所當然相信的事，例如「誤差小就沒關係」「安靜就是網路差」「他可能在別的環境」；SWITCHES = 找 Disabler：做了某件事（切換快捷欄、開始挖、不回答確認、剛被拉回）之後，用物品全速跑、飄、加快時間會不會就不管了，要帶一把劍；LIMITS = 量尺：跳多高、跑多快、落多慢、時間加多少還不會被拉回，由小到大各量一次（約 2 分鐘），結果可以拿來調模組；PUSHES = 用自己的火焰彈測「先不回答確認」有沒有用，不用找朋友，約 1 分鐘：快捷欄放 8 顆火焰彈，滿血、吃飽，站在平地，前方留 14 格。每次會扣幾顆心，血不夠時會自己等回血再繼續；FOLLOW_UP = 追第一次在 Polar 上過關的那幾項能做到多大：用物品全速走 3 秒、邊全速走邊吃到吃完（伺服器說吃完才算過）、存時間之後 2 倍和 3 倍速、空中停 3 秒、不回答時空中跳、在空中來回飄 3 秒、飄 11 格再放一個方塊（看伺服器知不知道你在那裡），約 2 分鐘，要帶一把劍、方塊和食物（肚子要餓，或帶金蘋果），前方留 23 格；ALL = 全部，約 19 分鐘。");
         help("Fly", "probe-again", "PROBE：打開 = 把這一組在這個伺服器的進度清掉，從頭再測一次。清掉後會自己關回去。");
         help("Fly", "probe-odd-packets", "PROBE：連一般遊戲不可能送出的封包也測（PACKETS 大部分、SWITCHES 和 IDEAS 的一部分）。有些反作弊看到一次就封鎖，例如 Intave；只用不怕被封的帳號開。預設關閉，這些項目會跳過。");
         help("Fly", "probe-only", "PROBE：只測這一組裡的第幾項，測過的也會再測一次，0 = 全部。想再確認某一項時用。");
@@ -980,6 +980,7 @@ public final class ModuleDocs {
         help("Disabler", "shield-quiet", "GRIM、INTAVE：最後一次被打之後多久（毫秒）才恢復回答。");
         help("Disabler", "shield-most", "GRIM、INTAVE：最多連續多久（毫秒）不回答。太久可能被當成斷線。");
         help("Disabler", "take-the-last", "GRIM、INTAVE：恢復時吃下最後那一次擊退，連一筆紀錄都不留。如果那一下會把你推下去，就等你走到安全的地方；到 shield-most 還不安全就不吃，留 1 筆紀錄。關閉 = 完全不吃，每次留 1 筆紀錄。HAWK：開啟 = 用跳的回應，關閉 = 完全不吃，每一下留 1 筆紀錄，挖床時用。");
+        help("Disabler", "let-go", "恢復回答時擊退怎麼吃。ALL_AT_ONCE = 先全部回答，再吃最後一下（以前的做法）；PUSH_FIRST = 回答到最後那一下就馬上吃，剩下的下一刻再回答；ONE_BY_ONE = 每一下都在回答它的那一刻吃，一下都不跳過，會被推比較遠；在虛空上會把你推下去的那一下會等到安全的地方，等不到就跳過。AUTO = POLAR_UNTESTED 用 ONE_BY_ONE，而且最多存 3 下、5 秒，跟在那裡能用的 STORED_KNOCKBACK 一樣；其他反作弊用 ALL_AT_ONCE。");
         help("Disabler", "double-hit", "NCP：用傷害只有 1 的東西打人（空手、方塊、擊退棒）時，距離和角度都不檢查：背對他、隔 6 格都打得到，擊退照算。劍沒有用。每次發動至少留 1 筆紀錄，打太多會被踢，所以最多連打 10 下，之後每 2.5 秒補 1 下。伺服器要是 1.8。");
         help("Disabler", "hit-everyone", "NCP：雙擊時連周圍 5.7 格內的其他敵人一起打，同一刻全部擊退（隊友、好友、假人除外）。用擊退棒可以一次推下一群人。");
         help("Disabler", "his-past", "HAWK：別人的位置晚這麼多毫秒才顯示，延遲也一起變高，Hawk 就承認你打他剛才的位置。網路快的人設 300，逃跑的人在 5.8 格外還打得到；延遲已經 200 以上的人設 100 就好，加起來超過 6 格伺服器不收。開了之後大約 10 秒內慢慢生效。0 = 關閉。");
@@ -1148,7 +1149,7 @@ public final class ModuleDocs {
                 h("重複檢查", "DuplicateInWorld", "DuplicateInTab", "DuplicateCompareMode"),
                 h("處理", "RemoveFromWorld", "Remove-Interval", "Debug"));
         g("Disabler",
-                h("測過的（先選反作弊）", "against", "no-knockback", "no-explosions", "only-at-edges", "shield-*", "take-the-last", "double-hit", "hit-everyone", "his-past", "clock*", "saved-dash", "dash-speed"),
+                h("測過的（先選反作弊）", "against", "no-knockback", "no-explosions", "only-at-edges", "shield-*", "take-the-last", "let-go", "double-hit", "hit-everyone", "his-past", "clock*", "saved-dash", "dash-speed"),
                 h("Grim / 通用", "grim-place", "basic-disabler", "no-rotation-disabler", "modify-mode", "only-combat"),
                 h("取消封包", "cancel-*", "c03-no-move"),
                 h("Vulcan", "vulcan-*"),

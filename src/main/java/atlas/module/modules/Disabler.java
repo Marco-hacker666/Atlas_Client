@@ -67,6 +67,8 @@ public class Disabler extends Module {
     public final IntProperty shieldMost = new IntProperty("shield-most", 10000, 1000, 20000, this::shields);
     public final BooleanProperty takeLast = new BooleanProperty("take-the-last", true,
             () -> this.shields() || this.against.getValue() == CheckGaps.HAWK);
+    public final ModeProperty letGo = new ModeProperty("let-go", 0, new String[]{"AUTO", "ALL_AT_ONCE", "PUSH_FIRST", "ONE_BY_ONE"},
+            () -> this.shields() && this.takeLast.getValue());
     public final BooleanProperty doubleHit = new BooleanProperty("double-hit", false, () -> this.against.getValue() == CheckGaps.NCP);
     public final BooleanProperty hitEveryone = new BooleanProperty("hit-everyone", false,
             () -> this.against.getValue() == CheckGaps.NCP && this.doubleHit.getValue());

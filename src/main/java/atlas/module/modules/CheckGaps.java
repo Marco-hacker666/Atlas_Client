@@ -154,7 +154,7 @@ final class CheckGaps {
     }
 
     private boolean leavesOut() {
-        return this.module.noKnockback.getValue() && !on(Fly.class) && !on(LongJump.class)
+        return !(System.currentTimeMillis() - this.blown < TOGETHER && this.pushFirst() != null) && this.module.noKnockback.getValue() && !on(Fly.class) && !on(LongJump.class)
                 && (this.edge || this.shield.up() && !this.pending.isEmpty() || !this.module.onlyEdges.getValue() || this.side() == HAWK);
     }
 
@@ -180,7 +180,11 @@ final class CheckGaps {
     private void arrives(PacketEvent event) {
         Packet<?> packet = event.getPacket();
         int side = this.side();
-        if (packet instanceof S07PacketRespawn) {
+        if (packet instanceof net.minecraft.network.play.server.S32PacketConfirmTransaction
+                && ((net.minecraft.network.play.server.S32PacketConfirmTransaction) packet).getWindowId() == 0) {
+            this.kept.asked(((net.minecraft.network.play.server.S32PacketConfirmTransaction) packet).getActionNumber());
+            this.blown = 0L;
+        } else if (packet instanceof S07PacketRespawn) {
             this.past.offer(event);
             this.hurry = true;
             this.cameBack = this.died;
@@ -196,7 +200,8 @@ final class CheckGaps {
         } else if (side != 0 && side != HAWK && packet instanceof S27PacketExplosion && HeldArrivals.isPush(packet)
                 && this.module.noExplosions.getValue() && this.leavesOut()) {
             this.blownAway((S27PacketExplosion) packet, side);
-        } else if (this.shield.up() && HeldArrivals.isPush(packet)) {
+        } else if (HeldArrivals.isPush(packet)) {
+            this.blown = packet instanceof S27PacketExplosion ? System.currentTimeMillis() : this.blown;
             this.letsThrough();
         } else if (side == HAWK && this.module.hisPast.getValue() > 0 && ofOthers(packet)) {
             this.past.offer(event);
@@ -223,6 +228,8 @@ final class CheckGaps {
                     return;
                 }
                 this.pending.add(packet.func_149149_c(), packet.func_149144_d(), packet.func_149147_e());
+                this.kept.add(packet.func_149149_c(), packet.func_149144_d(), packet.func_149147_e(), false);
+                this.letting = false;
             }
             IAccessorS27PacketExplosion push = (IAccessorS27PacketExplosion) packet;
             push.setField_149152_f(0.0F);
@@ -247,6 +254,8 @@ final class CheckGaps {
         synchronized (this.gate) {
             if (this.raise(System.currentTimeMillis())) {
                 this.pending.set(packet.getMotionX() / 8000.0, packet.getMotionY() / 8000.0, packet.getMotionZ() / 8000.0);
+                this.kept.add(packet.getMotionX() / 8000.0, packet.getMotionY() / 8000.0, packet.getMotionZ() / 8000.0, true);
+                this.letting = false;
                 event.setCancelled(true);
             } else {
                 this.letsThrough();
@@ -267,7 +276,7 @@ final class CheckGaps {
     }
 
     private boolean raise(long now) {
-        return this.raise(now, this.module.shieldMost.getValue());
+        return this.raise(now, this.longest());
     }
 
     private boolean raise(long now, long most) {
@@ -284,6 +293,8 @@ final class CheckGaps {
             this.began = now;
             this.hurry = false;
             this.pending.clear();
+            this.kept.clear();
+            this.letting = false;
         }
         return this.shield.push(now);
     }
@@ -337,9 +348,15 @@ final class CheckGaps {
             this.interrupted = true;
         }
         if (this.shield.up()) {
-            if (this.hurry && (packet instanceof C0FPacketConfirmTransaction || packet instanceof C03PacketPlayer)
+            if (packet instanceof C0APacketAnimation && aimsAtSomebody() && !this.hurry && this.pushFirst() != null) {
+                if (!this.letting) {
+                    this.lowerInSteps();
+                }
+            } else if (this.hurry && (packet instanceof C0FPacketConfirmTransaction || packet instanceof C03PacketPlayer)
                     || packet instanceof C0APacketAnimation && aimsAtSomebody()) {
                 this.lower();
+            } else if (isAttack(packet) && this.letting) {
+                return;
             } else if (isAttack(packet)) {
                 this.hurry = true;
             } else if (isAnswer(packet, !this.answers.isEmpty()) && this.keepBack(event)) {
@@ -404,11 +421,96 @@ final class CheckGaps {
     }
 
     private boolean waits(long now) {
-        if (!this.module.takeLast.getValue() || this.shield.age(now) >= this.module.shieldMost.getValue() || mc.thePlayer == null) {
+        if (!this.module.takeLast.getValue() || this.shield.age(now) >= this.longest() || mc.thePlayer == null) {
             return false;
         }
-        double[] push = this.pending.on(mc.thePlayer.motionX, mc.thePlayer.motionY, mc.thePlayer.motionZ);
+        Boolean onlyTheLast = this.pushFirst();
+        atlas.util.KeptPushes.Push next = onlyTheLast == null ? null : this.kept.peek(onlyTheLast);
+        double[] push = next != null ? next.on(mc.thePlayer.motionX, mc.thePlayer.motionY, mc.thePlayer.motionZ)
+                : this.pending.on(mc.thePlayer.motionX, mc.thePlayer.motionY, mc.thePlayer.motionZ);
         return push != null && !KnockbackMerge.landsWell(push[0], push[1], push[2], DROP);
+    }
+
+    private final atlas.util.KeptPushes kept = new atlas.util.KeptPushes();
+    private volatile boolean letting;
+    private volatile long blown;
+    private static final long TOGETHER = 300L;
+    private int took;
+    private static final int ALL_AT_ONCE = 1;
+    private static final int PUSH_FIRST = 2;
+
+    private Boolean pushFirst() {
+        int how = this.module.letGo.getValue();
+        if (!this.module.takeLast.getValue() || how == ALL_AT_ONCE || how == 0 && this.side() != POLAR) {
+            return null;
+        }
+        return how == PUSH_FIRST;
+    }
+
+    private static final int CAREFUL_PUSHES = 3;
+    private static final int CAREFUL_MS = 5000;
+
+    private boolean careful() {
+        return this.side() == POLAR && this.module.letGo.getValue() == 0 && this.module.takeLast.getValue();
+    }
+
+    private int longest() {
+        return this.careful() ? Math.min(CAREFUL_MS, this.module.shieldMost.getValue()) : this.module.shieldMost.getValue();
+    }
+
+    private void lowerInSteps() {
+        Boolean onlyTheLast = this.pushFirst();
+        synchronized (this.gate) {
+            atlas.util.KeptPushes.Push push = onlyTheLast == null || !mc.isCallingFromMinecraftThread() || mc.thePlayer.getHealth() <= 0.0F ? null
+                    : this.kept.peek(onlyTheLast);
+            if (push == null || push.question() == null || !this.answeredUpTo(push.question())) {
+                this.letOut();
+                return;
+            }
+            double[] speed = push.on(mc.thePlayer.motionX, mc.thePlayer.motionY, mc.thePlayer.motionZ);
+            if (!KnockbackMerge.landsWell(speed[0], speed[1], speed[2], DROP)) {
+                if (!this.letting || this.shield.age(System.currentTimeMillis()) >= this.longest()) {
+                    this.letOut();
+                }
+                return;
+            }
+            this.kept.next(onlyTheLast);
+            this.took = mc.thePlayer.ticksExisted;
+            Packet<?> packet;
+            while ((packet = this.answers.poll()) != null) {
+                if (this.line != null && this.line == connection()) {
+                    PacketUtil.sendPacketNoEvent(packet);
+                }
+                if (answers(packet, push.question())) {
+                    break;
+                }
+            }
+            if (this.kept.isEmpty()) {
+                this.pending.clear();
+            }
+            this.letting = true;
+            this.push(speed);
+        }
+    }
+
+    private boolean answeredUpTo(int question) {
+        for (Packet<?> packet : this.answers) {
+            if (answers(packet, question)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean answers(Packet<?> packet, int question) {
+        return packet instanceof C0FPacketConfirmTransaction && ((C0FPacketConfirmTransaction) packet).getWindowId() == 0
+                && ((C0FPacketConfirmTransaction) packet).getUid() == question;
+    }
+
+    private void push(double[] speed) {
+        this.ours = true;
+        mc.thePlayer.setVelocity(speed[0], speed[1], speed[2]);
+        this.ours = false;
     }
 
     private void lower() {
@@ -427,6 +529,8 @@ final class CheckGaps {
         }
         this.shield.down(System.currentTimeMillis());
         this.hurry = false;
+        this.letting = false;
+        this.kept.clear();
         PendingPush left = this.pending;
         this.pending = new PendingPush();
         if (!here || !this.module.takeLast.getValue()) {
@@ -446,9 +550,7 @@ final class CheckGaps {
         }
         double[] push = left.on(mc.thePlayer.motionX, mc.thePlayer.motionY, mc.thePlayer.motionZ);
         if (push != null && KnockbackMerge.landsWell(push[0], push[1], push[2], DROP)) {
-            this.ours = true;
-            mc.thePlayer.setVelocity(push[0], push[1], push[2]);
-            this.ours = false;
+            this.push(push);
         }
     }
 
@@ -499,9 +601,13 @@ final class CheckGaps {
         long now = System.currentTimeMillis();
         int side = this.side();
         this.ours = false;
-        if (this.shield.up() && (this.hurry || !shields(side) || side != this.raisedFor || this.shield.over(now) && !this.waits(now)
-                && !(this.dash.spends() && this.shield.age(now) < this.shield.most() + SHORTLY))) {
+        if (this.shield.up() && (this.hurry || !shields(side) || side != this.raisedFor)) {
             this.lower();
+        } else if (this.shield.up() && (this.letting || (this.shield.over(now) || this.careful() && this.kept.size() >= CAREFUL_PUSHES) && !this.waits(now)
+                && !(this.dash.spends() && this.shield.age(now) < this.shield.most() + SHORTLY))) {
+            if (!this.letting || mc.thePlayer.ticksExisted != this.took) {
+                this.lowerInSteps();
+            }
         }
         this.edge = side != 0 && this.module.onlyEdges.getValue() && atAnEdge();
         this.pastTick(side, now);
@@ -599,6 +705,9 @@ final class CheckGaps {
             this.answers.clear();
             this.shield.down(System.currentTimeMillis());
             this.pending.clear();
+            this.kept.clear();
+            this.letting = false;
+            this.blown = 0L;
         }
         this.past.forget();
         synchronized (this.beats) {

@@ -669,7 +669,8 @@ public class ServerFingerprint extends Module {
             }
             writer.println(csvRow());
             writer.flush();
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("ServerFingerprint.writeCsv", swallowed);
         } finally {
             if (writer != null) {
                 writer.close();
@@ -742,7 +743,8 @@ public class ServerFingerprint extends Module {
             writer = new PrintWriter(new FileWriter(this.logTarget, true));
             writer.print(text);
             writer.flush();
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("ServerFingerprint.writeLog", swallowed);
         } finally {
             if (writer != null) {
                 writer.close();

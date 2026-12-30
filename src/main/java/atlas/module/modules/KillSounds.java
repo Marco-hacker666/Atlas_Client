@@ -135,7 +135,8 @@ public class KillSounds extends Module {
                             }
                             gain.setValue(db);
                         }
-                    } catch (Exception ignored) {
+                    } catch (Exception swallowed) {
+                        atlas.util.Swallowed.note("KillSounds.run", swallowed);
                     }
                     clip.start();
                     long waitMs = clip.getMicrosecondLength() / 1000L + 200L;
@@ -145,7 +146,8 @@ public class KillSounds extends Module {
                         } catch (InterruptedException ignored) {
                         }
                     }
-                } catch (Exception ignored) {
+                } catch (Exception swallowed) {
+                    atlas.util.Swallowed.note("KillSounds.run#2", swallowed);
                 } finally {
                     try {
                         if (clip != null) {

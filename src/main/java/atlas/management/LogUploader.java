@@ -69,7 +69,8 @@ public final class LogUploader {
                     return object.get(SETTING).getAsBoolean();
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("LogUploader.readSetting", swallowed);
         }
         return false;
     }
@@ -165,7 +166,8 @@ public final class LogUploader {
                 dir.mkdirs();
             }
             java.nio.file.Files.write(NOTICE_FILE.toPath(), "shown\n".getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("LogUploader.notice", swallowed);
         }
     }
 }

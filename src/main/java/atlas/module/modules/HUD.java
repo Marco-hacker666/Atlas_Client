@@ -1421,7 +1421,8 @@ public class HUD extends Module {
             }
 
             GlStateManager.popMatrix();
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("HUD.renderNotifications", swallowed);
         }
     }
 

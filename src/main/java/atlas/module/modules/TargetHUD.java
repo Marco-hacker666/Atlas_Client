@@ -772,7 +772,8 @@ public class TargetHUD extends Module {
             try {
                 GlStateManager.color(1.0F, 1.0F, 1.0F, alpha);
                 GuiInventory.drawEntityOnScreen(x + 20, y + 34, 14, 0, 0, (EntityPlayer) entity);
-            } catch (Exception ignored) {
+            } catch (Exception swallowed) {
+                atlas.util.Swallowed.note("TargetHUD.drawClassicPanelStyle", swallowed);
             }
         } else if (this.headTexture != null) {
             GlStateManager.color(1.0F, 1.0F, 1.0F, alpha);
@@ -1626,7 +1627,8 @@ public class TargetHUD extends Module {
             rm.setRenderShadow(true);
             RenderHelper.disableStandardItemLighting();
             GlStateManager.popMatrix();
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("TargetHUD.drawEntityOnScreen", swallowed);
         }
     }
 

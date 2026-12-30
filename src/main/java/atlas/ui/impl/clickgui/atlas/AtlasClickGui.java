@@ -2547,6 +2547,7 @@ public class AtlasClickGui extends GuiScreen {
             this.descriptionOpen = null;
         }
         this.selected = module;
+        atlas.module.Basics.reveal(property);
         List<Property<?>> shown = propertiesOf(module);
         int index = shown.indexOf(property);
         if (index < 0) {

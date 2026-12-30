@@ -97,7 +97,8 @@ public class AutoPlay extends Module {
                     }
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("AutoPlay.extractPlayCommand", swallowed);
         }
         return null;
     }

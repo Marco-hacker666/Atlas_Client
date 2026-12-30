@@ -100,7 +100,8 @@ public class BedWars extends Module {
                 int distance = 0;
                 try {
                     distance = (int) mc.thePlayer.getDistanceToEntity(player);
-                } catch (Exception ignored) {
+                } catch (Exception swallowed) {
+                    atlas.util.Swallowed.note("BedWars.onTick", swallowed);
                 }
                 this.notify(name + " &fis holding " + key + " &7(" + distance + "m)&r");
             }
@@ -203,7 +204,8 @@ public class BedWars extends Module {
         if (this.sound.getValue()) {
             try {
                 SoundUtil.playSound("note.pling");
-            } catch (Exception ignored) {
+            } catch (Exception swallowed) {
+                atlas.util.Swallowed.note("BedWars.notify", swallowed);
             }
         }
     }

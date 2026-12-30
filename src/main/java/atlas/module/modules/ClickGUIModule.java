@@ -6,7 +6,6 @@ import atlas.property.properties.ColorProperty;
 import atlas.property.properties.FloatProperty;
 import atlas.property.properties.IntProperty;
 import atlas.property.properties.ModeProperty;
-import atlas.ui.impl.clickgui.normal.ClickGuiScreen;
 import atlas.ui.impl.clickgui.atlas.AtlasClickGui;
 import atlas.ui.impl.clickgui.glide.GlideClickGui;
 import atlas.ui.impl.clickgui.slinky.SlinkyClickGui;
@@ -35,7 +34,8 @@ public class ClickGUIModule extends Module {
 
     public ModeProperty accentColor = new ModeProperty("Color", 0, COLOR_NAMES);
 
-    public ModeProperty style = new ModeProperty("Style", 1, new String[]{"Normal", "Atlas", "Panel", "Slinky", "Glide"});
+    public ModeProperty style = new ModeProperty("Style", 1, new String[]{"Normal", "Atlas", "Panel", "Slinky", "Glide"})
+            .retire("Atlas", "Normal");
 
     public ColorProperty slinkyAccent = new ColorProperty("slinky-accent", 0xDD4747, () -> this.style.getValue() == 3);
 
@@ -94,6 +94,9 @@ public class ClickGUIModule extends Module {
     }
 
     public GuiScreen getSelectedGui() {
+        if (style.getValue() == 0) {
+            style.setValue(1);
+        }
         if (style.getValue() == 4) {
             return GlideClickGui.getInstance();
         }
@@ -103,14 +106,11 @@ public class ClickGUIModule extends Module {
         if (style.getValue() == 2) {
             return atlas.ui.impl.clickgui.panel.PanelClickGui.getInstance();
         }
-        if (style.getValue() == 1) {
-            return AtlasClickGui.getInstance();
-        }
-        return ClickGuiScreen.getInstance();
+        return AtlasClickGui.getInstance();
     }
 
     public static boolean isClickGui(GuiScreen screen) {
-        return screen instanceof ClickGuiScreen || screen instanceof AtlasClickGui
+        return screen instanceof AtlasClickGui
                 || screen instanceof atlas.ui.impl.clickgui.panel.PanelClickGui || screen instanceof SlinkyClickGui
                 || screen instanceof GlideClickGui || atlas.ui.look.LookScreen.isMenu(screen);
     }

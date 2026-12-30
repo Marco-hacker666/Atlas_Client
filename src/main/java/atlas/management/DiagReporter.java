@@ -71,7 +71,8 @@ final class DiagReporter {
             for (String s : chosen) {
                 sb.append(s).append('\n');
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable swallowed) {
+            atlas.util.Swallowed.note("DiagReporter.environment", swallowed);
         }
         return sb.toString();
     }
@@ -95,14 +96,16 @@ final class DiagReporter {
             try {
                 String text = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
                 send(sid, player, "crash", f.getName(), text);
-            } catch (Exception ignored) {
+            } catch (Exception swallowed) {
+                atlas.util.Swallowed.note("DiagReporter.sessionStart", swallowed);
             }
             newest = Math.max(newest, f.lastModified());
         }
         if (newest > seen) {
             try {
                 Files.write(CRASH_SEEN.toPath(), Long.toString(newest).getBytes(StandardCharsets.UTF_8));
-            } catch (Exception ignored) {
+            } catch (Exception swallowed) {
+                atlas.util.Swallowed.note("DiagReporter.sessionStart#2", swallowed);
             }
         }
     }
@@ -239,7 +242,8 @@ final class DiagReporter {
                 return Long.parseLong(new String(Files.readAllBytes(CRASH_SEEN.toPath()), StandardCharsets.UTF_8)
                         .trim());
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("DiagReporter.crashSeen", swallowed);
         }
         return System.currentTimeMillis() - CRASH_AGE_MS;
     }

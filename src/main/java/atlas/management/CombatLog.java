@@ -118,7 +118,8 @@ public final class CombatLog {
                     ATTACKS.add(new Attack(target, slot));
                 }
             }
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException swallowed) {
+            atlas.util.Swallowed.note("CombatLog.sent", swallowed);
         }
     }
 
@@ -135,7 +136,8 @@ public final class CombatLog {
             } else if (packet instanceof S09PacketHeldItemChange) {
                 slot = ((S09PacketHeldItemChange) packet).getHeldItemHotbarIndex();
             }
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException swallowed) {
+            atlas.util.Swallowed.note("CombatLog.received", swallowed);
         }
     }
 

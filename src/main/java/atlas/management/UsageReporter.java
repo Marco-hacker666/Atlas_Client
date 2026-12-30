@@ -287,7 +287,8 @@ public final class UsageReporter {
         try {
             d.addProperty("forge", net.minecraftforge.common.ForgeVersion.getVersion());
             d.addProperty("mods", net.minecraftforge.fml.common.Loader.instance().getModList().size());
-        } catch (Throwable ignored) {
+        } catch (Throwable swallowed) {
+            atlas.util.Swallowed.note("UsageReporter.details", swallowed);
         }
         try {
             atlas.module.modules.ClickGUIModule gui = Atlas.moduleManager == null ? null
@@ -296,7 +297,8 @@ public final class UsageReporter {
             if (gui != null) {
                 d.addProperty("menu style", gui.style.getModeString());
             }
-        } catch (Throwable ignored) {
+        } catch (Throwable swallowed) {
+            atlas.util.Swallowed.note("UsageReporter.details#2", swallowed);
         }
         d.addProperty("phone", atlas.util.render.MobileSafe.active());
         return d;

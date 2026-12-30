@@ -31,7 +31,8 @@ public class FastUse extends Module {
     private void resetTimer() {
         try {
             atlas.util.TimerControl.release(this);
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("FastUse.resetTimer", swallowed);
         }
     }
 

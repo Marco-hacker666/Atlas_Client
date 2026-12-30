@@ -87,7 +87,8 @@ public class SpeedMine extends Module implements FastMine.Helper {
         super("SpeedMine", false);
         try {
             Nan0EventRegister.register(MinecraftForge.EVENT_BUS, new ForgeHook(this));
-        } catch (Throwable ignored) {
+        } catch (Throwable swallowed) {
+            atlas.util.Swallowed.note("SpeedMine.SpeedMine", swallowed);
         }
     }
 

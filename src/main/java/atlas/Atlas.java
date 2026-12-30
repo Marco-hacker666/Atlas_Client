@@ -16,7 +16,6 @@ import atlas.module.modules.Hotbar;
 import atlas.module.modules.*;
 import atlas.property.Property;
 import atlas.property.PropertyManager;
-import atlas.ui.impl.clickgui.normal.ClickGuiScreen;
 import atlas.util.font.FontManager;
 import org.lwjgl.opengl.Display;
 
@@ -406,7 +405,6 @@ public class Atlas {
         FontManager.initializeFonts();
 
         atlas.ui.impl.mainmenu.TextImage.warmUp();
-        ClickGuiScreen.getInstance();
 
         atlas.management.Shutdown.register(atlas.management.Shutdown.Stage.SAVE_CONFIG, "config", () -> {
             if (startupLoadFailed && Config.lastConfig == null) {

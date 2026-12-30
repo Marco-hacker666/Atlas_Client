@@ -216,7 +216,8 @@ public final class RawTrack {
                     && ((S12PacketEntityVelocity) packet).getEntityID() == mc.thePlayer.getEntityId()) {
                 taken((S12PacketEntityVelocity) packet);
             }
-        } catch (RuntimeException ignored) {
+        } catch (RuntimeException swallowed) {
+            atlas.util.Swallowed.note("RawTrack.received", swallowed);
         }
     }
 

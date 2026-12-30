@@ -267,7 +267,8 @@ public class BedDefender extends Module {
         } else {
             try {
                 mc.getNetHandler().addToSendQueue(new C0APacketAnimation());
-            } catch (Exception ignored) {
+            } catch (Exception swallowed) {
+                atlas.util.Swallowed.note("BedDefender.onTick", swallowed);
             }
         }
 

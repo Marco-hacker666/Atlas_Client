@@ -97,7 +97,8 @@ public class ViewClip extends Module {
                 this.savedFov = mc.gameSettings.fovSetting;
                 this.savedThirdPerson = mc.gameSettings.thirdPersonView;
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("ViewClip.saveVanillaState", swallowed);
         }
         this.savedDistance = this.readDistance();
         this.haveSaved = true;
@@ -118,11 +119,13 @@ public class ViewClip extends Module {
                     mc.gameSettings.thirdPersonView = this.savedThirdPerson;
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("ViewClip.restoreVanillaState", swallowed);
         }
         try {
             this.writeDistance(this.savedDistance);
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("ViewClip.restoreVanillaState#2", swallowed);
         }
         this.haveSaved = false;
         this.lastAppliedDistance = Float.NaN;
@@ -146,7 +149,8 @@ public class ViewClip extends Module {
             if (mc.gameSettings != null && this.savedFov > 0.0F) {
                 mc.gameSettings.fovSetting = this.savedFov;
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("ViewClip.restoreFovIfKicked", swallowed);
         }
         this.appliedFovKick = 0.0F;
     }
@@ -158,7 +162,8 @@ public class ViewClip extends Module {
         try {
             mc.gameSettings.fovSetting = this.savedFov + kick;
             this.appliedFovKick = kick;
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("ViewClip.applyFovKick", swallowed);
         }
     }
 
@@ -177,7 +182,8 @@ public class ViewClip extends Module {
             if (mc.entityRenderer != null && distanceField != null) {
                 return distanceField.getFloat(mc.entityRenderer);
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("ViewClip.readDistance", swallowed);
         }
         return 4.0F;
     }
@@ -194,7 +200,8 @@ public class ViewClip extends Module {
             if (distanceTempField != null) {
                 distanceTempField.setFloat(mc.entityRenderer, value);
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("ViewClip.writeDistance", swallowed);
         }
     }
 

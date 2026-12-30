@@ -130,7 +130,8 @@ public class Freeze extends Module {
             for (Packet<INetHandlerPlayClient> packet : this.held) {
                 try {
                     packet.processPacket(mc.getNetHandler());
-                } catch (Exception ignored) {
+                } catch (Exception swallowed) {
+                    atlas.util.Swallowed.note("Freeze.flush", swallowed);
                 }
             }
             this.held.clear();

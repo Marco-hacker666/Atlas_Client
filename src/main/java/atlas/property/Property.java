@@ -192,6 +192,10 @@ public abstract class Property<T> {
         return this.value;
     }
 
+    public boolean isChanged() {
+        return !java.util.Objects.equals(this.base, this.type);
+    }
+
     public abstract String formatValue();
 
     public boolean setValue(Object object) {

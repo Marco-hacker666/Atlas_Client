@@ -87,13 +87,15 @@ public class Panic extends Module {
                 Atlas.blinkManager.setBlinkState(false, Atlas.blinkManager.getBlinkingModule());
                 stopped.add("Blink queue");
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("Panic.releaseHeld", swallowed);
         }
         try {
             if (Atlas.lagManager != null) {
                 Atlas.lagManager.setDelay(0);
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("Panic.releaseHeld#2", swallowed);
         }
 
         Module fakeLag = Atlas.moduleManager.getModule("FakeLag");

@@ -386,7 +386,8 @@ public class AutoTune extends Module {
             writer = new PrintWriter(new FileWriter(this.logTarget, true));
             writer.println(LINE_STAMP.format(new Date()) + "  " + line);
             writer.flush();
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("AutoTune.log", swallowed);
         } finally {
             if (writer != null) {
                 writer.close();

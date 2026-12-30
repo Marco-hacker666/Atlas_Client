@@ -180,7 +180,8 @@ public class FKCounter extends Module {
                     return key;
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("FKCounter.teamOfName", swallowed);
         }
         return UNKNOWN_TEAM;
     }
@@ -200,7 +201,8 @@ public class FKCounter extends Module {
                     }
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("FKCounter.teamKey", swallowed);
         }
         try {
             String formatted = player.getDisplayName().getFormattedText();
@@ -211,7 +213,8 @@ public class FKCounter extends Module {
                     }
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("FKCounter.teamKey#2", swallowed);
         }
         return null;
     }

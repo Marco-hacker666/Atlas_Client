@@ -221,7 +221,8 @@ public class PlayTracker extends Module {
             this.totalGames = Integer.parseInt(p.getProperty("total-games", "0"));
             this.totalWins = Integer.parseInt(p.getProperty("total-wins", "0"));
             this.totalLosses = Integer.parseInt(p.getProperty("total-losses", "0"));
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("PlayTracker.load", swallowed);
         }
     }
 
@@ -249,7 +250,8 @@ public class PlayTracker extends Module {
             try (OutputStream out = new FileOutputStream(FILE)) {
                 p.store(out, "PlayTracker: time in ms");
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("PlayTracker.save", swallowed);
         }
     }
 

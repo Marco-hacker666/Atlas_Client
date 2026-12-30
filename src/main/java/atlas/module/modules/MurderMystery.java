@@ -128,7 +128,8 @@ public class MurderMystery extends Module {
                     count += stack.stackSize;
                 }
             }
-        } catch (Exception ignored) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("MurderMystery.onTick", swallowed);
         }
         gold = count;
         if (!goldAnnounced && goldTarget.getValue() > 0 && gold >= goldTarget.getValue()) {

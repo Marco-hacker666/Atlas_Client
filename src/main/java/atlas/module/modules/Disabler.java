@@ -634,7 +634,8 @@ public class Disabler extends Module {
             C0BPacketEntityAction c0b = (C0BPacketEntityAction)packet;
             try {
                 event.setCancelled(true);
-            } catch (Exception ignored) {
+            } catch (Exception swallowed) {
+                atlas.util.Swallowed.note("Disabler.handleMatrixPacket", swallowed);
             }
         }
 
@@ -642,7 +643,8 @@ public class Disabler extends Module {
             C03PacketPlayer c03 = (C03PacketPlayer)packet;
             try {
                 --this.savedAbusePacket;
-            } catch (Exception ignored) {
+            } catch (Exception swallowed) {
+                atlas.util.Swallowed.note("Disabler.handleMatrixPacket#2", swallowed);
             }
 
             this.lastC03timer.reset();

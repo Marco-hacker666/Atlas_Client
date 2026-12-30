@@ -191,7 +191,8 @@ public class DynamicIsland extends Module {
             if (playerInfo != null) {
                 return playerInfo.getResponseTime();
             }
-        } catch (Exception e) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("DynamicIsland.getPing", swallowed);
         }
         return 0;
     }
@@ -205,7 +206,8 @@ public class DynamicIsland extends Module {
                     return mc.getCurrentServerData().serverIP;
                 }
             }
-        } catch (Exception e) {
+        } catch (Exception swallowed) {
+            atlas.util.Swallowed.note("DynamicIsland.getServerIP", swallowed);
         }
         return "SinglePlayer";
     }

@@ -1173,24 +1173,7 @@ public class Scaffold extends Module {
             this.runPlan = null;
             this.stillPlan = null;
             if (this.canPlace()) {
-                ItemStack stack = mc.thePlayer.getHeldItem();
-                int count = ItemUtil.isBlock(stack) ? stack.stackSize : 0;
-                this.blockCount = Math.min(this.blockCount, count);
-                if (this.blockCount <= 0) {
-                    int slot = mc.thePlayer.inventory.currentItem;
-                    if (this.blockCount == 0) {
-                        slot--;
-                    }
-                    for (int i = slot; i > slot - 9; i--) {
-                        int hotbarSlot = (i % 9 + 9) % 9;
-                        ItemStack candidate = mc.thePlayer.inventory.getStackInSlot(hotbarSlot);
-                        if (ItemUtil.isBlock(candidate)) {
-                            mc.thePlayer.inventory.currentItem = hotbarSlot;
-                            this.blockCount = candidate.stackSize;
-                            break;
-                        }
-                    }
-                }
+                this.takeNextBlocks();
                 if (this.isRunMode()) {
                     if (this.isGodBridge2Mode() || !this.stillTick(event)) {
                         this.godBridgeRunTick(event);
@@ -1635,6 +1618,27 @@ public class Scaffold extends Module {
             this.startY = this.shouldKeepY ? this.startY : MathHelper.floor_double(mc.thePlayer.posY);
             this.shouldKeepY = false;
             this.towering = false;
+        }
+    }
+
+    private void takeNextBlocks() {
+        ItemStack stack = mc.thePlayer.getHeldItem();
+        int count = ItemUtil.isBlock(stack) ? stack.stackSize : 0;
+        this.blockCount = Math.min(this.blockCount, count);
+        if (this.blockCount <= 0) {
+            int slot = mc.thePlayer.inventory.currentItem;
+            if (this.blockCount == 0) {
+                slot--;
+            }
+            for (int i = slot; i > slot - 9; i--) {
+                int hotbarSlot = (i % 9 + 9) % 9;
+                ItemStack candidate = mc.thePlayer.inventory.getStackInSlot(hotbarSlot);
+                if (ItemUtil.isBlock(candidate)) {
+                    mc.thePlayer.inventory.currentItem = hotbarSlot;
+                    this.blockCount = candidate.stackSize;
+                    break;
+                }
+            }
         }
     }
 

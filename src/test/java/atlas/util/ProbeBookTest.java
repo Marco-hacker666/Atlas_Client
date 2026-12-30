@@ -43,6 +43,8 @@ public class ProbeBookTest {
         assertEquals("L14", Probe.CLOCK_5.key());
         assertEquals("K1", Probe.PUSH_TAKEN.key());
         assertEquals("K8", Probe.PUSH_LATE_PLAIN.key());
+        assertEquals("F12", Probe.SILENT_PLACE.key());
+        assertEquals(Probe.CLOCK_FOLLOW, Probe.SAVED_3.compare());
     }
 
     @Test

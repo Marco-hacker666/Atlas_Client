@@ -7,7 +7,7 @@ import java.util.Map;
 
 public final class ProbeBook {
     public enum Group {
-        MOVES("M"), CLOCK("C"), PACKETS("P"), BLOCKS("B"), IDEAS("I"), SWITCHES("S"), LIMITS("L"), PUSHES("K");
+        MOVES("M"), CLOCK("C"), PACKETS("P"), BLOCKS("B"), IDEAS("I"), SWITCHES("S"), LIMITS("L"), PUSHES("K"), FOLLOW_UP("F");
 
         public final String letter;
 
@@ -129,7 +129,20 @@ public final class ProbeBook {
         PUSH_LONG(Group.PUSHES, "... push 5 s late, confirmations and keep-alives kept", false),
         PUSH_NEVER(Group.PUSHES, "... push left out, confirmations and keep-alives kept 1.5 s", false),
         PUSH_PLAIN(Group.PUSHES, "... push left out, everything answered", true),
-        PUSH_LATE_PLAIN(Group.PUSHES, "... push 1.5 s late, everything answered", true);
+        PUSH_LATE_PLAIN(Group.PUSHES, "... push 1.5 s late, everything answered", true),
+
+        CLOCK_FOLLOW(Group.FOLLOW_UP, "clock 50 percent fast", true),
+        USE_LONG(Group.FOLLOW_UP, "use an item at full speed for 3 s", false),
+        USE_EAT(Group.FOLLOW_UP, "eat at full speed until it is eaten", false),
+        USE_RUN(Group.FOLLOW_UP, "use an item as fast as a runner", false),
+        SAVED_TRIPLE(Group.FOLLOW_UP, "1.8 s saved, 3 times as fast", false),
+        SAVED_3(Group.FOLLOW_UP, "3 s saved, twice as fast for 1.8 s", false),
+        HOVER_3(Group.FOLLOW_UP, "stop in the air for 3 s", false),
+        QUIET_DRIFT(Group.FOLLOW_UP, "drift after 1.5 s without an answer", false),
+        QUIET_JUMP(Group.FOLLOW_UP, "jump in the air after 2 s without an answer", false),
+        QUIET_JUMPS(Group.FOLLOW_UP, "3 jumps in the air after 1 s without an answer", false),
+        SILENT_FLOAT(Group.FOLLOW_UP, "3 s to and fro in the air while no confirmation is answered", false),
+        SILENT_PLACE(Group.FOLLOW_UP, "drift 11 blocks while no confirmation is answered, and place a block there", false);
 
         public final Group group;
         public final String title;
@@ -204,6 +217,9 @@ public final class ProbeBook {
                 case CLOCK_UNANSWERED:
                 case CLOCK_PUT_BACK:
                     return CLOCK_PLAIN;
+                case SAVED_TRIPLE:
+                case SAVED_3:
+                    return CLOCK_FOLLOW;
                 case DRIFT_SLOTS:
                 case DRIFT_DIG:
                 case DRIFT_SNEAKS:

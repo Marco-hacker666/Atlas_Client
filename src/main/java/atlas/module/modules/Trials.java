@@ -111,6 +111,28 @@ final class Trials {
                 return new Saved(run, 14, 1.5F);
             case SAVED_LONG:
                 return new Saved(run, 36, 2.0F);
+            case SAVED_TRIPLE:
+                return new Saved(run, 36, 3.0F, 30);
+            case SAVED_3:
+                return new Saved(run, 60, 2.0F, 72);
+            case CLOCK_FOLLOW:
+                return new Clock(run, 1.5F, 30);
+            case USE_LONG:
+                return new Pace(run, WALKING, false, false, 1, 60);
+            case USE_EAT:
+                return new Pace(run, WALKING, false, false, Pace.EATS, 42);
+            case USE_RUN:
+                return new Pace(run, 1.0, false, false, 1);
+            case HOVER_3:
+                return new Hop(run, 6, 60, 0);
+            case SILENT_FLOAT:
+                return new Unanswered(run, new Afloat(run, false), true);
+            case SILENT_PLACE:
+                return new Unanswered(run, new Afloat(run, true), true);
+            case QUIET_JUMP:
+                return new Hop(run, 7, 1, 32);
+            case QUIET_JUMPS:
+                return new Hop(run, 7, 3, 12);
             case CLOCK_10:
                 return new Clock(run, 1.1F, 66);
             case CLOCK_50:
@@ -151,15 +173,15 @@ final class Trials {
             case USE_DIG:
                 return new Pace(run, WALKING, false, false, Pace.DIG);
             case USE_UNANSWERED:
-                return new Unanswered(new Pace(run, WALKING, false, false, 1));
+                return new Unanswered(run, new Pace(run, WALKING, false, false, 1));
             case CLOCK_PLAIN:
                 return new Clock(run, 1.5F, 30);
             case CLOCK_UNANSWERED:
-                return new Unanswered(new Clock(run, 1.5F, 30));
+                return new Unanswered(run, new Clock(run, 1.5F, 30));
             case CLOCK_PUT_BACK:
                 return new AfterPutBack(run, new Clock(run, 1.5F, 30));
             case DRIFT_UNANSWERED:
-                return new Unanswered(new Drift(run, Probe.DRIFT));
+                return new Unanswered(run, new Drift(run, Probe.DRIFT));
             case JUMP_44:
                 return new Idea(run, probe, 0.44);
             case JUMP_48:
@@ -189,9 +211,9 @@ final class Trials {
             case CLOCK_5:
                 return new Clock(run, 1.05F, 100);
             case LONG_UNANSWERED:
-                return new Unanswered(new Hops(run));
+                return new Unanswered(run, new Hops(run));
             case FAST_UNANSWERED:
-                return new Unanswered(new Pace(run, 1.08, false, false, 0));
+                return new Unanswered(run, new Pace(run, 1.08, false, false, 0));
             case POTION_RUN:
                 return new Pace(run, 1.2, false, false, 0);
             case SMALL_UP:
@@ -475,13 +497,21 @@ final class Trials {
         private static final int STOPS = 16;
         private final HoleProbe run;
         private final int kind;
+        private final int most;
+        private final int quiet;
         private final HeldArrivals hold = Late.LINE;
         private int used;
         private double up;
 
         Hop(HoleProbe run, int kind) {
+            this(run, kind, kind == 6 ? STOPS : 1, 12);
+        }
+
+        Hop(HoleProbe run, int kind, int most, int quiet) {
             this.run = run;
             this.kind = kind;
+            this.most = most;
+            this.quiet = quiet;
         }
 
         @Override
@@ -489,14 +519,14 @@ final class Trials {
             if (this.kind == 7 && t == 1) {
                 this.hold.begin(HeldArrivals.UNTIL_TOLD);
             }
-            int from = this.kind == 7 ? 12 : 1;
+            int from = this.kind == 7 ? this.quiet : 1;
             this.jump = t == from;
             if (this.kind == 0 && t == 1) {
                 this.run.sent("jumps");
             }
-            if (this.kind == 6 && !mc.thePlayer.onGround && mc.thePlayer.motionY <= 0.0 && this.used < STOPS) {
+            if (this.kind == 6 && !mc.thePlayer.onGround && mc.thePlayer.motionY <= 0.0 && this.used < this.most) {
                 if (this.used++ == 0) {
-                    this.run.sent("says nothing for " + STOPS + " ticks in the air");
+                    this.run.sent("says nothing for " + this.most + " ticks in the air");
                 }
                 SilentTick.ask();
             }
@@ -517,8 +547,8 @@ final class Trials {
                     this.run.sent("falls with two thirds of the gravity");
                 }
                 mc.thePlayer.motionY = this.up;
-            } else if ((this.kind == 2 || this.kind == 7) && air && this.used == 0 && falls <= AIR_FALL) {
-                this.used = 1;
+            } else if ((this.kind == 2 || this.kind == 7) && air && this.used < this.most && falls <= AIR_FALL) {
+                this.used++;
                 this.run.sent("up 0.42 in the air");
                 mc.thePlayer.motionY = -AIR_FALL;
             } else if (this.kind == 3 && this.used == 0 && falls > 0.3) {
@@ -613,9 +643,23 @@ final class Trials {
         private final Trial inner;
         private final java.util.Queue<Packet<?>> kept = new java.util.concurrent.ConcurrentLinkedQueue<Packet<?>>();
         private volatile boolean over;
+        private final HoleProbe run;
+        private final boolean forgives;
+        private volatile boolean late;
 
-        Unanswered(Trial inner) {
+        Unanswered(HoleProbe run, Trial inner) {
+            this(run, inner, false);
+        }
+
+        Unanswered(HoleProbe run, Trial inner, boolean forgives) {
+            this.run = run;
             this.inner = inner;
+            this.forgives = forgives;
+        }
+
+        @Override
+        int room() {
+            return this.inner.room();
         }
 
         @Override
@@ -672,10 +716,13 @@ final class Trials {
 
         @Override
         boolean receive(PacketEvent event) {
-            if (event.getPacket() instanceof S08PacketPlayerPosLook) {
+            boolean putBack = event.getPacket() instanceof S08PacketPlayerPosLook;
+            boolean after = this.over;
+            if (putBack) {
+                this.late |= after;
                 this.answer();
             }
-            return this.inner.receive(event);
+            return this.inner.receive(event) || putBack && after && this.forgives;
         }
 
         private void answer() {
@@ -683,6 +730,9 @@ final class Trials {
                 Packet<?> packet;
                 while ((packet = this.kept.poll()) != null) {
                     Trials.send(packet);
+                }
+                if (!this.over) {
+                    this.run.sent("answers again");
                 }
                 this.over = true;
             }
@@ -695,7 +745,8 @@ final class Trials {
 
         @Override
         String detail() {
-            return this.inner.detail();
+            String more = this.inner.detail();
+            return !this.late ? more : (more.isEmpty() ? "" : more + ", ") + "put back only when he answered again";
         }
 
         @Override
@@ -812,7 +863,7 @@ final class Trials {
         Drift(HoleProbe run, Probe probe) {
             this.run = run;
             this.probe = probe;
-            this.from = probe.control ? 1 : probe == Probe.PUT_BACK ? 0 : BEFORE;
+            this.from = probe.control ? 1 : probe == Probe.PUT_BACK ? 0 : probe == Probe.QUIET_DRIFT ? 3 * BEFORE : BEFORE;
         }
 
         @Override
@@ -827,7 +878,7 @@ final class Trials {
                 if (t > 1 && !this.asked && this.from == 0) {
                     this.from = t;
                 }
-            } else if (this.probe == Probe.LATE_DRIFT && t == 1) {
+            } else if ((this.probe == Probe.LATE_DRIFT || this.probe == Probe.QUIET_DRIFT) && t == 1) {
                 this.hold.begin(HeldArrivals.UNTIL_TOLD);
             }
             if (this.from == 0 || t < this.from + STEPS + 1) {
@@ -988,6 +1039,9 @@ final class Trials {
         static final int DIG = 3;
         static final int SPRINTS = 4;
         static final int SNEAKS = 5;
+        static final int EATS = 6;
+        private static final byte EATEN = 9;
+        private volatile boolean eaten;
         private final HoleProbe run;
         private final double part;
         private final boolean backwards;
@@ -996,8 +1050,19 @@ final class Trials {
         private int slotBefore = -1;
         private volatile boolean fast;
         private volatile boolean reset;
+        private final int ticks;
 
         Pace(HoleProbe run, double part, boolean backwards, boolean sneaks, int uses) {
+            this(run, part, backwards, sneaks, uses, TICKS);
+        }
+
+        @Override
+        int room() {
+            return Math.max(super.room(), (int) Math.ceil(this.ticks * 0.29 * this.part) + 2);
+        }
+
+        Pace(HoleProbe run, double part, boolean backwards, boolean sneaks, int uses, int ticks) {
+            this.ticks = ticks;
             this.run = run;
             this.part = part;
             this.backwards = backwards;
@@ -1011,9 +1076,14 @@ final class Trials {
                     : slot(stack -> stack.getItem() == Items.potionitem || stack.getItem() == Items.milk_bucket || stack.getItem() == Items.golden_apple);
         }
 
+        private int wanted() {
+            return this.uses != EATS ? thing() : slot(stack -> stack.getItem() == Items.golden_apple || stack.getItem() == Items.potionitem
+                    || stack.getItem() == Items.milk_bucket || stack.getItem() instanceof net.minecraft.item.ItemFood && mc.thePlayer.getFoodStats().needFood());
+        }
+
         @Override
         boolean ready() {
-            return this.uses == 0 || thing() >= 0;
+            return this.uses == 0 || this.wanted() >= 0;
         }
 
         @Override
@@ -1025,7 +1095,7 @@ final class Trials {
         void begin() {
             if (this.uses > 0) {
                 this.slotBefore = mc.thePlayer.inventory.currentItem;
-                hand(thing());
+                hand(this.wanted());
             }
             if (this.backwards) {
                 Trials.send(new C0BPacketEntityAction(mc.thePlayer, C0BPacketEntityAction.Action.START_SPRINTING));
@@ -1037,43 +1107,47 @@ final class Trials {
             this.sneak = this.sneaks;
             this.sprint = this.uses == 0 && !this.sneaks && !this.backwards;
             if (this.uses > 0) {
-                KeyBindUtil.setKeyBindState(mc.gameSettings.keyBindUseItem.getKeyCode(), true);
+                KeyBindUtil.setKeyBindState(mc.gameSettings.keyBindUseItem.getKeyCode(), !this.eaten);
                 if (t == 2) {
                     mc.playerController.sendUseItem(mc.thePlayer, mc.theWorld, mc.thePlayer.getHeldItem());
                 }
             }
-            if (t >= 4 && this.uses > 1) {
-                meanwhile(this.uses, t - 4, t > 3 + TICKS);
+            if (t >= 4 && this.uses > 1 && this.uses != EATS) {
+                meanwhile(this.uses, t - 4, t > 3 + this.ticks);
             }
             if (t == 4) {
                 this.fast = true;
                 this.run.sent(String.format(java.util.Locale.ROOT, "%.0f percent of a runner%s", this.part * 100.0, this.backwards ? ", backwards"
                         : this.sneaks ? ", sneaking" : this.uses > 0 ? ", using something" : ""));
             }
-            return t > 3 + TICKS;
+            return t > 3 + this.ticks;
         }
 
         @Override
         void strafe(StrafeEvent event, int t, double way) {
             int at = t - 4;
-            double far = at < 0 || at >= TICKS ? 0.0 : RUN[Math.min(at, RUN.length - 1)] * this.part;
+            double far = at < 0 || at >= this.ticks ? 0.0 : RUN[Math.min(at, RUN.length - 1)] * this.part;
             LimitHop.go(event, this.backwards ? way + Math.PI : way, far, mc.thePlayer.motionY);
         }
 
         @Override
         boolean receive(PacketEvent event) {
-            this.reset |= this.uses > 0 && this.fast && event.getPacket() instanceof S30PacketWindowItems;
+            this.reset |= this.uses > 0 && this.uses != EATS && this.fast && event.getPacket() instanceof S30PacketWindowItems;
+            if (this.uses == EATS && event.getPacket() instanceof net.minecraft.network.play.server.S19PacketEntityStatus) {
+                net.minecraft.network.play.server.S19PacketEntityStatus status = (net.minecraft.network.play.server.S19PacketEntityStatus) event.getPacket();
+                this.eaten |= status.getOpCode() == EATEN && mc.theWorld != null && status.getEntity(mc.theWorld) == mc.thePlayer;
+            }
             return false;
         }
 
         @Override
         Result verdict(boolean time) {
-            return time && this.reset ? Result.REFUSED : super.verdict(time);
+            return time && (this.reset || this.uses == EATS && !this.eaten) ? Result.REFUSED : super.verdict(time);
         }
 
         @Override
         String detail() {
-            return this.reset ? "the server ended the use" : "";
+            return this.reset ? "the server ended the use" : this.uses != EATS ? "" : this.eaten ? "eaten up" : "the server did not let him finish";
         }
 
         @Override
@@ -1402,11 +1476,22 @@ final class Trials {
         private final HoleProbe run;
         private final int saved;
         private final float speed;
+        private final int length;
 
         Saved(HoleProbe run, int saved, float speed) {
+            this(run, saved, speed, LENGTH);
+        }
+
+        Saved(HoleProbe run, int saved, float speed, int length) {
             this.run = run;
             this.saved = saved;
             this.speed = speed;
+            this.length = length;
+        }
+
+        @Override
+        int room() {
+            return Math.max(super.room(), (int) Math.ceil(this.length * 0.29) + 2);
         }
 
         @Override
@@ -1426,7 +1511,7 @@ final class Trials {
             this.ahead = 1.0F;
             this.sprint = true;
             TimerControl.set(this.run, this.speed);
-            return t > this.saved + LENGTH;
+            return t > this.saved + this.length;
         }
     }
 
@@ -1883,6 +1968,89 @@ final class Trials {
                 }
             }
             return t > 5;
+        }
+    }
+
+    private static final class Afloat extends Told {
+        private static final double STEP = 0.4;
+        private static final int AWAY = 28;
+        private static final int LONG = 60;
+        private static final int TURN = 10;
+        private static final int LOOKS = 4;
+        private final boolean places;
+        private BlockPos ground;
+        private int slotBefore = -1;
+        private int clicked;
+
+        Afloat(HoleProbe run, boolean places) {
+            super(run);
+            this.places = places;
+        }
+
+        @Override
+        boolean goes() {
+            return true;
+        }
+
+        @Override
+        int room() {
+            return this.places ? (int) Math.ceil(AWAY * STEP) + 4 : (int) Math.ceil(TURN * STEP) + 2;
+        }
+
+        @Override
+        boolean ready() {
+            return !this.places || blocks() >= 0;
+        }
+
+        private int length() {
+            return this.places ? AWAY + LOOKS + HoleProbe.answer() : LONG;
+        }
+
+        @Override
+        boolean tick(int t) {
+            if (t == 1) {
+                this.run.sent((this.places ? AWAY + " steps of " + STEP + " level in the air" : LONG + " steps to and fro in the air"));
+                if (this.places) {
+                    this.slotBefore = mc.thePlayer.inventory.currentItem;
+                    hand(blocks());
+                }
+            }
+            if (this.places && t == AWAY + 1) {
+                BlockPos under = new BlockPos(mc.thePlayer.posX, feet() - 0.9, mc.thePlayer.posZ);
+                this.ground = under.offset(EnumFacing.fromAngle(mc.thePlayer.rotationYaw), 2);
+            }
+            if (this.ground != null && t <= AWAY + LOOKS + 1) {
+                look(this, new Vec3(this.ground).addVector(0.5, 1.0, 0.5));
+                if (t == AWAY + LOOKS && mc.theWorld.isAirBlock(this.ground.up()) && mc.theWorld.getBlockState(this.ground).getBlock().isFullBlock()) {
+                    this.clicked = t;
+                    this.run.sent("places a block there");
+                    this.watch(this.ground.up());
+                    Trials.send(new C0APacketAnimation());
+                    Trials.send(new C08PacketPlayerBlockPlacement(this.ground, EnumFacing.UP.getIndex(), mc.thePlayer.getHeldItem(), 0.5F, 1.0F, 0.5F));
+                }
+            }
+            return t > this.length() && mc.thePlayer.onGround;
+        }
+
+        @Override
+        void strafe(StrafeEvent event, int t, double way) {
+            if (t <= this.length()) {
+                boolean back = !this.places && (t - 1) / TURN % 2 == 1;
+                LimitHop.go(event, back ? way + Math.PI : way, this.places && t > AWAY ? 0.0 : STEP, t == 1 ? STEP : 0.0);
+            }
+        }
+
+        @Override
+        Result verdict(boolean time) {
+            return !this.places ? super.verdict(time) : this.clicked > 0 ? this.is(true, time) : Result.SKIPPED;
+        }
+
+        @Override
+        void end() {
+            if (this.slotBefore >= 0) {
+                hand(this.slotBefore);
+                this.slotBefore = -1;
+            }
         }
     }
 

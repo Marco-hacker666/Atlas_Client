@@ -219,6 +219,10 @@ final class Trials {
         return probe.group == atlas.util.ProbeBook.Group.PUSHES && OwnPush.weak();
     }
 
+    static void watchHealth() {
+        OwnPush.see();
+    }
+
     private static void send(Packet<?> packet) {
         PacketUtil.sendPacketNoEvent(packet);
     }
@@ -1448,6 +1452,7 @@ final class Trials {
         private static final int LENGTH = 20;
         private final HoleProbe run;
         private final List<Packet<?>> kept = new ArrayList<Packet<?>>();
+        private boolean over;
 
         KeptSteps(HoleProbe run) {
             this.run = run;
@@ -1472,20 +1477,27 @@ final class Trials {
         @Override
         void send(PacketEvent event) {
             if (event.getPacket() instanceof C03PacketPlayer) {
-                event.setCancelled(true);
-                this.kept.add(event.getPacket());
+                synchronized (this.kept) {
+                    if (!this.over) {
+                        event.setCancelled(true);
+                        this.kept.add(event.getPacket());
+                    }
+                }
             }
         }
 
         private void flush() {
-            if (this.kept.isEmpty()) {
-                return;
+            synchronized (this.kept) {
+                this.over = true;
+                if (this.kept.isEmpty()) {
+                    return;
+                }
+                this.run.sent(this.kept.size() + " steps at once");
+                for (Packet<?> packet : this.kept) {
+                    Trials.send(packet);
+                }
+                this.kept.clear();
             }
-            this.run.sent(this.kept.size() + " steps at once");
-            for (Packet<?> packet : this.kept) {
-                Trials.send(packet);
-            }
-            this.kept.clear();
         }
 
         @Override
@@ -1500,7 +1512,10 @@ final class Trials {
 
         @Override
         void gone() {
-            this.kept.clear();
+            synchronized (this.kept) {
+                this.over = true;
+                this.kept.clear();
+            }
         }
     }
 
@@ -1576,8 +1591,7 @@ final class Trials {
         private static double flown;
         private static final float HEALTH = 16.0F;
         private static final float LEFT_OVER = 6.0F;
-        private static float cost;
-        private static float before;
+        private static final HealthCost COST = new HealthCost();
         private final HoleProbe run;
         private final Probe probe;
         private final HeldArrivals line = Late.LINE;
@@ -1627,14 +1641,15 @@ final class Trials {
         void begin() {
             this.fromX = mc.thePlayer.posX;
             this.fromZ = mc.thePlayer.posZ;
-            before = mc.thePlayer.getHealth();
+            COST.begin(mc.thePlayer.getHealth());
+        }
+
+        static void see() {
+            COST.see(mc.thePlayer.getHealth());
         }
 
         static boolean weak() {
-            if (before > 0.0F) {
-                cost = Math.max(cost, before - mc.thePlayer.getHealth());
-                before = 0.0F;
-            }
+            float cost = COST.most();
             return mc.thePlayer.getHealth() < Math.min(mc.thePlayer.getMaxHealth(), cost > 0.0F ? cost + LEFT_OVER : HEALTH);
         }
 
@@ -1805,6 +1820,9 @@ final class Trials {
 
         @Override
         void end() {
+            synchronized (this.kept) {
+                this.done = true;
+            }
             this.answer();
             this.line.end();
             this.handBack();

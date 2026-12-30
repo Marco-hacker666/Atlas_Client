@@ -413,6 +413,7 @@ final class HoleProbe {
             return;
         }
         this.ticks++;
+        Trials.watchHealth();
         if (this.stage == Stage.PAUSED) {
             boolean stands = mc.currentScreen == null && mc.thePlayer.isEntityAlive() && mc.thePlayer.onGround;
             this.still = stands ? this.still + 1 : 0;

@@ -280,7 +280,7 @@ public class Velocity extends Module {
         }
 
         VelocitySource.Kind kind = this.source.next(System.currentTimeMillis(), this.fakeCheck.getValue());
-        if (this.isVelocityPaused() || Disabler.takes(kind == VelocitySource.Kind.EXPLOSION)) return;
+        if (this.isVelocityPaused() || Disabler.ours()) return;
 
         if (kind != VelocitySource.Kind.FAKE) {
             if (kind == VelocitySource.Kind.EXPLOSION && this.mode.getValue() <= 1) {

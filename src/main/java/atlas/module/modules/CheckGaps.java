@@ -198,6 +198,11 @@ final class CheckGaps {
             this.blownAway((S27PacketExplosion) packet, side);
         } else if (this.shield.up() && HeldArrivals.isPush(packet)) {
             this.hurry = true;
+            mc.addScheduledTask(() -> {
+                if (this.hurry && this.shield.up()) {
+                    this.lower();
+                }
+            });
         } else if (side == HAWK && this.module.hisPast.getValue() > 0 && ofOthers(packet)) {
             this.past.offer(event);
         }
@@ -207,6 +212,7 @@ final class CheckGaps {
         if (side == HAWK) {
             this.push = new double[]{packet.getMotionX() / 8000.0, packet.getMotionY() / 8000.0, packet.getMotionZ() / 8000.0};
             this.pushAge = 0;
+            this.owned.put(packet, Boolean.TRUE);
         } else if (side == NCP) {
             event.setCancelled(true);
         } else {
@@ -226,7 +232,19 @@ final class CheckGaps {
             push.setField_149152_f(0.0F);
             push.setField_149153_g(0.0F);
             push.setField_149159_h(0.0F);
+            this.owned.put(packet, Boolean.TRUE);
         }
+    }
+
+    private final java.util.Map<Packet<?>, Boolean> owned = java.util.Collections.synchronizedMap(new java.util.WeakHashMap<Packet<?>, Boolean>());
+    private boolean ours;
+
+    void reads(Packet<?> packet) {
+        this.ours = this.owned.remove(packet) != null;
+    }
+
+    boolean ours() {
+        return this.ours;
     }
 
     private void keepOut(PacketEvent event, S12PacketEntityVelocity packet) {
@@ -295,7 +313,7 @@ final class CheckGaps {
     }
 
     private static boolean ofOthers(Packet<?> packet) {
-        return packet instanceof S14PacketEntity || packet instanceof S18PacketEntityTeleport || packet instanceof S19PacketEntityHeadLook
+        return packet instanceof net.minecraft.network.play.server.S38PacketPlayerListItem || packet instanceof S14PacketEntity || packet instanceof S18PacketEntityTeleport || packet instanceof S19PacketEntityHeadLook
                 || packet instanceof S0CPacketSpawnPlayer || packet instanceof S13PacketDestroyEntities
                 || packet instanceof S04PacketEntityEquipment && ((S04PacketEntityEquipment) packet).getEntityID() != mc.thePlayer.getEntityId()
                 || packet instanceof S1CPacketEntityMetadata && ((S1CPacketEntityMetadata) packet).getEntityId() != mc.thePlayer.getEntityId()
@@ -412,13 +430,15 @@ final class CheckGaps {
         }
     }
 
-    private static void take(PendingPush left, Object line) {
+    private void take(PendingPush left, Object line) {
         if (mc.thePlayer == null || mc.theWorld == null || line != connection() || mc.thePlayer.getHealth() <= 0.0F) {
             return;
         }
         double[] push = left.on(mc.thePlayer.motionX, mc.thePlayer.motionY, mc.thePlayer.motionZ);
         if (push != null && KnockbackMerge.landsWell(push[0], push[1], push[2], DROP)) {
+            this.ours = true;
             mc.thePlayer.setVelocity(push[0], push[1], push[2]);
+            this.ours = false;
         }
     }
 
@@ -468,6 +488,7 @@ final class CheckGaps {
     void tick() {
         long now = System.currentTimeMillis();
         int side = this.side();
+        this.ours = false;
         if (this.shield.up() && (this.hurry || !shields(side) || side != this.raisedFor || this.shield.over(now) && !this.waits(now)
                 && !(this.dash.spends() && this.shield.age(now) < this.shield.most() + SHORTLY))) {
             this.lower();

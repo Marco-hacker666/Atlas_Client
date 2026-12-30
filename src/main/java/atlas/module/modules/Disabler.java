@@ -214,6 +214,18 @@ public class Disabler extends Module {
         return atlas.module.extra.HeldArrivals.isPush(packet) && takes(packet instanceof net.minecraft.network.play.server.S27PacketExplosion);
     }
 
+    static void reads(Packet<?> packet) {
+        Disabler disabler = (Disabler) atlas.Atlas.moduleManager.modules.get(Disabler.class);
+        if (disabler != null) {
+            disabler.gaps.reads(packet);
+        }
+    }
+
+    static boolean ours() {
+        Disabler disabler = (Disabler) atlas.Atlas.moduleManager.modules.get(Disabler.class);
+        return disabler != null && disabler.gaps.ours();
+    }
+
     static boolean takes(boolean explosion) {
         Disabler disabler = (Disabler) atlas.Atlas.moduleManager.modules.get(Disabler.class);
         return disabler != null && disabler.gaps.takesPushes(explosion);

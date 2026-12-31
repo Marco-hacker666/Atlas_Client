@@ -346,12 +346,9 @@ public final class ModuleDocs {
         help("AimAssist", "ignore-invisible", "跳過隱形的玩家。");
         d("AutoClicker", "按住左鍵時自動連點，CPS 在設定範圍內隨機，可順便格擋或挖方塊。");
         help("AutoClicker", "randomization", "Human（建議）：CPS 在範圍內慢慢漂移再回來，每一下的間隔像手一樣偏斜（很少太快、偶爾慢一點），會重複節奏、偶爾停頓，每場一開始稍快。Normal / Extra / Extra+：舊的均勻隨機。");
-        d("LongBackTrack", "打到人的那一刻把畫面停住，之後一直打他的影子，不管他真的跑到哪裡（真實距離 5.5 格內）。紅框是他真正的位置，模組名稱旁邊顯示真實距離和你真正的血量。Grim 有效；Intave 幾乎沒有好處。被打的擊退會等到放開才一起來。和 BackTrack 只開一個。");
-        help("LongBackTrack", "max-freeze", "一次最多停多久（毫秒）。Grim 2000 到 10000，NCP 600，Intave 200。");
-        help("LongBackTrack", "max-real-distance", "他真正的位置離你超過幾格就放開。伺服器自己的上限是 6。");
-        help("LongBackTrack", "swap-image", "他真正的位置比影子近時，換成新的影子。");
+        d("LongBackTrack", "讓你正在打的人留在你打得到的地方。他在身邊時什麼都不停；他跑遠時，影子留在打得到的最後位置；他一回來，影子馬上跟上。紅框是他真正的位置，模組名稱旁邊顯示晚了多久、真實距離和你真正的血量。Grim 和 NCP 有效；Intave 好處很少，還會留下記錄。影子留著的時候，其他東西也會晚到，包括你被打的擊退。和 BackTrack 只開一個。");
+        help("LongBackTrack", "max-freeze", "影子最多晚多久（毫秒）。Grim 2000，NCP 400 到 600，Intave 200。沒試過的伺服器先用 400：停太久，有些伺服器會先不處理你送出的攻擊，等放開才算。");
         help("LongBackTrack", "show-real-position", "用紅框畫出他真正的位置。");
-        help("LongBackTrack", "pause", "放開後隔多久才能再停（毫秒）。");
         d("KnockbackMerge", "連續被打時只退一次。擊退是「設定速度」，扣住之後一起放，只有最後一下算數。EDGE：只在這一下會把你打下去時才扣，走回安全的位置或收到方向安全的一下就放。和 EdgeGuard 只開一個。");
         help("KnockbackMerge", "mode", "EDGE：守邊用，平常不作用。ALWAYS：被追打時少退，但畫面會凍住，對打會少打中。");
         help("KnockbackMerge", "drop", "EDGE：腳下幾格內沒有方塊才算會掉下去。");

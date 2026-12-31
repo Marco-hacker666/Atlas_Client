@@ -65,4 +65,19 @@ public class LateArrivalsTest {
         org.junit.Assert.assertNull(line.take());
         org.junit.Assert.assertEquals(0, line.size());
     }
+
+    @Test
+    public void howManyHaveWaitedThatLong() {
+        this.in(0, "a");
+        this.in(10, "b");
+        this.in(300, "c");
+        this.now = 400;
+        assertEquals(1, this.line.olderThan(400));
+        this.now = 410;
+        assertEquals(2, this.line.olderThan(400));
+        this.now = 700;
+        assertEquals(3, this.line.olderThan(400));
+        this.line.clear();
+        assertEquals(0, this.line.olderThan(0));
+    }
 }

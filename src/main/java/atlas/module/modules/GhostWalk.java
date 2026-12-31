@@ -227,6 +227,7 @@ final class GhostWalk {
 
     void newWorld() {
         this.held.clear();
+        this.had = null;
         if (this.on) {
             this.ending = "";
         }
@@ -336,6 +337,9 @@ final class GhostWalk {
             return;
         }
         this.had = null;
+        if (mc.thePlayer.isDead || mc.thePlayer.getHealth() <= 0.0F) {
+            return;
+        }
         ItemStack now = mc.thePlayer.inventory.getStackInSlot(this.from);
         int left = now == null ? 0 : now.isItemEqual(had) ? now.stackSize : had.stackSize;
         if (left < had.stackSize && had.stackSize - left <= this.gone) {

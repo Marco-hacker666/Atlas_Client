@@ -150,6 +150,7 @@ final class GhostWalk {
         this.ghosts.clear();
         this.had = null;
         this.turning = 0;
+        this.unanswered = false;
         this.back = false;
         this.waiting = this.fake ? LOCK_WAIT : 0;
         if (this.fake) {
@@ -241,13 +242,19 @@ final class GhostWalk {
             }
             LockedInventory.tick();
             this.turning--;
-            if (this.waiting > 0) {
+            if (this.waiting > 0 || this.unanswered) {
                 if (LockedInventory.isLocked()) {
+                    this.unanswered = false;
                     this.waiting = 0;
                     this.turning = TURNS;
                     this.borrow(scaffold());
+                } else if (this.unanswered) {
+                    if (!pressed()) {
+                        this.ending = "";
+                    }
                 } else if (--this.waiting == 0) {
-                    this.ending = "GHOST_BLOCK: the server does not answer inventory clicks, try again";
+                    this.unanswered = true;
+                    this.say("GHOST_BLOCK: the server does not answer inventory clicks. It is asked again while you hold a key, let go to stop");
                 }
             }
             if (!this.holding) {
@@ -338,9 +345,15 @@ final class GhostWalk {
 
     private static final int TURNS = 8;
     private int turning;
+    private boolean unanswered;
+
+    private static boolean pressed() {
+        return mc.gameSettings.keyBindForward.isKeyDown() || mc.gameSettings.keyBindBack.isKeyDown() || mc.gameSettings.keyBindLeft.isKeyDown()
+                || mc.gameSettings.keyBindRight.isKeyDown();
+    }
 
     void input() {
-        if (!this.on || this.realBlocks || !this.ghosts.isEmpty() || this.waiting <= 0 && this.turning <= 0 || !mc.thePlayer.onGround) {
+        if (!this.on || this.realBlocks || !this.ghosts.isEmpty() || this.waiting <= 0 && this.turning <= 0 && !this.unanswered || !mc.thePlayer.onGround) {
             return;
         }
         net.minecraft.util.MovementInput keys = mc.thePlayer.movementInput;

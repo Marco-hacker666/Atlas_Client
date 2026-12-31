@@ -146,6 +146,20 @@ public class DamageWatchTest {
     }
 
     @Test
+    public void whereHitsDoNothingNoneIsLow() {
+        Fight f = new Fight();
+        for (int i = 0; i < 6; i++) {
+            hitWith(f, 1, 3.0F, 3.0F, "wooden_sword");
+            f.health = 20.0F;
+        }
+        assertNull(f.lastVerdict);
+        for (int i = 0; i < 20; i++) {
+            hitWith(f, 2, 0.0F, Float.NaN, "beef");
+        }
+        assertNull(f.lastVerdict);
+    }
+
+    @Test
     public void aHitThatLandsForNothingIsLow() {
         Fight f = new Fight();
         for (int i = 0; i < 6; i++) {

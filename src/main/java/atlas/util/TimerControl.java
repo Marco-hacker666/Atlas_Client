@@ -38,4 +38,16 @@ public final class TimerControl {
     public static Object owner() {
         return owner;
     }
+
+    public interface PartOf {
+        Object whole();
+    }
+
+    public static Object setFor() {
+        return wholeOf(owner);
+    }
+
+    static Object wholeOf(Object who) {
+        return who instanceof PartOf ? ((PartOf) who).whole() : who;
+    }
 }

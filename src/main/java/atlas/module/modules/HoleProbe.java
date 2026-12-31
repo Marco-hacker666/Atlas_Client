@@ -37,7 +37,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-final class HoleProbe {
+final class HoleProbe implements atlas.util.TimerControl.PartOf {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final File DIR = new File("./config/Atlas/");
     private static final File PROGRESS = new File(DIR, "probe-progress.txt");
@@ -101,6 +101,11 @@ final class HoleProbe {
     private String later;
 
     private volatile String reason;
+
+    @Override
+    public Object whole() {
+        return this.fly;
+    }
 
     HoleProbe(Fly fly) {
         this.fly = fly;

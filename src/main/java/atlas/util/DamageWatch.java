@@ -173,7 +173,8 @@ public final class DamageWatch {
         float usual = Float.isNaN(usualValue) ? Float.NaN : ratio ? usualValue * t.hitExpected : usualValue;
         Hit hit = new Hit(targetId, dealt, usual, t.hitAt, t.hitExpected, total, hits);
         noteMitigation(hit);
-        if (!Float.isNaN(usualValue) && value <= usualValue * LOW_SHARE) {
+
+        if (!Float.isNaN(usualValue) && usualValue > 0.001F && value <= usualValue * LOW_SHARE) {
             this.lowStreak++;
             this.lowSum += dealt;
         } else {

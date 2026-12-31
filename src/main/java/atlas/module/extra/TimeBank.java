@@ -3,11 +3,25 @@ package atlas.module.extra;
 import atlas.util.SilentTick;
 import atlas.util.TimerControl;
 
-public final class TimeBank {
+public final class TimeBank implements TimerControl.PartOf {
+    private final Object whole;
     public int most;
     public float speed = 2.0F;
     private double saved;
     private boolean fast;
+
+    public TimeBank() {
+        this(null);
+    }
+
+    public TimeBank(Object whole) {
+        this.whole = whole;
+    }
+
+    @Override
+    public Object whole() {
+        return this.whole;
+    }
 
     public boolean save() {
         if (this.saved + 1.0 > this.most) {

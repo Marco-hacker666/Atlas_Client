@@ -23,7 +23,7 @@ final class SavedDash {
 
     private final CheckGaps gaps;
     private final Disabler module;
-    private final TimeBank bank = new TimeBank();
+    private final TimeBank bank;
     private int still;
     private int full;
     private boolean spends;
@@ -35,6 +35,7 @@ final class SavedDash {
     SavedDash(CheckGaps gaps, Disabler module) {
         this.gaps = gaps;
         this.module = module;
+        this.bank = new TimeBank(module);
     }
 
     static int most(int side) {

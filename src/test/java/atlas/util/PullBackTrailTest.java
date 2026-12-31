@@ -57,6 +57,19 @@ public class PullBackTrailTest {
     }
 
     @Test
+    public void aSpawnIsKnownAgainABlockLower() {
+        this.trail.moved(-996.5, 28.0, -307.5, this.now);
+        for (int i = 0; i < 60; i++) {
+            this.walk(-996.5, 27.0, -307.5, true, -1L);
+        }
+        for (int i = 0; i < 190; i++) {
+            this.walk(-996.5 - i * 0.13, 27.0 - i * 0.2, -307.5 - i * 0.2, false, -1L);
+        }
+        assertFalse(this.trail.isFarBack(-996.5, 27.0, -307.5, this.now));
+        assertTrue("beside it is another place", this.trail.isFarBack(-997.8, 25.0, -309.5, this.now));
+    }
+
+    @Test
     public void aPlaceWeStoodOnIsNoSpawnWhenWeArePutBackThere() {
         this.bridge();
         this.trail.moved(1003.38, 86.0, 940.95, this.now);

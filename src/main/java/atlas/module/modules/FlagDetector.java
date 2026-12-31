@@ -220,6 +220,7 @@ public class FlagDetector extends Module {
 
     private static final int TELEPORT_GRACE = 60;
     private int lastRespawnTick = Integer.MIN_VALUE / 2;
+    private final atlas.util.RoundCountdown countdown = new atlas.util.RoundCountdown();
     private int lastTeleportTick = Integer.MIN_VALUE / 2;
 
     private static final int RELOCATE_GRACE = 20;
@@ -368,7 +369,7 @@ public class FlagDetector extends Module {
     }
 
     private static boolean timerOwnerRunning() {
-        Object owner = atlas.util.TimerControl.owner();
+        Object owner = atlas.util.TimerControl.setFor();
         return owner instanceof atlas.module.Module && ((atlas.module.Module) owner).isEnabled();
     }
 
@@ -546,7 +547,8 @@ public class FlagDetector extends Module {
         if (!(received instanceof S01PacketJoinGame || received instanceof S07PacketRespawn
                 || received instanceof S12PacketEntityVelocity || received instanceof S23PacketBlockChange
                 || received instanceof S08PacketPlayerPosLook || received instanceof S45PacketTitle
-                || received instanceof S2BPacketChangeGameState || received instanceof S39PacketPlayerAbilities)) {
+                || received instanceof S2BPacketChangeGameState || received instanceof S39PacketPlayerAbilities
+                || received instanceof net.minecraft.network.play.server.S02PacketChat)) {
             return;
         }
         mc.addScheduledTask(new Runnable() {
@@ -574,6 +576,15 @@ public class FlagDetector extends Module {
             this.lastRespawnTick = this.tickCounter;
             this.pullDown.reset();
             flushBurst();
+            return;
+        }
+
+        if (packet instanceof net.minecraft.network.play.server.S02PacketChat) {
+            net.minecraft.util.IChatComponent said = ((net.minecraft.network.play.server.S02PacketChat) packet).getChatComponent();
+            if (said != null) {
+                this.countdown.say(net.minecraft.util.EnumChatFormatting.getTextWithoutFormattingCodes(said.getUnformattedText()),
+                        System.currentTimeMillis());
+            }
             return;
         }
 
@@ -713,6 +724,9 @@ public class FlagDetector extends Module {
         String quiet = quietReason();
         if (quiet != null) {
             return quiet;
+        }
+        if (this.countdown.placing(System.currentTimeMillis())) {
+            return "round-start";
         }
         if (mc.thePlayer.ridingEntity != null) {
             return "riding";

@@ -17,6 +17,8 @@ public final class PullBackTrail {
 
     static final long OLD_MS = 1000L;
     private static final double SAME_SPAWN = 0.1;
+
+    private static final double SAME_SPAWN_UP = 1.5;
     private static final int BLOCKS = 2048;
 
     public enum Ground {
@@ -100,7 +102,7 @@ public final class PullBackTrail {
 
     private boolean isSpawn(double x, double y, double z) {
         for (double[] spawn : this.spawns) {
-            if (Math.abs(spawn[0] - x) <= SAME_SPAWN && Math.abs(spawn[1] - y) <= SAME_SPAWN && Math.abs(spawn[2] - z) <= SAME_SPAWN) {
+            if (Math.abs(spawn[0] - x) <= SAME_SPAWN && Math.abs(spawn[1] - y) <= SAME_SPAWN_UP && Math.abs(spawn[2] - z) <= SAME_SPAWN) {
                 return true;
             }
         }

@@ -55,7 +55,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.concurrent.ConcurrentLinkedQueue;
 
-final class CheckGaps {
+final class CheckGaps implements TimerControl.PartOf {
     static final int GRIM = 1;
     static final int INTAVE = 2;
     static final int NCP = 3;
@@ -113,6 +113,11 @@ final class CheckGaps {
 
     private final Allowance doubles = new Allowance(10, 2500L);
     private long lastDouble;
+
+    @Override
+    public Object whole() {
+        return this.module;
+    }
 
     CheckGaps(Disabler module) {
         this.module = module;

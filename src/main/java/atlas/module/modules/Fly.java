@@ -277,7 +277,7 @@ public class Fly extends Module {
 
     public final IntProperty timeBank = new IntProperty("time-bank", 18, 0, 50, this::savesTime);
     public final FloatProperty flightSpeed = new FloatProperty("flight-speed", 2.0F, 1.0F, 3.0F, () -> this.savesTime() && this.timeBank.getValue() > 0 || this.mode.getValue() == HAWK && this.ladderBank.getValue() > 0);
-    final atlas.module.extra.TimeBank bank = new atlas.module.extra.TimeBank();
+    final atlas.module.extra.TimeBank bank = new atlas.module.extra.TimeBank(this);
     public final BooleanProperty waterLanding = new BooleanProperty("water-landing", true, () -> this.keepsPushes() || this.mode.getValue() == CHAIN || this.mode.getValue() == INTAVE || this.mode.getValue() == HAWK);
     private final atlas.module.extra.WaterLanding water = new atlas.module.extra.WaterLanding();
 

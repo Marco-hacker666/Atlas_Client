@@ -62,6 +62,18 @@ public final class LateArrivals<T> {
         return all;
     }
 
+    public synchronized int olderThan(long ms) {
+        long now = this.clock.getAsLong();
+        int count = 0;
+        for (Entry<T> one : this.line) {
+            if (now - one.at < ms) {
+                break;
+            }
+            count++;
+        }
+        return count;
+    }
+
     public synchronized int size() {
         return this.line.size();
     }

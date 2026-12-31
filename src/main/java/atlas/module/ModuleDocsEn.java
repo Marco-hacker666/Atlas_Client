@@ -367,12 +367,9 @@ final class ModuleDocsEn {
         help("KnockbackMerge", "hits", "ALWAYS: lets go after this many hits.");
         help("KnockbackMerge", "only-near-players", "Holds only with a player within 7 blocks.");
         help("KnockbackMerge", "strongest-push", "Stronger pushes are never held, in hundredths of a block a tick, so that fireballs and TNT still carry you.");
-        d("LongBackTrack", "Stops the picture when you hit somebody and lets you go on hitting where he stood, wherever he has gone, as long as he is within 5.5 blocks. The red box is where he really is; the real distance and your real health stand next to the module's name. Works on Grim; hardly any use on Intave. Knockback you take comes when it lets go. Use it or BackTrack, not both.");
-        help("LongBackTrack", "max-freeze", "The longest stop in milliseconds. Grim 2000 to 10000, NCP 600, Intave 200.");
-        help("LongBackTrack", "max-real-distance", "Lets go when he is really farther than this. The server's own limit is 6.");
-        help("LongBackTrack", "swap-image", "Takes a new picture when he is really nearer than the old one.");
+        d("LongBackTrack", "Keeps whoever you are fighting where you can hit him. Nothing waits while he is close by; when he leaves, his image stays at the last place within reach; when he comes back, it is with him at once. The red box is where he really is; how late the image is, the real distance and your real health stand next to the module's name. Works on Grim and NCP; little use on Intave, which also takes notes. While the image stays, everything else comes late too, the knockback you take included. Use it or BackTrack, not both.");
+        help("LongBackTrack", "max-freeze", "How late the image may be at most, in milliseconds. Grim 2000, NCP 400 to 600, Intave 200. Start with 400 on a server you have not tried: after a longer wait some servers put your hits aside until it lets go.");
         help("LongBackTrack", "show-real-position", "Draws a red box where he really is.");
-        help("LongBackTrack", "pause", "Milliseconds before it may stop again.");
         d("Clutch", "When knocked off a bridge or walking off an edge over the void, turns and places a block to catch you.");
         help("Clutch", "hit-settle", "Ticks to wait after a hit before placing, so the knockback takes effect first. 0 = no wait.");
         help("Clutch", "turn-random", "How much the turn speed wanders, every 2-4 ticks (%): when a catch is due only faster, never slower; while looking steeply down the yaw drifts a little too. 0 = off.");

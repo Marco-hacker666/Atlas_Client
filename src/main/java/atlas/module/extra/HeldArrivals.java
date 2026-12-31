@@ -14,6 +14,7 @@ import net.minecraft.network.play.server.S27PacketExplosion;
 import net.minecraft.network.play.server.S32PacketConfirmTransaction;
 import net.minecraft.network.play.server.S39PacketPlayerAbilities;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public final class HeldArrivals {
@@ -141,7 +142,24 @@ public final class HeldArrivals {
         PacketQueue.releaseInOrder(() -> this.line.next(wait), one -> one.packet, one -> one.origin);
     }
 
-    private void letGo(final int count) {
+    public List<Packet<?>> packets() {
+        List<Packet<?>> packets = new ArrayList<Packet<?>>();
+        for (Held one : this.line.all()) {
+            packets.add(one.packet);
+        }
+        return packets;
+    }
+
+    public long age() {
+        long oldest = this.line.oldest();
+        return oldest == 0L ? 0L : System.currentTimeMillis() - oldest;
+    }
+
+    public int olderThan(long ms) {
+        return this.line.olderThan(ms);
+    }
+
+    public void letGo(final int count) {
         final int[] left = {count};
         PacketQueue.releaseInOrder(() -> left[0]-- > 0 ? this.line.take() : null, one -> one.packet, one -> one.origin);
     }

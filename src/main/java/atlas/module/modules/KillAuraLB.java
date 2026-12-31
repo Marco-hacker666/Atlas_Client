@@ -1208,6 +1208,9 @@ public class KillAuraLB extends Module {
     }
 
     private double[] predictedPosition(Entity entity) {
+        if (LongBackTrack.shows(entity)) {
+            return null;
+        }
         java.util.ArrayDeque<double[]> q = this.serverSamples.get(entity.getEntityId());
         if (q == null || q.isEmpty()) {
             return null;

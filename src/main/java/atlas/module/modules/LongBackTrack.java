@@ -12,6 +12,7 @@ import atlas.events.TickEvent;
 import atlas.mixin.IAccessorRenderManager;
 import atlas.mixin.IAccessorS14PacketEntity;
 import atlas.management.PacketHub;
+import atlas.management.RawTrack;
 import atlas.module.Module;
 import atlas.module.extra.HeldArrivals;
 import atlas.module.extra.PacketQueue;
@@ -55,6 +56,8 @@ public class LongBackTrack extends Module {
     private volatile double y;
     private volatile double z;
     private volatile boolean letGo;
+    private volatile boolean behind;
+    private volatile boolean withheld;
     private volatile float health = 20.0F;
     private volatile long lastHit;
     private volatile long ended;
@@ -70,7 +73,7 @@ public class LongBackTrack extends Module {
 
     public static boolean shows(Entity entity) {
         LongBackTrack module = (LongBackTrack) Atlas.moduleManager.modules.get(LongBackTrack.class);
-        return module != null && module.isEnabled() && module.target == entity && module.hold.isOn();
+        return module != null && module.isEnabled() && module.target == entity && module.hold.isOn() && module.withheld;
     }
 
     @EventTarget(Priority.LOWEST)
@@ -88,12 +91,12 @@ public class LongBackTrack extends Module {
         }
         synchronized (this.lock) {
             Entity t = event.getTarget();
-            this.x = t.serverPosX / 32.0;
-            this.y = t.serverPosY / 32.0;
-            this.z = t.serverPosZ / 32.0;
+            this.newest(t, new double[]{t.serverPosX / 32.0, t.serverPosY / 32.0, t.serverPosZ / 32.0});
             this.health = mc.thePlayer.getHealth();
             this.letGo = false;
             this.lastHit = System.currentTimeMillis();
+            this.behind = true;
+            this.withheld = false;
             this.target = t;
             this.hold.begin(HeldArrivals.UNTIL_TOLD);
         }
@@ -118,9 +121,7 @@ public class LongBackTrack extends Module {
             }
             double[] now = moved(packet, t, this.x, this.y, this.z);
             if (now != null) {
-                this.x = now[0];
-                this.y = now[1];
-                this.z = now[2];
+                this.newest(t, now);
             } else if (packet instanceof S13PacketDestroyEntities) {
                 for (int id : ((S13PacketDestroyEntities) packet).getEntityIDs()) {
                     if (id == t.getEntityId()) {
@@ -150,6 +151,14 @@ public class LongBackTrack extends Module {
         return null;
     }
 
+    private void newest(Entity t, double[] otherwise) {
+        double[] place = RawTrack.place(t.getEntityId());
+        double[] now = place != null ? place : otherwise;
+        this.x = now[0];
+        this.y = now[1];
+        this.z = now[2];
+    }
+
     private double realDistance() {
         return mc.thePlayer.getDistance(this.x, this.y, this.z);
     }
@@ -163,7 +172,8 @@ public class LongBackTrack extends Module {
         if (mc.thePlayer == null || this.letGo || t.isDead || !this.hold.isOn() || othersHold() || Atlas.blinkManager.isBlinking()
                 || System.currentTimeMillis() - this.lastHit > OVER_MS || this.realDistance() > GONE) {
             this.end();
-        } else {
+        } else if (!this.behind || PacketQueue.allApplied()) {
+            this.behind = false;
             this.follow(t);
         }
     }
@@ -196,6 +206,7 @@ public class LongBackTrack extends Module {
         }
         int in = BestImage.letIn(shown, later, due, REACH);
         boolean all = in == later.length && (in > 0 || shown <= REACH);
+        this.withheld = in < later.length;
         int count = all ? kept.size() : Math.max(old, in == 0 ? 0 : index.get(in - 1) + 1);
         if (count > 0) {
             this.hold.letGo(count);

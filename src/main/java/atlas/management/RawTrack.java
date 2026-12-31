@@ -185,6 +185,11 @@ public final class RawTrack {
         }
     }
 
+    public static double[] place(int id) {
+        int[] at = PLACES.get(id);
+        return at == null ? null : new double[]{at[0] / 32.0, at[1] / 32.0, at[2] / 32.0};
+    }
+
     public static void received(Packet<?> packet) {
         try {
             if (packet instanceof S14PacketEntity) {

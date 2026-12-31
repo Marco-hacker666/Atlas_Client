@@ -396,7 +396,9 @@ public class BackTrack extends Module {
         if (packet instanceof S14PacketEntity) {
             S14PacketEntity p = (S14PacketEntity) packet;
             if (p.getEntity(mc.theWorld) != t) return null;
-            return from.addVector(p.func_149062_c() / 32.0, p.func_149061_d() / 32.0, p.func_149064_e() / 32.0);
+            double[] place = atlas.management.RawTrack.place(t.getEntityId());
+            return place != null ? new Vec3(place[0], place[1], place[2])
+                    : from.addVector(p.func_149062_c() / 32.0, p.func_149061_d() / 32.0, p.func_149064_e() / 32.0);
         }
         if (packet instanceof S18PacketEntityTeleport) {
             S18PacketEntityTeleport p = (S18PacketEntityTeleport) packet;

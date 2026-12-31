@@ -132,6 +132,13 @@ public final class PacketQueue {
         }
     };
 
+    public static boolean allApplied() {
+        java.util.Queue<?> tasks = ((IAccessorMinecraft) Minecraft.getMinecraft()).getScheduledTasks();
+        synchronized (tasks) {
+            return tasks.isEmpty();
+        }
+    }
+
     public static boolean insideTaskRun() {
         Minecraft mc = Minecraft.getMinecraft();
         return mc.isCallingFromMinecraftThread() && Thread.holdsLock(((IAccessorMinecraft) mc).getScheduledTasks());

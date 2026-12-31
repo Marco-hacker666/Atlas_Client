@@ -927,6 +927,10 @@ public final class BackTrackModes implements PropertyGroup {
             if (((atlas.mixin.IAccessorS14PacketEntity) p).getEntityId() != t.getEntityId()) {
                 return null;
             }
+            double[] place = atlas.management.RawTrack.place(t.getEntityId());
+            if (place != null) {
+                return new Vec3(place[0], place[1], place[2]);
+            }
             Vec3 from = this.real != null ? this.real : serverPosition(t);
             return from.addVector(p.func_149062_c() / 32.0, p.func_149061_d() / 32.0, p.func_149064_e() / 32.0);
         }

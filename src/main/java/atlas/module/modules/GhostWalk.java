@@ -125,7 +125,7 @@ final class GhostWalk {
     private static boolean hasBlocks() {
         for (int slot = 0; slot < 9; slot++) {
             ItemStack stack = mc.thePlayer.inventory.getStackInSlot(slot);
-            if (stack != null && stack.getItem() instanceof ItemBlock) {
+            if (stack != null && stack.stackSize > 0 && stack.getItem() instanceof ItemBlock) {
                 return true;
             }
         }
@@ -148,6 +148,8 @@ final class GhostWalk {
         this.other = this.late ? other() : -1;
         this.fake = this.other >= 0;
         this.ghosts.clear();
+        this.had = null;
+        this.turning = 0;
         this.back = false;
         this.waiting = this.fake ? LOCK_WAIT : 0;
         if (this.fake) {
@@ -238,9 +240,11 @@ final class GhostWalk {
                 this.handBack();
             }
             LockedInventory.tick();
+            this.turning--;
             if (this.waiting > 0) {
                 if (LockedInventory.isLocked()) {
                     this.waiting = 0;
+                    this.turning = TURNS;
                     this.borrow(scaffold());
                 } else if (--this.waiting == 0) {
                     this.ending = "GHOST_BLOCK: the server does not answer inventory clicks, try again";
@@ -254,8 +258,11 @@ final class GhostWalk {
                 this.ending = "GHOST_BLOCK: time is up, the blocks are gone";
             }
         }
+        this.refill();
         if (this.on && !hasBlocks()) {
-            this.ending = "GHOST_BLOCK: no blocks left";
+            boolean died = mc.thePlayer.isDead || mc.thePlayer.getHealth() <= 0.0F;
+            this.ending = died || this.ghosts.isEmpty() ? "GHOST_BLOCK: your inventory was emptied, " + (this.ghosts.isEmpty() ? "before the first block stood"
+                    : "after " + this.ghosts.size() + " blocks") + (died ? " (you died)" : " (did you fall?)") : "GHOST_BLOCK: no blocks left";
         }
         String why = this.ending;
         if (why != null) {
@@ -299,7 +306,59 @@ final class GhostWalk {
             this.layHidden(place);
         }
         this.ghosts.add(laid);
+        this.remember();
     }
+
+    private ItemStack had;
+    private int from;
+    private int gone;
+
+    private void remember() {
+        if (this.had == null) {
+            this.from = mc.thePlayer.inventory.currentItem;
+            ItemStack stack = mc.thePlayer.inventory.getStackInSlot(this.from);
+            this.had = stack != null && stack.getItem() instanceof ItemBlock ? stack.copy() : null;
+            this.gone = 0;
+        }
+        this.gone++;
+    }
+
+    private void refill() {
+        ItemStack had = this.had;
+        if (had == null) {
+            return;
+        }
+        this.had = null;
+        ItemStack now = mc.thePlayer.inventory.getStackInSlot(this.from);
+        int left = now == null ? 0 : now.isItemEqual(had) ? now.stackSize : had.stackSize;
+        if (left < had.stackSize && had.stackSize - left <= this.gone) {
+            mc.thePlayer.inventory.setInventorySlotContents(this.from, had);
+        }
+    }
+
+    private static final int TURNS = 8;
+    private int turning;
+
+    void input() {
+        if (!this.on || this.realBlocks || !this.ghosts.isEmpty() || this.waiting <= 0 && this.turning <= 0 || !mc.thePlayer.onGround) {
+            return;
+        }
+        net.minecraft.util.MovementInput keys = mc.thePlayer.movementInput;
+        if (keys.moveForward == 0.0F && keys.moveStrafe == 0.0F) {
+            return;
+        }
+        double way = Math.toRadians(mc.thePlayer.rotationYaw) + Math.atan2(-keys.moveStrafe, keys.moveForward);
+        double far = SLIDES * (Math.hypot(mc.thePlayer.motionX, mc.thePlayer.motionZ) + PUSH);
+        net.minecraft.util.AxisAlignedBB there = mc.thePlayer.getEntityBoundingBox().offset(-Math.sin(way) * far, -0.5, Math.cos(way) * far);
+        if (mc.theWorld.getCollidingBoundingBoxes(mc.thePlayer, there).isEmpty()) {
+            keys.moveForward = 0.0F;
+            keys.moveStrafe = 0.0F;
+            keys.jump = false;
+        }
+    }
+
+    private static final double SLIDES = 2.2;
+    private static final double PUSH = 0.13;
 
     private void layHidden(C08PacketPlayerBlockPlacement place) {
         int blocks = mc.thePlayer.inventory.currentItem;

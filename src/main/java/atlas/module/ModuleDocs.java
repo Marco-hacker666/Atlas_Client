@@ -729,7 +729,7 @@ public final class ModuleDocs {
         help("Fly", "push-step", "PUSH：每一刻幾格，1.0 = 每秒 20 格。");
         help("Fly", "push-ticks", "PUSH：最多飛幾刻，延遲 400 以上用 70。");
         help("Fly", "hover-for", "HOVER：給哪種反作弊。GRIM 最久 45 秒，INTAVE 38 秒，NCP 4 秒。");
-        help("Fly", "ghost-anywhere", "GHOST_BLOCK：開啟 = 只給 Grim 用，任何地方都能走，畫面慢約一秒，不限時間。關閉 = 之前的做法，只能在「不能放方塊」的地方用，最久 40 秒，期間畫面會定格；在 Intave 約 7 格就會被拉回，那邊請用 INTAVE_GAP。");
+        help("Fly", "ghost-anywhere", "GHOST_BLOCK：開啟 = 只給 Grim 用，任何地方都能走，畫面慢約一秒，不限時間。打開後第一個方塊放好之前，會讓你停在邊緣不掉下去；方塊不會真的用掉，但手上至少要有 2 個，只有 1 個時大約一半會被拉回。關閉 = 之前的做法，只能在「不能放方塊」的地方用，最久 40 秒，期間畫面會定格；在 Intave 約 7 格就會被拉回，那邊請用 INTAVE_GAP。");
         help("Fly", "max-pushes", "STORED_KNOCKBACK：最多存幾下擊退；存滿後再被打，會先吃下最早的那一下。有的反作弊存太多會把後面的作廢，發現後在那個伺服器會自動少存。");
         help("Fly", "max-hold", "STORED_KNOCKBACK：一下擊退最久存幾毫秒，超過就直接吃下去。");
         d("Speed", "加快移動速度。");

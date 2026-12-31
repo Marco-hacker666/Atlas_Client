@@ -8,7 +8,8 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 public class InventoryLockTest {
-    private final InventoryLock lock = new InventoryLock();
+    private long now = 5000L;
+    private final InventoryLock lock = new InventoryLock(() -> this.now);
 
     private void locked() {
         assertTrue(this.lock.mayAsk());
@@ -38,9 +39,9 @@ public class InventoryLockTest {
         assertFalse(this.lock.isLocked());
         assertNull("once", this.lock.release());
         assertFalse("not while they are at it", this.lock.mayAsk());
-        for (int i = 0; i < 20; i++) {
-            this.lock.tick();
-        }
+        this.now += 999L;
+        assertFalse(this.lock.mayAsk());
+        this.now++;
         this.locked();
     }
 
@@ -59,5 +60,16 @@ public class InventoryLockTest {
         }
         assertEquals(InventoryLock.State.OPEN, this.lock.state());
         assertFalse(this.lock.mayAsk());
+    }
+
+    @Test
+    public void thePauseRunsOnWhileNobodyWantsTheLock() {
+        this.locked();
+        this.lock.release();
+        this.now += 1000L;
+        assertTrue("without a single tick", this.lock.mayAsk());
+        this.lock.release();
+        this.lock.forget();
+        assertTrue("another connection knows nothing of it", this.lock.mayAsk());
     }
 }

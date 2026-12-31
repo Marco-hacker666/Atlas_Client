@@ -440,7 +440,7 @@ final class ModuleDocsEn {
         help("Fly", "push-step", "PUSH: blocks a tick, 1.0 is 20 blocks a second.");
         help("Fly", "push-ticks", "PUSH: ticks to fly at most; 70 with a ping of 400 or more.");
         help("Fly", "hover-for", "HOVER: for which anticheat. GRIM 45 seconds at most, INTAVE 38, NCP 4.");
-        help("Fly", "ghost-anywhere", "GHOST_BLOCK: on = only for Grim, works anywhere, others about a second behind, no time limit. Off = the way before: only where you can NOT place blocks, 40 seconds at most, and the world stands still meanwhile; on Intave it is put back after some seven blocks, take INTAVE_GAP there.");
+        help("Fly", "ghost-anywhere", "GHOST_BLOCK: on = only for Grim, works anywhere, others about a second behind, no time limit. Until the first block stands you are held at the edge; no blocks are used up, but have two or more: with a single one you are put back about half the time. Off = the way before: only where you can NOT place blocks, 40 seconds at most, and the world stands still meanwhile; on Intave it is put back after some seven blocks, take INTAVE_GAP there.");
         help("Fly", "max-pushes", "STORED_KNOCKBACK: how many pushes are kept at most; hit again when full, the oldest one is taken first. Some anticheats spoil a push when too many wait; once seen, fewer are kept on that server.");
         help("Fly", "max-hold", "STORED_KNOCKBACK: how long one push is kept at most, in milliseconds; after that it is simply taken.");
         d("Speed", "Moves faster.");

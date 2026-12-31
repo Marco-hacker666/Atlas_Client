@@ -247,8 +247,7 @@ public class HitCheck extends Module {
         EntityLivingBase living = (EntityLivingBase) target;
         Pending shot = new Pending();
         shot.entityId = living.getEntityId();
-        shot.tick = this.tickCounter;
-        shot.deadline = this.tickCounter + this.window();
+        shot.window = new atlas.util.AnswerWindow(this.tickCounter, this.window(), HISTORY - 1);
         shot.targetHurtTime = living.hurtTime;
         shot.usingItem = mc.thePlayer.isUsingItem();
         shot.healthBefore = HealthUtil.resolve(living);
@@ -340,7 +339,14 @@ public class HitCheck extends Module {
     }
 
     private void resolveDue() {
-        while (!this.pending.isEmpty() && this.pending.peekFirst().deadline <= this.tickCounter) {
+        long oldest = atlas.management.PacketHolds.oldest("Backtrack");
+        if (oldest != Long.MAX_VALUE) {
+            int late = (int) Math.min(HISTORY, (System.currentTimeMillis() - oldest + 49L) / 50L);
+            for (Pending shot : this.pending) {
+                shot.window.late(late);
+            }
+        }
+        while (!this.pending.isEmpty() && this.pending.peekFirst().window.over(this.tickCounter)) {
             Pending shot = this.pending.pollFirst();
 
             resolve(shot);
@@ -352,7 +358,7 @@ public class HitCheck extends Module {
         Entity entity = mc.theWorld == null ? null : mc.theWorld.getEntityByID(shot.entityId);
         EntityLivingBase living = entity instanceof EntityLivingBase ? (EntityLivingBase) entity : null;
 
-        boolean landed = track != null && track.damagedBetween(shot.tick, shot.deadline);
+        boolean landed = track != null && track.damagedBetween(shot.window.from, shot.window.until());
         if (!landed && living != null && HealthUtil.resolve(living) < shot.healthBefore - 0.01F) {
             landed = true;
         }
@@ -360,6 +366,13 @@ public class HitCheck extends Module {
         if (landed) {
             this.hits++;
             reportToFlagDetector(false, shot.entityId);
+            return;
+        }
+        if (shot.window.unknown()) {
+            this.undetermined++;
+            if (this.logEvents.getValue()) {
+                writeLog("HELD  target=" + nameOf(shot.entityId) + "  (what the server sent was held back all the while)");
+            }
             return;
         }
         if (living == null) {
@@ -386,7 +399,7 @@ public class HitCheck extends Module {
                     .append("  target=").append(nameOf(shot.entityId))
                     .append("  hurt=").append(shot.targetHurtTime)
                     .append("  ping=").append(this.ping()).append("ms")
-                    .append("  window=").append(shot.deadline - shot.tick).append('t');
+                    .append("  window=").append(shot.window.ticks()).append('t');
             if (this.lastClosest >= 0.0) {
                 sb.append(String.format("  dist=%.2f", this.lastClosest));
             }
@@ -430,7 +443,7 @@ public class HitCheck extends Module {
         if (track == null || living == null) {
             return "unknown";
         }
-        int window = shot.deadline - shot.tick;
+        int window = shot.window.ticks();
         double closest = Double.MAX_VALUE;
         boolean sawIt = false;
         for (int back = 0; back <= window; back++) {
@@ -467,7 +480,7 @@ public class HitCheck extends Module {
         }
 
         Integer animated = this.hurtAnimations.get(shot.entityId);
-        if (animated == null || animated < shot.tick || animated > shot.deadline) {
+        if (animated == null || animated < shot.window.from || animated > shot.window.until()) {
             return "dropped";
         }
         return "unknown";
@@ -671,8 +684,7 @@ public class HitCheck extends Module {
 
     private static class Pending {
         int entityId;
-        int tick;
-        int deadline;
+        atlas.util.AnswerWindow window;
         int targetHurtTime;
         boolean usingItem;
         float healthBefore;

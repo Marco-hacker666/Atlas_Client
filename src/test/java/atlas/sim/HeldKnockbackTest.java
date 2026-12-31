@@ -41,4 +41,17 @@ public class HeldKnockbackTest {
         assertEquals("Velocity", dropped.get(0).by);
         assertNull(held.applied(0.2, 0.4, 0.2));
     }
+
+    @Test
+    public void oneWhoseHoldStillRunsIsNotDropped() {
+        HeldKnockback held = new HeldKnockback();
+        held.held(0.47, 0.315, -0.552, "Disabler", 1000L);
+        assertTrue("the hold began with it", held.expired(4000L, 1000L).isEmpty());
+        assertTrue("or before it", held.expired(4000L, 500L).isEmpty());
+        assertNotNull(held.applied(0.47, 0.315, -0.552));
+        held.held(0.47, 0.315, -0.552, "Velocity", 1000L);
+        assertEquals("a later hold is none of its", 1, held.expired(4000L, 2000L).size());
+        held.held(0.47, 0.315, -0.552, "Disabler", 1000L);
+        assertEquals("the hold is over", 1, held.expired(4000L, Long.MAX_VALUE).size());
+    }
 }

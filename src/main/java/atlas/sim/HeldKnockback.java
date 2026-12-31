@@ -7,6 +7,8 @@ import java.util.List;
 public final class HeldKnockback {
     public static final long DROPPED_AFTER_MS = 1500L;
 
+    private static final long SAME_MOMENT_MS = 100L;
+
     private static final double SAME = 1.0E-6;
     private static final int MAX_HELD = 8;
 
@@ -48,10 +50,14 @@ public final class HeldKnockback {
     }
 
     public synchronized List<Held> expired(long now) {
+        return this.expired(now, Long.MAX_VALUE);
+    }
+
+    public synchronized List<Held> expired(long now, long heldSince) {
         List<Held> out = new ArrayList<Held>();
         for (Iterator<Held> it = this.held.iterator(); it.hasNext(); ) {
             Held kb = it.next();
-            if (now - kb.at > DROPPED_AFTER_MS) {
+            if (now - kb.at > DROPPED_AFTER_MS && heldSince > kb.at + SAME_MOMENT_MS) {
                 it.remove();
                 out.add(kb);
             }

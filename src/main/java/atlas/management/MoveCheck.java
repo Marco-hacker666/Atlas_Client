@@ -354,7 +354,7 @@ public final class MoveCheck {
         }
         playerId = mc.thePlayer.getEntityId();
         long now = System.currentTimeMillis();
-        for (HeldKnockback.Held kb : this.heldKnockback.expired(now)) {
+        for (HeldKnockback.Held kb : this.heldKnockback.expired(now, PacketHolds.oldest(null))) {
             this.kbOffered++;
             this.kbIgnored++;
             String by = (kb.by == null ? "?" : kb.by) + ":knockback";

@@ -141,6 +141,16 @@ public final class PacketHolds {
         }
     }
 
+    public static long oldest(String except) {
+        long oldest = Long.MAX_VALUE;
+        for (Hold hold : snapshot()) {
+            if (hold.since > 0L && !hold.holder.equals(except)) {
+                oldest = Math.min(oldest, hold.since);
+            }
+        }
+        return oldest;
+    }
+
     public static int total() {
         int total = 0;
         for (Hold hold : snapshot()) {

@@ -41,6 +41,16 @@ public class PacketHoldsTest {
     }
 
     @Test
+    public void theOldestIsAskedForWithoutOne() {
+        assertEquals(Long.MAX_VALUE, PacketHolds.oldest(null));
+        PacketHolds.register(() -> new PacketHolds.Hold("Backtrack", PacketHolds.Direction.IN, 2, 500L, "", ""));
+        PacketHolds.register(() -> new PacketHolds.Hold("Shield", PacketHolds.Direction.OUT, 1, 900L, "", ""));
+        PacketHolds.register(() -> new PacketHolds.Hold("nobody knows since when", PacketHolds.Direction.IN, 1, 0L, "", ""));
+        assertEquals(500L, PacketHolds.oldest(null));
+        assertEquals(900L, PacketHolds.oldest("Backtrack"));
+    }
+
+    @Test
     public void nothingHeldIsNothingReported() {
         PacketHolds.register(() -> null);
         PacketHolds.register(() -> new PacketHolds.Hold("Empty", PacketHolds.Direction.IN, 0, 0L, "r", "q"));

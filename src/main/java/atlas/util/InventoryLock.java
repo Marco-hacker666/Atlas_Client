@@ -5,21 +5,30 @@ public final class InventoryLock {
 
     private static final int GIVE_UP = 60;
 
-    private static final int LEAVE = 20;
+    private static final long LEAVE_MS = 1000L;
 
     public enum State { OPEN, ASKED, LOCKED }
 
     private State state = State.OPEN;
     private short number;
     private int waited;
-    private int leave;
+    private long notBefore;
+    private final java.util.function.LongSupplier clock;
+
+    public InventoryLock() {
+        this(System::currentTimeMillis);
+    }
+
+    InventoryLock(java.util.function.LongSupplier clock) {
+        this.clock = clock;
+    }
 
     public synchronized State state() {
         return this.state;
     }
 
     public synchronized boolean mayAsk() {
-        return this.state == State.OPEN && this.leave == 0;
+        return this.state == State.OPEN && this.clock.getAsLong() >= this.notBefore;
     }
 
     public synchronized void asked(short number) {
@@ -37,9 +46,6 @@ public final class InventoryLock {
     }
 
     public synchronized void tick() {
-        if (this.leave > 0) {
-            this.leave--;
-        }
         if (this.state != State.ASKED) {
             return;
         }
@@ -49,7 +55,7 @@ public final class InventoryLock {
             }
         } else if (--this.waited < -GIVE_UP) {
             this.state = State.OPEN;
-            this.leave = LEAVE;
+            this.notBefore = this.clock.getAsLong() + LEAVE_MS;
         }
     }
 
@@ -60,12 +66,12 @@ public final class InventoryLock {
     public synchronized Short release() {
         boolean owed = this.state == State.LOCKED || this.state == State.ASKED && this.waited >= 0;
         this.state = State.OPEN;
-        this.leave = LEAVE;
+        this.notBefore = this.clock.getAsLong() + LEAVE_MS;
         return owed ? Short.valueOf(this.number) : null;
     }
 
     public synchronized void forget() {
         this.state = State.OPEN;
-        this.leave = 0;
+        this.notBefore = 0L;
     }
 }

@@ -615,6 +615,9 @@ public class Fly extends Module {
         if (this.gapping) {
             this.gap.input();
         }
+        if (this.ghosting) {
+            this.ghost.input();
+        }
         if (this.freeMode == NCP_GLIDE) {
             mc.thePlayer.movementInput.jump = false;
         }

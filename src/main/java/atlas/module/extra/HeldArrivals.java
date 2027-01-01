@@ -21,6 +21,7 @@ public final class HeldArrivals {
     private static final Minecraft mc = Minecraft.getMinecraft();
 
     public static final long UNTIL_TOLD = Long.MAX_VALUE;
+    private static final long AT_ONCE_MS = 10L;
     private static final int MOST = 6000;
 
     private static final class Held {
@@ -157,6 +158,10 @@ public final class HeldArrivals {
 
     public int olderThan(long ms) {
         return this.line.olderThan(ms);
+    }
+
+    public int whole(int count) {
+        return this.line.whole(count, AT_ONCE_MS);
     }
 
     public void letGo(final int count) {

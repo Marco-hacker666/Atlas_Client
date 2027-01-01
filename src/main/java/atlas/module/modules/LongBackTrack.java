@@ -207,7 +207,7 @@ public class LongBackTrack extends Module {
         int in = BestImage.letIn(shown, later, due, REACH);
         boolean all = in == later.length && (in > 0 || shown <= REACH);
         this.withheld = in < later.length;
-        int count = all ? kept.size() : Math.max(old, in == 0 ? 0 : index.get(in - 1) + 1);
+        int count = this.hold.whole(all ? kept.size() : Math.max(old, in == 0 ? 0 : index.get(in - 1) + 1));
         if (count > 0) {
             this.hold.letGo(count);
         }

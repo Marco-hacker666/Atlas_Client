@@ -80,4 +80,26 @@ public class LateArrivalsTest {
         this.line.clear();
         assertEquals(0, this.line.olderThan(0));
     }
+
+    @Test
+    public void whatCameAtOnceIsNotTakenApart() {
+        this.in(0, "T1");
+        this.in(1, "speed");
+        this.in(50, "move");
+        this.in(57, "T2");
+        this.in(100, "T3");
+        assertEquals("nothing is asked for", 0, this.line.whole(0, 10));
+        assertEquals(2, this.line.whole(1, 10));
+        assertEquals("the confirmation behind the move comes along", 4, this.line.whole(3, 10));
+        assertEquals(5, this.line.whole(5, 10));
+    }
+
+    @Test
+    public void theRestOfWhatWasTakenFollows() {
+        this.in(0, "T1");
+        assertEquals("T1", this.line.take());
+        this.in(2, "speed");
+        this.in(50, "move");
+        assertEquals(1, this.line.whole(0, 10));
+    }
 }

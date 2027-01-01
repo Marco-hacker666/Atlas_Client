@@ -21,6 +21,7 @@ public final class LateArrivals<T> {
     private final ArrayDeque<Entry<T>> line = new ArrayDeque<Entry<T>>();
     private final LongSupplier clock;
     private boolean withMark;
+    private long taken = Long.MIN_VALUE / 2;
 
     public LateArrivals(LongSupplier clock) {
         this.clock = clock;
@@ -46,12 +47,30 @@ public final class LateArrivals<T> {
         if (first.mark) {
             this.withMark = true;
         }
+        this.taken = first.at;
         return this.line.poll().item;
     }
 
     public synchronized T take() {
         Entry<T> first = this.line.poll();
-        return first == null ? null : first.item;
+        if (first == null) {
+            return null;
+        }
+        this.taken = first.at;
+        return first.item;
+    }
+
+    public synchronized int whole(int count, long gap) {
+        long before = this.taken;
+        int whole = 0;
+        for (Entry<T> one : this.line) {
+            if (whole >= count && one.at - before >= gap) {
+                break;
+            }
+            before = one.at;
+            whole++;
+        }
+        return whole;
     }
 
     public synchronized List<T> all() {

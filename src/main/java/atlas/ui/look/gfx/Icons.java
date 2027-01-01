@@ -12,6 +12,7 @@ public final class Icons {
     public static final class Icon {
         final String id;
         final Path2D[] parts = new Path2D[4];
+        final Sheet.Region[][] recent = new Sheet.Region[4][8];
 
         Icon(String id) {
             this.id = id;

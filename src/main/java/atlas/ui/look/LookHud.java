@@ -164,9 +164,10 @@ public final class LookHud {
             }
             l.name = named.name(m);
             l.info = named.info(m);
+            l.wide = look.rowWidth(l);
             order.add(l);
         }
-        Collections.sort(order, (a, b) -> Float.compare(look.rowWidth(b), look.rowWidth(a)));
+        Collections.sort(order, (a, b) -> Float.compare(b.wide, a.wide));
         final List<HudLook.Line> shown = new ArrayList<HudLook.Line>(order);
         float w = 0;
         float step = u.still ? 1 : 1 - (float) Math.exp(-13 * u.dt);
@@ -174,7 +175,7 @@ public final class LookHud {
             HudLook.Line l = order.get(i);
             l.at = l.at < 0 ? i : l.at + (i - l.at) * step;
             l.in += (1 - l.in) * step;
-            w = Math.max(w, look.rowWidth(l));
+            w = Math.max(w, l.wide);
         }
         for (Iterator<Map.Entry<Module, HudLook.Line>> it = LINES.entrySet().iterator(); it.hasNext(); ) {
             HudLook.Line l = it.next().getValue();

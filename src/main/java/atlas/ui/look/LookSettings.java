@@ -48,9 +48,17 @@ public final class LookSettings {
         if (this.tone != 0) {
             return this.tone == 2;
         }
-        int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
-        return h < 7 || h >= 18;
+        long minute = System.currentTimeMillis() / 60000L;
+        if (minute != this.minute) {
+            int h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY);
+            this.dark = h < 7 || h >= 18;
+            this.minute = minute;
+        }
+        return this.dark;
     }
+
+    private volatile long minute = -1L;
+    private volatile boolean dark;
 
     private void load() {
         if (!FILE.isFile()) {

@@ -186,17 +186,18 @@ public class BlocksESP extends Module {
         int baseY = (int) Math.floor(mc.thePlayer.posY);
         int baseZ = (int) Math.floor(mc.thePlayer.posZ);
         int end = Math.min(total, this.scanCursor + SCAN_BUDGET);
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
         for (int i = this.scanCursor; i < end; i++) {
             int dx = (i % size) - r;
             int dy = ((i / size) % size) - r;
             int dz = (i / plane) - r;
-            BlockPos pos = new BlockPos(baseX + dx, baseY + dy, baseZ + dz);
+            pos.set(baseX + dx, baseY + dy, baseZ + dz);
             if (!mc.theWorld.isBlockLoaded(pos, false)) {
                 continue;
             }
             int id = Block.getIdFromBlock(mc.theWorld.getBlockState(pos).getBlock());
             if (this.isTrackedType(id) && this.tracked.size() < MAX_TRACKED) {
-                this.tracked.add(pos);
+                this.tracked.add(new BlockPos(pos));
             }
         }
         this.scanCursor = end >= total ? 0 : end;

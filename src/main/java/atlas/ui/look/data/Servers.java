@@ -163,8 +163,10 @@ public final class Servers {
     public long refreshedAt;
 
     public static String clean(String s) {
-        return s == null ? "" : s.replaceAll("(?i)\u00a7[0-9a-fk-or]", "").replace("\u00a7", "");
+        return s == null ? "" : s.indexOf('\u00a7') < 0 ? s : CODES.matcher(s).replaceAll("").replace("\u00a7", "");
     }
+
+    private static final java.util.regex.Pattern CODES = java.util.regex.Pattern.compile("(?i)\u00a7[0-9a-fk-or]");
 
     static ServerProfiles profiles() {
         return Atlas.moduleManager == null ? null : (ServerProfiles) Atlas.moduleManager.modules.get(ServerProfiles.class);

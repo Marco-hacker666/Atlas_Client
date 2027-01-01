@@ -14,9 +14,23 @@ public final class Fonts {
     private Fonts() {
     }
 
+    private static final class Measured {
+        final String text;
+        final float sum;
+
+        Measured(String text, float sum) {
+            this.text = text;
+            this.sum = sum;
+        }
+    }
+
+    private static final java.util.concurrent.atomic.AtomicInteger COUNT = new java.util.concurrent.atomic.AtomicInteger();
+
     public static final class Face {
         public final String file;
         final Font font;
+        final int number = COUNT.getAndIncrement();
+        private final Measured[] measured = new Measured[1024];
         private final float[] latin = new float[0x250];
         private final ConcurrentHashMap<Character, Float> rest = new ConcurrentHashMap<Character, Float>();
 
@@ -40,6 +54,27 @@ public final class Fonts {
             Float w = this.rest.get(c);
             if (w == null) {
                 this.rest.put(c, w = this.measure(c));
+            }
+            return w;
+        }
+
+        float sum(CharSequence text) {
+            int n = text.length();
+            if (n < 2 || !(text instanceof String)) {
+                return this.add(text, n);
+            }
+            int h = text.hashCode(), at = (h ^ h >>> 10 ^ h >>> 20) & this.measured.length - 1;
+            Measured m = this.measured[at];
+            if (m == null || !m.text.equals(text)) {
+                this.measured[at] = m = new Measured((String) text, this.add(text, n));
+            }
+            return m.sum;
+        }
+
+        private float add(CharSequence text, int n) {
+            float w = 0.0F;
+            for (int i = 0; i < n; i++) {
+                w += this.advance(text.charAt(i));
             }
             return w;
         }
@@ -71,11 +106,7 @@ public final class Fonts {
     }
 
     public static float width(Face face, CharSequence text, float size, float track) {
-        float w = 0.0F;
         int n = text.length();
-        for (int i = 0; i < n; i++) {
-            w += face.advance(text.charAt(i));
-        }
-        return n == 0 ? 0.0F : (w + (n - 1) * track) * size;
+        return n == 0 ? 0.0F : (face.sum(text) + (n - 1) * track) * size;
     }
 }

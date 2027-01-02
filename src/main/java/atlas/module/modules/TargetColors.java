@@ -9,23 +9,23 @@ public class TargetColors extends ThemeStyle {
 
     /** TargetOrbit stands in for TargetESP while it is on and has an opacity of its own. */
     private static boolean espDraws() {
-        Object esp = Atlas.moduleManager == null ? null : Atlas.moduleManager.modules.get(TargetESP.class);
+        Object esp = Atlas.moduleManager.modules.get(TargetESP.class);
         return esp instanceof TargetESP && ((TargetESP) esp).isEnabled() && !TargetOrbit.active();
     }
 
     private static boolean aimMarkDraws() {
-        Object aura = Atlas.moduleManager == null ? null : Atlas.moduleManager.modules.get(KillAura.class);
+        Object aura = Atlas.moduleManager.modules.get(KillAura.class);
         return aura instanceof KillAura && ((KillAura) aura).visualizeAim.isVisible()
                 && ((KillAura) aura).visualizeAim.getValue();
     }
 
     @Override
     protected boolean fills() {
-        return espDraws();
+        return Atlas.moduleManager == null || espDraws();
     }
 
     @Override
     protected boolean lines() {
-        return espDraws() || aimMarkDraws();
+        return Atlas.moduleManager == null || espDraws() || aimMarkDraws();
     }
 }

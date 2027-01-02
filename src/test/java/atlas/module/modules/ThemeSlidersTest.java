@@ -1,5 +1,7 @@
 package atlas.module.modules;
 
+import atlas.Atlas;
+import atlas.module.ModuleManager;
 import atlas.property.Property;
 import net.minecraft.util.BlockPos;
 import org.junit.Test;
@@ -95,5 +97,21 @@ public class ThemeSlidersTest {
         BlockColors block = new BlockColors();
         block.mode.parseString("GRADIENT");
         assertFalse("one block at a time has no neighbour", block.spread.isVisible());
+    }
+
+    @Test
+    public void targetSlidersShowWhileTargetEspDraws() {
+        ModuleManager before = Atlas.moduleManager;
+        try {
+            Atlas.moduleManager = new ModuleManager();
+            TargetColors colors = new TargetColors();
+            assertFalse("nothing draws with them", colors.fillAlpha.isVisible() || colors.lineAlpha.isVisible());
+            TargetESP esp = new TargetESP();
+            Atlas.moduleManager.modules.put(TargetESP.class, esp);
+            esp.setEnabled(true);
+            assertTrue(colors.fillAlpha.isVisible() && colors.lineAlpha.isVisible() && colors.lineWidth.isVisible());
+        } finally {
+            Atlas.moduleManager = before;
+        }
     }
 }

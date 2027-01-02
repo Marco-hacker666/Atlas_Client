@@ -544,7 +544,7 @@ public final class ShotDriver {
             theme().reset();
             theme().accentEverywhere.setValue(false);
             for (Class<?> c : on) m((Class<? extends Module>) c).setEnabled(true);
-            set(m(BedESP.class), "outline", true); set(m(ItemESP.class), "outline", true);
+            ((BedESP) m(BedESP.class)).outline.setValue(true); ((ItemESP) m(ItemESP.class)).outline.setValue(true);
             set(hud, "hud-theme", "CLASSIC"); set(hud, "interface", "ATLAS");
             m(Theme.class).setEnabled(true);
             set(m(Theme.class), "mode", "GRADIENT"); set(m(Theme.class), "color-1", 0x1040FF); set(m(Theme.class), "color-2", 0xFF3010);

@@ -61,7 +61,7 @@ jobs:
             [ -n "$U" ] || U=$(curl -fsSL "$(curl -fsSL https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | jq -r '.versions[]|select(.id=="1.8.9").url')" | jq -r .assetIndex.url)
             mkdir -p $(dirname $I); curl -fsSL "$U" -o $I; ls -la $I
           fi
-          gradle downloadAssets configureLaunch --no-daemon 2>&1 | tail -40
+          gradle downloadAssets --no-daemon 2>&1 | tail -30; gradle runClient --dry-run --no-daemon | tail -25
       # No network from here on: the game must not reach the relay, Mojang or anybody else.
       - name: Play
         working-directory: atlas

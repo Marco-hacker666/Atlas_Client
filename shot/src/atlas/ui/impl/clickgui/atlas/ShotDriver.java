@@ -711,15 +711,18 @@ public final class ShotDriver {
     /** the real pointer, at a place given in scaled pixels */
     private static void pointer(float x, float y) throws Exception {
         xdo("mousemove", "" + Math.round(Display.getX() + x * factor()), "" + Math.round(Display.getY() + y * factor()));
-        frames(3);
+        Thread.sleep(110L);
+        frames(2);
     }
 
     private static void drag(float x, float y, float tx, float ty) throws Exception {
         pointer(x, y);
         xdo("mousedown", "1");
-        frames(3);
+        Thread.sleep(150L);
+        frames(2);
         for (int i = 1; i <= 8; i++) pointer(x + (tx - x) * i / 8, y + (ty - y) * i / 8);
         xdo("mouseup", "1");
+        Thread.sleep(150L);
         frames(4);
     }
 
@@ -815,6 +818,7 @@ public final class ShotDriver {
         if (seen[2] > 0) {
             pointer((seen[0] + seen[2]) / 2.0F / f, (seen[1] + seen[3]) / 2.0F / f);
             xdo("click", "1");
+            Thread.sleep(200L);
             frames(4);
             String typed = text();
             check(name + ": a real click on it works, input is '" + typed + "'", "clicked it".equals(typed));
@@ -831,6 +835,7 @@ public final class ShotDriver {
             m(HUD.class).setEnabled(true); m(KeyStrokes.class).setEnabled(true); m(Hotbar.class).setEnabled(true);
         } });
         look(0.5, 4.0, 0.5, 0.0F, -60.0F);
+        run(new Runnable() { public void run() { ticks(true); } });
         for (String style : new String[]{"previous", "chart", "glass"}) {
             final String look = style;
             mc.addScheduledTask(new Runnable() { public void run() { atlas.ui.look.Looks.choose(look); } });
@@ -900,9 +905,9 @@ public final class ShotDriver {
         // the scoreboard is still dragged with the chat open
         float[] from = spot("Scoreboard");
         int sx = rf().scoreboardX.getValue();
-        drag(from[0] + 30, from[1] + 50, from[0] + 70, from[1] + 90);
+        drag(from[0] + 30, from[1] + 50, from[0] - 10, from[1] + 90);
         float[] now = spot("Scoreboard");
-        check(n + ": with the chat open the scoreboard is still dragged, " + offs() + " was " + sx, near(now[0], from[0] + 40, 8) && near(now[1], from[1] + 40, 8));
+        check(n + ": with the chat open the scoreboard is still dragged, " + offs() + " was " + sx, near(now[0], from[0] - 40, 8) && near(now[1], from[1] + 40, 8));
         screen(null);
         // other window sizes
         String was = all();
@@ -929,7 +934,7 @@ public final class ShotDriver {
         check(n + ": the chat goes to the corner", near(e[0], 0, 5) && near(e[1], 0, 5));
         screen(null);
         talk(25);
-        board("A much longer line than before, diamonds", 15);
+        board("A much longer line than before", 15);
         frames(20);
         png(grab(), n + "-10-corner-closed");
         openChat(n + "-11-corner-open");

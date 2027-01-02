@@ -35,8 +35,16 @@ tasks.register("playClient") {
         }
         val fields = config!!.javaClass.fields.associate { it.name to it.get(config) }
         println("run config " + fields.filterKeys { it != "envVariables" })
-        (run as JavaExec).mainClass.set(fields["mainClass"] as String)
-        run.javaClass.getMethod("exec").invoke(run)
+        val dir = file(fields["runDir"] as String)
+        dir.mkdirs()
+        project.javaexec {
+            classpath = (run as JavaExec).classpath
+            mainClass.set(fields["mainClass"] as String)
+            jvmArgs((fields["vmArgs"] as Iterable<*>).map { it.toString() })
+            args((fields["programArgs"] as Iterable<*>).map { it.toString() })
+            workingDir = dir
+            executable = System.getenv("JAVA_HOME_8_X64") + "/bin/java"
+        }
     }
 }
 '''

@@ -72,7 +72,7 @@ jobs:
         run: |
           mkdir -p "$SHOT_OUT"
           GRADLE=$(which gradle)
-          timeout 50m sudo -E unshare -n bash -c "ip link set lo up; exec sudo -E -u $USER env PATH=\"$PATH\" HOME=\"$HOME\" JAVA_HOME=\"$JAVA_HOME\" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1920x1080x24 +extension RANDR +extension GLX' $GRADLE playClient --offline --stacktrace --no-daemon" > "$SHOT_OUT/game.txt" 2>&1 || true
+          timeout 50m sudo -E unshare -n bash -c "ip link set lo up; exec sudo -E -u $USER env PATH=\"$PATH\" HOME=\"$HOME\" JAVA_HOME=\"$JAVA_HOME\" JAVA_HOME_8_X64=\"$JAVA_HOME_8_X64\" SHOT_OUT=\"$SHOT_OUT\" SHOT_PARTS=\"$SHOT_PARTS\" SHOT_PICTURES=$SHOT_PICTURES LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1920x1080x24 +extension RANDR +extension GLX' $GRADLE playClient --offline --stacktrace --no-daemon" > "$SHOT_OUT/game.txt" 2>&1 || true
           grep -v "Outdated asset\|^	at " "$SHOT_OUT/game.txt" | tail -150; cat "$SHOT_OUT/sweeps.csv" "$SHOT_OUT/log.txt" || true
           cp -r run/crash-reports "$SHOT_OUT/" 2>/dev/null || true
       - uses: actions/upload-artifact@v7

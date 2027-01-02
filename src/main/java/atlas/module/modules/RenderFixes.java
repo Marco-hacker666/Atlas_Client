@@ -435,13 +435,14 @@ public class RenderFixes extends Module {
             return;
         }
         ScaledResolution sr = new ScaledResolution(mc);
-        int fontHeight = mc.fontRendererObj.FONT_HEIGHT;
-        float width = 120.0F;
-        float height = (MOST_SCORES + 1) * fontHeight + 9.0F;
-        HudLayout.reportGame("Scoreboard", "Scoreboard (empty)",
-                sr.getScaledWidth() - width - 3.0F + this.scoreboardX.getValue(),
-                scoreboardTop(MOST_SCORES, fontHeight, sr.getScaledHeight()) + this.scoreboardY.getValue(),
-                width, height, 0.0F, 0.0F, scoreboardMover());
+        float[] box = atlas.ui.look.LookHud.emptyBoard(MOST_SCORES, sr);
+        if (box == null) {
+            int fontHeight = mc.fontRendererObj.FONT_HEIGHT;
+            box = new float[]{sr.getScaledWidth() - 123.0F, scoreboardTop(MOST_SCORES, fontHeight, sr.getScaledHeight()),
+                    120.0F, (MOST_SCORES + 1) * fontHeight + 9.0F};
+        }
+        HudLayout.reportGame("Scoreboard", "Scoreboard (empty)", box[0] + this.scoreboardX.getValue(),
+                box[1] + this.scoreboardY.getValue(), box[2], box[3], 0.0F, 0.0F, scoreboardMover());
     }
 
     private void updateDragging() {

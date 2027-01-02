@@ -31,11 +31,13 @@ public class HudLayoutGameTest {
 
     @Test
     public void theChatLiesUnderTheModulesSoTheyCanStillBeGrabbed() {
+        HudLayout.Element module = HudLayout.game("Test.module", "Keys", 4, 300, 70, 86, 0, 0, AT_DEFAULT, 640, 400);
+        module.under = false;
         HudLayout.Element first = HudLayout.game("Test.under1", "Chat", 0, 300, 328, 98, 0, 0, AT_DEFAULT, 640, 400);
         HudLayout.Element second = HudLayout.game("Test.under2", "Scoreboard", 0, 0, 9, 9, 0, 0, AT_DEFAULT, 640, 400);
         List<HudLayout.Element> shown = HudLayout.visible();
-        assertSame(second, shown.get(shown.size() - 1));
         assertEquals(shown.indexOf(first) + 1, shown.indexOf(second));
+        assertSame(module, shown.get(shown.size() - 1));
     }
 
     @Test

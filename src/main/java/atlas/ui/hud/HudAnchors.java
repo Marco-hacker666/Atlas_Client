@@ -21,6 +21,7 @@ public final class HudAnchors {
 
         float lastX;
         float lastY;
+        boolean resized;
     }
 
     private static final Map<String, Anchor> ANCHORS = new LinkedHashMap<String, Anchor>();
@@ -61,13 +62,19 @@ public final class HudAnchors {
             place(anchor, element, screenW, screenH);
             ANCHORS.put(element.id, anchor);
             dirty = true;
-        } else if (anchor.screenW == screenW && anchor.screenH == screenH) {
-            float px = pointOf(anchor.col, element.x, element.width);
-            float py = pointOf(anchor.row, element.y, element.height);
-            if (Float.isNaN(anchor.lastX) || Math.abs(px - anchor.lastX) > 1.5F || Math.abs(py - anchor.lastY) > 1.5F) {
+        } else if (follow(anchor, element, screenW, screenH)) {
+            dirty = true;
+        }
+        saveSoon();
+    }
+
+    static boolean follow(Anchor anchor, HudLayout.Element element, int screenW, int screenH) {
+        if (anchor.screenW == screenW && anchor.screenH == screenH) {
+            if (strayed(anchor, element)) {
                 place(anchor, element, screenW, screenH);
-                dirty = true;
+                return true;
             }
+            return false;
         } else {
             float wantX = startFor(anchor.col, anchor.offX, element.width, screenW);
             float wantY = startFor(anchor.row, anchor.offY, element.height, screenH);
@@ -78,20 +85,40 @@ public final class HudAnchors {
             anchor.screenH = screenH;
             anchor.lastX = pointOf(anchor.col, element.x + moved[0], element.width);
             anchor.lastY = pointOf(anchor.row, element.y + moved[1], element.height);
-            dirty = true;
+            anchor.resized = true;
+            return true;
         }
-        saveSoon();
     }
 
-    static void forget(String id) {
+    private static boolean strayed(Anchor anchor, HudLayout.Element element) {
+        float px = pointOf(anchor.col, element.x, element.width);
+        float py = pointOf(anchor.row, element.y, element.height);
+        return Float.isNaN(anchor.lastX) || Math.abs(px - anchor.lastX) > 1.5F || Math.abs(py - anchor.lastY) > 1.5F;
+    }
+
+    static boolean heldByResize(Anchor anchor, HudLayout.Element element, int screenW, int screenH) {
+        return anchor != null && anchor.resized
+                && (anchor.screenW != screenW || anchor.screenH != screenH || !strayed(anchor, element));
+    }
+
+    static void trackMoved(HudLayout.Element element, int screenW, int screenH) {
         load();
+        if (!element.mover.atDefault() || heldByResize(ANCHORS.get(element.id), element, screenW, screenH)) {
+            track(element, screenW, screenH);
+        } else {
+            forget(element.id);
+        }
+    }
+
+    private static void forget(String id) {
         if (ANCHORS.remove(id) != null) {
             dirty = true;
         }
         saveSoon();
     }
 
-    private static void place(Anchor anchor, HudLayout.Element element, int screenW, int screenH) {
+    static void place(Anchor anchor, HudLayout.Element element, int screenW, int screenH) {
+        anchor.resized = false;
         anchor.col = third(element.x, element.width, screenW);
         anchor.row = third(element.y, element.height, screenH);
         anchor.lastX = pointOf(anchor.col, element.x, element.width);

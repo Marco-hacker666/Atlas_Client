@@ -127,11 +127,7 @@ public final class HudLayout {
         element.mover = mover;
         element.scaler = null;
         element.seenAt = System.currentTimeMillis();
-        if (mover.atDefault()) {
-            HudAnchors.forget(id);
-        } else {
-            HudAnchors.track(element, screenW, screenH);
-        }
+        HudAnchors.trackMoved(element, screenW, screenH);
         element.x = x + shownDx;
         element.y = y + shownDy;
         return element;

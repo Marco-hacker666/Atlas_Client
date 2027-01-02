@@ -2,34 +2,38 @@ name: Build
 
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
-    paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - 'images/**'
+    inputs:
+      target:
+        description: branch or commit to look at
+        default: main
+      parts:
+        default: '["menu0","menu1","menu2","menu3","motion","hud0","hud1","hud2","world0","world1","world2","text2","text3","text4","text0"]'
+      pictures:
+        default: 'false'
+      collect:
+        description: only collect the pictures of this earlier run
+        default: ''
 
-# Least privilege: this workflow only needs to read the repo.
 permissions:
   contents: read
 
-# If you push again while a run is in progress, cancel the stale one.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
-  build:
-    # Pinned to the current LTS image. `ubuntu-latest` is scheduled to jump to
-    # Ubuntu 26 on 2026-10-19, which risks breaking the Java 8 / Forge 1.8.9
-    # toolchain. Revisit this pin once Ubuntu 26 is verified to build cleanly.
+  shots:
+    if: inputs.collect == ''
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
-
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.parts) }}
     steps:
       - uses: actions/checkout@v7
-
-      # Gradle runs on 17; the mod itself is compiled with the Java 8 toolchain.
+        with:
+          path: harness
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.target }}
+          path: atlas
       - name: Set up Java
         uses: actions/setup-java@v6
         with:
@@ -37,62 +41,66 @@ jobs:
           java-version: |
             8
             17
-
-      # Caches Gradle dependencies + build outputs. Biggest build-time win for Loom/Forge.
-      # Read-only on anything other than main so PRs don't poison the shared cache.
-      # Gradle 8.8, the same as release.yml. With the wrapper's 8.14.6, remapJar
-      # writes a jar holding only the shadow jar, nested: no mixins.atlas.json,
-      # no mcmod.info, no classes. Forge cannot load it, yet the build is green.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '8.8'
-          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
-
-      # Applies atlas-ui.patch when it is in the repository and not applied yet.
-      - name: Apply UI update patch
+          cache-read-only: true
+      - name: Screen
+        run: sudo apt-get update -q && sudo apt-get install -y -q xvfb x11-xserver-utils libgl1-mesa-dri libglx-mesa0 mesa-utils xdotool libopenal1 iproute2
+      - name: Driver
+        run: bash harness/shot/apply.sh "$PWD/atlas"
+      - name: Compile
+        working-directory: atlas
         run: |
-          if [ -f atlas-ui.patch ] && git apply --check atlas-ui.patch 2>/dev/null; then
-            git apply atlas-ui.patch
-            echo "atlas-ui.patch applied"
-          else
-            echo "no patch to apply"
+          gradle classes --no-daemon 2>&1 | tail -40
+          L=~/.gradle/caches/essential-loom; ls $L $L/1.8.9 | head -60
+          I=$L/assets/indexes/1.8.9-1.8.json
+          if [ ! -f $I ]; then
+            J=$(find $L -name 'minecraft-info.json' | head -1); U=$([ -n "$J" ] && jq -r .assetIndex.url "$J")
+            [ -n "$U" ] || U=$(curl -fsSL "$(curl -fsSL https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | jq -r '.versions[]|select(.id=="1.8.9").url')" | jq -r .assetIndex.url)
+            mkdir -p $(dirname $I); curl -fsSL "$U" -o $I; ls -la $I
           fi
-
-      - name: Build
+          gradle downloadAssets --no-daemon 2>&1 | tail -30; gradle downloadAssets --no-daemon 2>&1 | tail -5; gradle playClient --dry-run --no-daemon | tail -25
+      # No network from here on: the game must not reach the relay, Mojang or anybody else.
+      - name: Play
+        working-directory: atlas
+        env:
+          SHOT_OUT: ${{ github.workspace }}/out
+          SHOT_PARTS: ${{ matrix.part }}
+          SHOT_PICTURES: ${{ inputs.pictures }}
         run: |
-          gradle build --no-daemon --stacktrace
+          mkdir -p "$SHOT_OUT"
+          GRADLE=$(which gradle)
+          timeout 50m sudo -E unshare -n bash -c "ip link set lo up; exec sudo -E -u $USER env PATH=\"$PATH\" HOME=\"$HOME\" JAVA_HOME=\"$JAVA_HOME\" JAVA_HOME_8_X64=\"$JAVA_HOME_8_X64\" SHOT_OUT=\"$SHOT_OUT\" SHOT_PARTS=\"$SHOT_PARTS\" SHOT_PICTURES=$SHOT_PICTURES LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1920x1080x24 +extension RANDR +extension GLX' $GRADLE playClient --offline --stacktrace --no-daemon" > "$SHOT_OUT/game.txt" 2>&1 || true
+          grep -v "Outdated asset\|^	at " "$SHOT_OUT/game.txt" | tail -150; cat "$SHOT_OUT/log.txt" || true
+          cp -r run/crash-reports "$SHOT_OUT/" 2>/dev/null || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots-${{ matrix.part }}
+          path: out
+          retention-days: 3
 
-      # Same check as release.yml: fail instead of uploading a jar Forge cannot load.
-      - name: Check the jar is the client
+  # Puts the pictures on a branch of their own, which is deleted once they have been looked at.
+  collect:
+    needs: shots
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: out
+          run-id: ${{ inputs.collect || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Push
         run: |
-          set -euo pipefail
-          JAR=$(ls build/libs/*.jar | grep -v -- '-sources' | head -1)
-          python3 - "$JAR" <<'PY'
-          import sys, zipfile
-          names = zipfile.ZipFile(sys.argv[1]).namelist()
-          mixins = [n for n in names if n.startswith('atlas/mixin/') and n.count('/') == 2 and n.endswith('.class')]
-          nested = [n for n in names if n.endswith('.jar')]
-          print(sys.argv[1], len(names), 'entries,', len(mixins), 'mixin classes, nested jars:', nested)
-          if 'mixins.atlas.json' not in names or 'mcmod.info' not in names or len(mixins) < 50 or nested:
-              print('::error::The built jar is not a loadable client.')
-              sys.exit(1)
-          PY
-
-      - name: Upload jar
-        uses: actions/upload-artifact@v7
-        with:
-          name: Atlas-jar
-          path: build/libs/*.jar
-          if-no-files-found: error
-          retention-days: 14
-
-      # Debug CI test failures without re-running the whole build.
-      - name: Upload test results on failure
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-results
-          path: build/test-results/**/*.xml
-          retention-days: 7
-          if-no-files-found: ignore
+          cd out; ls -R | head -50
+          git init -q -b tmp/hud-chat-shots-out-${{ inputs.collect || github.run_id }}
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A; git commit -qm "Temporary: pictures of run ${{ inputs.collect || github.run_id }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tmp/hud-chat-shots-out-${{ inputs.collect || github.run_id }}

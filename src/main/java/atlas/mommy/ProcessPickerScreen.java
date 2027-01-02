@@ -92,6 +92,7 @@ public final class ProcessPickerScreen extends GuiScreen {
         this.hitRuns.clear();
         float t = Math.min(1.0F, (System.currentTimeMillis() - this.openedAt) / 200.0F);
         float ease = 1.0F - (1.0F - t) * (1.0F - t) * (1.0F - t);
+        FontManager.followGuiScale();
         FontRenderer title = FontManager.productSans20;
         FontRenderer body = FontManager.productSans16;
         boolean ttf = title != null && body != null;

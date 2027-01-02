@@ -169,7 +169,10 @@ public final class HudLayout {
         };
     }
 
+    private static float textBefore = 1.0F;
+
     public static void beginScaled(float px, float py, float s) {
+        textBefore = atlas.font.TextDensity.enter(s);
         net.minecraft.client.renderer.GlStateManager.pushMatrix();
         net.minecraft.client.renderer.GlStateManager.translate(px, py, 0.0F);
         net.minecraft.client.renderer.GlStateManager.scale(s, s, 1.0F);
@@ -177,6 +180,7 @@ public final class HudLayout {
     }
 
     public static void endScaled() {
+        atlas.font.TextDensity.leave(textBefore);
         net.minecraft.client.renderer.GlStateManager.popMatrix();
     }
 

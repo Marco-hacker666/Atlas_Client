@@ -156,4 +156,14 @@ public class Theme extends ThemeStyle {
             this.setEnabled(true);
         }
     }
+
+    @Override
+    protected boolean fills() {
+        return false;
+    }
+
+    @Override
+    protected boolean lines() {
+        return false;
+    }
 }

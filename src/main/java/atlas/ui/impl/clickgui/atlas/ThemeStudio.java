@@ -58,7 +58,6 @@ public final class ThemeStudio extends GuiScreen {
     private static final float FOOTER = 20.0F;
     private static final float SIDEBAR = 118.0F;
     private static final float PREVIEW = 168.0F;
-    private static final float RADIUS = 14.0F;
 
     private static final class Row {
         final String heading;
@@ -114,6 +113,9 @@ public final class ThemeStudio extends GuiScreen {
     private float listBottom;
     private float listLeft;
     private float listRight;
+    private float pillX;
+    private float pillY;
+    private float pillStretch;
 
     private final Set<String> expanded = new HashSet<String>();
 
@@ -184,7 +186,7 @@ public final class ThemeStudio extends GuiScreen {
     }
 
     private static LiquidFont font(float size, boolean bold) {
-        return LiquidFont.of(Math.round(size * AtlasClickGui.textScale() * 4.0F) / 4.0F, bold);
+        return LiquidFont.of(Math.round(size * AtlasClickGui.textScale() * 8.0F) / 8.0F, bold);
     }
 
     private static int alpha(int colour, float factor) {
@@ -310,8 +312,13 @@ public final class ThemeStudio extends GuiScreen {
                 add(rows, this.theme.tint, this.theme.tintHue, this.theme.opacity);
                 Module hud = module(HUD.class);
                 rows.add(Row.heading("HUD colours"));
-                for (String name : HUD_COLOURS) {
-                    add(rows, propertyOf(hud, name));
+                if (AtlasClickGui.sharedAccent() != 0) {
+                    rows.add(Row.note("Accent everywhere is on, so the HUD wears the menu accent."));
+                    rows.add(Row.note("Switch it off above to give the HUD colours of its own."));
+                } else {
+                    for (String name : HUD_COLOURS) {
+                        add(rows, propertyOf(hud, name));
+                    }
                 }
                 boolean customList = hud instanceof HUD && ((HUD) hud).customList();
                 if (customList && !"HUD".equals(((HUD) hud).listColor.getModeString())) {
@@ -345,7 +352,11 @@ public final class ThemeStudio extends GuiScreen {
                 break;
             case 4: {
                 Module style = module(HUDStyle.class);
-                if (style != null) {
+                if (atlas.ui.look.LookHud.on()) {
+                    rows.add(Row.heading("HUD panels"));
+                    rows.add(Row.note("The interface you chose draws the HUD in its own look."));
+                    rows.add(Row.note("These settings are for the previous interface, and come back with it."));
+                } else if (style != null) {
                     rows.add(Row.module("HUD panels", style, null));
                     for (Property<?> property : ThemeFiles.propertiesOf(style)) {
                         add(rows, property);
@@ -362,6 +373,9 @@ public final class ThemeStudio extends GuiScreen {
                     for (String name : HUD_LIST_SHARED) {
                         add(rows, propertyOf(hud, name));
                     }
+                }
+                if (!custom && !((HUD) hud).classicList() && !atlas.ui.look.LookHud.on()) {
+                    rows.add(Row.note("This list takes its look from HUD panels. hud-theme CLASSIC has its own."));
                 }
                 rows.add(Row.note("Positions and sizes live in the HUD editor (button above)."));
                 break;
@@ -470,20 +484,14 @@ public final class ThemeStudio extends GuiScreen {
         LiquidFont.alpha = fade;
         GL11.glPushMatrix();
         try {
-            float dim = this.theme.dim.getValue() / 100.0F;
-            Liquid.rect(0, 0, sw, sh, 0.0F, alpha(0xFF050810, Math.min(1.0F, dim + 0.18F)),
-                    alpha(0xFF050810, Math.min(1.0F, dim * 1.25F + 0.2F)));
+            this.gui.drawBackdrop(sr, fade);
 
             GL11.glTranslatef(this.pivotX, this.pivotY, 0.0F);
             GL11.glScalef(this.viewScale, this.viewScale, 1.0F);
             GL11.glTranslatef(-this.pivotX, -this.pivotY, 0.0F);
             Liquid.setView(this.viewScale, this.pivotX * (1.0F - this.viewScale), this.pivotY * (1.0F - this.viewScale));
 
-            int shade = Math.max(this.theme.shadow.getValue(), 40);
-            Liquid.shadow(x, y, x + width, y + height, RADIUS, Math.max(18.0F, this.theme.shadowSize.getValue()),
-                    alpha(0xFF000000, shade / 100.0F), 8.0F);
-            Liquid.pane(x, y, x + width, y + height, RADIUS, this.theme.pane());
-            Liquid.rect(x, y, x + width, y + 70, RADIUS, 0x14FFFFFF, 0x00FFFFFF);
+            this.gui.drawGlass(x, y, x + width, y + height);
 
             hit("window", null, x, y, x + width, y + height);
 
@@ -499,6 +507,8 @@ public final class ThemeStudio extends GuiScreen {
             drawContent(sr, contentLeft, bodyTop, contentRight, bodyBottom, mx, my);
             drawPreview(contentRight, bodyTop, x + width, bodyBottom);
             drawFooter(x, y + height - FOOTER, width);
+            Liquid.captureContent(x, y, x + width, y + height);
+            drawSectionPill();
             drawToast(x, y, width, height);
             if (this.dropdown != null) {
                 drawDropdown(mx, my);
@@ -570,9 +580,10 @@ public final class ThemeStudio extends GuiScreen {
         float rowH = 26.0F;
         float y = top + 10;
         int accent = accent();
-        float pillY = this.ui.spring("sectionPill", y + this.section * (rowH + 2), 380.0F, 26.0F).value;
-        Liquid.rect(x + 10, pillY, x + SIDEBAR - 10, pillY + rowH, 10.0F, alpha(accent, 0.24F), alpha(accent, 0.14F));
-        Liquid.rim(x + 10, pillY, x + SIDEBAR - 10, pillY + rowH, 10.0F, 1.0F, alpha(accent, 0.55F), alpha(accent, 0.2F));
+        Spring pill = this.ui.spring("sectionPill", y + this.section * (rowH + 2), 380.0F, 26.0F);
+        this.pillX = x + 10;
+        this.pillY = pill.value;
+        this.pillStretch = Math.min(10.0F, Math.abs(pill.velocity) * this.gui.stretchiness() * 0.018F);
         for (int i = 0; i < SECTIONS.length; i++) {
             float ry = y + i * (rowH + 2);
             boolean active = i == this.section;
@@ -609,6 +620,14 @@ public final class ThemeStudio extends GuiScreen {
                 py += 17;
             }
         }
+    }
+
+    /** The same mark the menu puts on what is selected, so that the Selection settings show here too. */
+    private void drawSectionPill() {
+        float squeeze = this.pillStretch * 0.25F;
+        this.gui.drawSelection(this.pillX + squeeze, this.pillY - this.pillStretch / 2.0F,
+                this.pillX + SIDEBAR - 20 - squeeze, this.pillY + 26.0F + this.pillStretch / 2.0F, 10.0F,
+                this.theme.pill(accent(), 1.0F));
     }
 
     private void drawContent(ScaledResolution sr, float left, float top, float right, float bottom, float mx,
@@ -738,7 +757,7 @@ public final class ThemeStudio extends GuiScreen {
         Liquid.rect(x, cy - h / 2, x + w, cy + h / 2, h / 2, track, on ? alpha(accent, 0.75F) : ink(0x1C));
         float kx = x + 6.5F + (w - 13.0F) * knob;
 
-        float stretch = 1.0F + 0.35F * (float) Math.sin(clamp01(knob) * Math.PI);
+        float stretch = 1.0F + 0.35F * this.gui.stretchiness() * (float) Math.sin(clamp01(knob) * Math.PI);
         Liquid.rect(kx - 4.5F * stretch, cy - 4.5F, kx + 4.5F * stretch, cy + 4.5F, 4.5F,
                 on ? 0xFF0B0C0E : 0xFFE6E9EF);
     }
@@ -1115,12 +1134,12 @@ public final class ThemeStudio extends GuiScreen {
                 } else if (background != 0) {
                     Liquid.rect(rx, ry, x2 - 6, ry + 11, 0.0F, background);
                 }
-                long offset = hud == null ? 0L : (long) (unit * hud.colorDistance.getValue());
+                long offset = unit;
                 int colour = hud == null ? accent() : hud.listNameColour(now, offset);
                 textState();
                 fr.drawStringWithShadow(name, rx + 4, ry + 2, colour);
                 if (hud == null || hud.listEdgeBar()) {
-                    int bar = hud == null ? accent() : hud.getColor(now, offset).getRGB();
+                    int bar = hud == null ? accent() : hud.rowColor(now, offset).getRGB();
                     Liquid.rect(x2 - 7.5F, ry + 1.5F, x2 - 6, ry + 9.5F, 0.75F, opaque(bar));
                 }
                 ry += 12;

@@ -29,6 +29,8 @@ public abstract class MixinGuiIngameForge {
     private void renderGameOverlay(float float1, CallbackInfo callbackInfo) {
         int gpu = atlas.util.render.GpuTimer.begin("Atlas 2D");
         try {
+            atlas.font.TextDensity.leave(1.0F);
+            atlas.util.font.FontManager.followGuiScale();
             EventManager.call(new Render2DEvent(float1));
         } finally {
             atlas.util.render.GpuTimer.end(gpu, null);

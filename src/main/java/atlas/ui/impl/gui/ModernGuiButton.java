@@ -44,6 +44,7 @@ public class ModernGuiButton extends GuiButton {
         RenderUtil.drawRoundedRect(this.xPosition, this.yPosition, this.width, this.height, 5.0f, finalBg, true, true, true, true);
         RenderUtil.drawRoundedRectOutline(this.xPosition, this.yPosition, this.width, this.height, 5.0f, 1.0f, finalOutline, true, true, true, true);
 
+        FontManager.followGuiScale();
         if (FontManager.productSans20 != null) {
             FontRenderer fr = FontManager.productSans20;
             ScaledResolution sr = new ScaledResolution(mc);
@@ -56,7 +57,9 @@ public class ModernGuiButton extends GuiButton {
             GlStateManager.pushMatrix();
             GlStateManager.translate(centerX, centerY, 0.0f);
             GlStateManager.scale(finalScale, finalScale, 1.0f);
+            float before = atlas.font.TextDensity.enter(finalScale);
             fr.drawCenteredString(this.displayString, 0.0, -(fr.getHeight() / 2.0) + 1.0, finalText);
+            atlas.font.TextDensity.leave(before);
             GlStateManager.popMatrix();
         } else {
             this.drawCenteredString(mc.fontRendererObj, this.displayString,

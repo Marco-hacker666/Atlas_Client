@@ -147,6 +147,9 @@ public class CFontRenderer extends CFont {
 
         CFont.CharData[] currentData = this.charData;
         float alpha = (color >> 24 & 0xFF) / 255.0F;
+        // The letters are two pixels for every unit of the interface; anything larger on the screen needs larger ones.
+        SharpGlyphs.Sheet sharp = this.sharp(TextDensity.guiFactor() * TextDensity.scale() / 2.0F);
+        int letters = sharp == null ? tex.getGlTextureId() : sharp.texture();
         boolean randomCase = false;
         boolean bold = false;
         boolean italic = false;
@@ -164,12 +167,12 @@ public class CFontRenderer extends CFont {
             GlStateManager.color((color >> 16 & 0xFF) / 255.0F, (color >> 8 & 0xFF) / 255.0F, (color & 0xFF) / 255.0F, alpha);
             int size = text.length();
             GlStateManager.enableTexture2D();
-            GlStateManager.bindTexture(tex.getGlTextureId());
+            GlStateManager.bindTexture(letters);
 
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
 
-            GlStateManager.bindTexture(tex.getGlTextureId());
+            GlStateManager.bindTexture(letters);
 
             boolean batch = false;
             for (int i = 0; i < size; i++) {
@@ -191,7 +194,7 @@ public class CFontRenderer extends CFont {
                         randomCase = false;
                         underline = false;
                         strikethrough = false;
-                        GlStateManager.bindTexture(tex.getGlTextureId());
+                        GlStateManager.bindTexture(letters);
                         currentData = this.charData;
 
                         if ((colorIndex < 0) || (colorIndex > 15)) {
@@ -233,7 +236,7 @@ public class CFontRenderer extends CFont {
                         underline = false;
                         strikethrough = false;
                         GlStateManager.color((color >> 16 & 0xFF) / 255.0F, (color >> 8 & 0xFF) / 255.0F, (color & 0xFF) / 255.0F, alpha);
-                        GlStateManager.bindTexture(tex.getGlTextureId());
+                        GlStateManager.bindTexture(letters);
                         currentData = this.charData;
                     }
 
@@ -243,7 +246,11 @@ public class CFontRenderer extends CFont {
                         GL11.glBegin(GL11.GL_TRIANGLES);
                         batch = true;
                     }
-                    drawChar(currentData, character, (float) x, (float) y);
+                    if (sharp == null) {
+                        drawChar(currentData, character, (float) x, (float) y);
+                    } else {
+                        sharp.letter(character, x, y);
+                    }
 
                     if ((strikethrough || underline) && batch) {
                         GL11.glEnd();

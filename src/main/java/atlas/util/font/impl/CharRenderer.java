@@ -16,6 +16,8 @@ public class CharRenderer {
     boolean antiAlias, fractionalMetrics;
     int fontHeight = -1;
     GlyphSheet tex;
+    private int ascent;
+    private atlas.font.SharpGlyphs sharp;
 
     private BufferedImage pending;
     private boolean measured;
@@ -44,7 +46,37 @@ public class CharRenderer {
         this.font = font;
         this.antiAlias = antiAlias;
         this.fractionalMetrics = fractionalMetrics;
-        this.imgSize = font.getSize() >= 48 ? 1024 : 512;
+        this.imgSize = imageSize(font.getSize());
+    }
+
+    /** Room for all the letters that can be typed, however large the interface scale makes them. */
+    static int imageSize(int fontSize) {
+        return fontSize >= 180 ? 4096 : fontSize >= 88 ? 2048 : fontSize >= 48 ? 1024 : 512;
+    }
+
+    /** Letters made larger for text that covers {@code needed} times its own pixels, or null to draw the usual ones. */
+    protected final atlas.font.SharpGlyphs.Sheet sharp(float needed) {
+        if (needed <= 1.02F) {
+            return null;
+        }
+        if (this.sharp == null) {
+            this.ensureMetrics();
+            int[] widths = new int[this.charData.length];
+            int[] heights = new int[this.charData.length];
+            for (int i = 0; i < widths.length; i++) {
+                widths[i] = this.charData[i].width;
+                heights[i] = this.charData[i].height;
+            }
+            this.sharp = new atlas.font.SharpGlyphs(this.font, this.antiAlias, widths, heights, this.ascent);
+        }
+        return this.sharp.at(needed);
+    }
+
+    private void dropSharp() {
+        if (this.sharp != null) {
+            this.sharp.free();
+            this.sharp = null;
+        }
     }
 
     protected final synchronized void ensureMetrics() {
@@ -63,6 +95,7 @@ public class CharRenderer {
     }
 
     private synchronized void rebuild() {
+        this.dropSharp();
         boolean uploaded = this.tex != null;
         if (this.tex != null) {
             this.tex.deleteGlTexture();
@@ -76,6 +109,7 @@ public class CharRenderer {
     }
 
     public synchronized void destroy() {
+        this.dropSharp();
         if (this.tex != null) {
             this.tex.deleteGlTexture();
             this.tex = null;
@@ -102,6 +136,7 @@ public class CharRenderer {
         graphics.setRenderingHint(RenderingHints.KEY_ANTIALIASING, antiAlias ? RenderingHints.VALUE_ANTIALIAS_ON : RenderingHints.VALUE_ANTIALIAS_OFF);
 
         FontMetrics fontMetrics = graphics.getFontMetrics();
+        this.ascent = fontMetrics.getAscent();
         int charHeight = 0;
         int positionX = 0;
         int positionY = 1;

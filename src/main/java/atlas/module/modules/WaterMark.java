@@ -200,8 +200,7 @@ public class WaterMark extends Module {
 
             int color = UiMode.adapt(0xFFFFFFFF);
             if (hud != null) {
-                long offset = (long) (i * hud.colorDistance.getValue());
-                color = hud.getColor(time, offset).getRGB();
+                color = hud.rowColor(time, i).getRGB();
             }
 
             if (customFont) {
@@ -304,7 +303,9 @@ public class WaterMark extends Module {
         GlStateManager.translate(x, y, 0.0f);
         GlStateManager.scale(scale, scale, 1.0f);
         if (font != null) {
+            float before = atlas.font.TextDensity.enter(scale);
             font.drawString(text, 0.0, 0.0, color);
+            atlas.font.TextDensity.leave(before);
         } else {
             mc.fontRendererObj.drawString(text, 0, 0, color);
         }

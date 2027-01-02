@@ -3,7 +3,6 @@ package atlas.ui.look.gfx;
 import atlas.ui.impl.clickgui.atlas.LiquidSource;
 import atlas.util.render.FramebufferCompat;
 import atlas.util.render.MobileSafe;
-import atlas.util.shader.ShaderUtil;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.OpenGlHelper;
@@ -39,8 +38,11 @@ public final class Glass {
     private static final int LEVELS = 4;
     private static final float SPREAD = 2.6F;
 
+    private static final int TEX = 0, SHARP = 1, CLEAR = 2, SOFT = 3, RES = 4, RECT = 5, UNIT = 6, RADIUS = 7, BEZEL = 8,
+            REFRACT = 9, DISPERSION = 10, SATURATION = 11, BRIGHTNESS = 12, TINT = 13, SPECULAR = 14, SHADE = 15, TOUCH = 16, ALPHA = 17;
+
     private static boolean tried, compiled;
-    private static ShaderUtil glass, down, up;
+    private static GlassProgram glass, down, up;
     private static Framebuffer copy;
     private static final Framebuffer[] CHAIN = new Framebuffer[LEVELS];
     private static int width, height;
@@ -57,9 +59,10 @@ public final class Glass {
             tried = true;
             try {
                 if (OpenGlHelper.shadersSupported && OpenGlHelper.isFramebufferEnabled()) {
-                    glass = new ShaderUtil(LiquidSource.QUAD, GlassShader.FRAGMENT);
-                    down = new ShaderUtil(LiquidSource.PASS, LiquidSource.DOWN);
-                    up = new ShaderUtil(LiquidSource.PASS, LiquidSource.UP);
+                    glass = new GlassProgram(LiquidSource.QUAD, GlassShader.FRAGMENT, "uTex", "uSharp", "uClear", "uSoft", "uRes", "uRect", "uUnit", "uRadius", "uBezel",
+                            "uRefract", "uDisp", "uSat", "uBright", "uTint", "uSpec", "uShade", "uTouch", "uAlpha");
+                    down = new GlassProgram(LiquidSource.PASS, LiquidSource.DOWN, "uTex", "uHalf", "uOffset");
+                    up = new GlassProgram(LiquidSource.PASS, LiquidSource.UP, "uTex", "uHalf", "uOffset");
                     compiled = glass.getProgramID() != 0 && down.getProgramID() != 0 && up.getProgramID() != 0;
                 }
             } catch (Throwable t) {
@@ -127,14 +130,14 @@ public final class Glass {
         GlStateManager.enableBlend();
     }
 
-    private static void pass(ShaderUtil shader, int source, Framebuffer into, int x0, int y0, int x1, int y1, int shift) {
+    private static void pass(GlassProgram shader, int source, Framebuffer into, int x0, int y0, int x1, int y1, int shift) {
         into.bindFramebuffer(true);
         int m = 6;
         GL11.glScissor(Math.max(0, (x0 >> shift) - m), Math.max(0, (y0 >> shift) - m), (x1 - x0 >> shift) + m * 2 + 1, (y1 - y0 >> shift) + m * 2 + 1);
         shader.init();
-        shader.setUniformi("uTex", 0);
-        shader.setUniformf("uHalf", 0.5F / into.framebufferWidth, 0.5F / into.framebufferHeight);
-        shader.setUniformf("uOffset", SPREAD);
+        shader.number(0, 0);
+        shader.set(1, 0.5F / into.framebufferWidth, 0.5F / into.framebufferHeight);
+        shader.set(2, SPREAD);
         GlStateManager.bindTexture(source);
         GL11.glBegin(GL11.GL_QUADS);
         GL11.glTexCoord2f(0.0F, 0.0F);
@@ -202,29 +205,29 @@ public final class Glass {
             GlStateManager.bindTexture(copy.framebufferTexture);
             GlStateManager.setActiveTexture(OpenGlHelper.defaultTexUnit);
             GlStateManager.bindTexture(blurred);
-            ShaderUtil s = glass;
+            GlassProgram s = glass;
             s.init();
-            s.setUniformi("uTex", 0);
-            s.setUniformi("uSharp", 1);
+            s.number(TEX, 0);
+            s.number(SHARP, 1);
             float bezel = Math.min(kind.bezel * k, Math.min(w, h) * 0.5F);
-            s.setUniformf("uClear", kind.clear);
-            s.setUniformf("uSoft", kind.soft);
-            s.setUniformf("uRes", screenW, screenH);
-            s.setUniformf("uRect", x, screenH - y - h, w, h);
-            s.setUniformf("uUnit", Math.max(1.0F, k * 0.8F));
-            s.setUniformf("uRadius", Math.min(r, Math.min(w, h) / 2.0F));
-            s.setUniformf("uBezel", bezel);
-            s.setUniformf("uRefract", kind.refract * k * Math.min(1.0F, bezel / (kind.bezel * k)));
-            s.setUniformf("uDisp", kind.dispersion);
-            s.setUniformf("uSat", kind.saturation);
-            s.setUniformf("uBright", kind.brightness);
+            s.set(CLEAR, kind.clear);
+            s.set(SOFT, kind.soft);
+            s.set(RES, screenW, screenH);
+            s.set(RECT, x, screenH - y - h, w, h);
+            s.set(UNIT, Math.max(1.0F, k * 0.8F));
+            s.set(RADIUS, Math.min(r, Math.min(w, h) / 2.0F));
+            s.set(BEZEL, bezel);
+            s.set(REFRACT, kind.refract * k * Math.min(1.0F, bezel / (kind.bezel * k)));
+            s.set(DISPERSION, kind.dispersion);
+            s.set(SATURATION, kind.saturation);
+            s.set(BRIGHTNESS, kind.brightness);
             int t = kind.tint;
-            s.setUniformf("uTint", (t >> 16 & 255) / 255.0F, (t >> 8 & 255) / 255.0F, (t & 255) / 255.0F, (t >>> 24) / 255.0F);
-            s.setUniformf("uSpec", kind.specular);
-            s.setUniformf("uShade", kind.shade);
+            s.set(TINT, (t >> 16 & 255) / 255.0F, (t >> 8 & 255) / 255.0F, (t & 255) / 255.0F, (t >>> 24) / 255.0F);
+            s.set(SPECULAR, kind.specular);
+            s.set(SHADE, kind.shade);
             boolean near = this.touch > 0.0F && this.touchX > x - 20.0F * k && this.touchX < x + w + 20.0F * k && this.touchY > y - 20.0F * k && this.touchY < y + h + 20.0F * k;
-            s.setUniformf("uTouch", this.touchX, screenH - this.touchY, near ? this.touch : 0.0F, 46.0F * k);
-            s.setUniformf("uAlpha", alpha);
+            s.set(TOUCH, this.touchX, screenH - this.touchY, near ? this.touch : 0.0F, 46.0F * k);
+            s.set(ALPHA, alpha);
             GL11.glBegin(GL11.GL_QUADS);
             GL11.glVertex2f(x - 1.0F, y - 1.0F);
             GL11.glVertex2f(x - 1.0F, y + h + 1.0F);

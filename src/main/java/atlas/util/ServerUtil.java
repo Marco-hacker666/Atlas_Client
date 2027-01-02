@@ -1,11 +1,13 @@
 package atlas.util;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.scoreboard.Score;
 import net.minecraft.scoreboard.ScoreObjective;
 import net.minecraft.scoreboard.ScorePlayerTeam;
 import net.minecraft.scoreboard.Scoreboard;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.stream.Collectors;
 
 public class ServerUtil {
@@ -26,11 +28,25 @@ public class ServerUtil {
         return (ArrayList<String>) scoreboard.getSortedScores(scoreObjective).stream().map(score -> ScorePlayerTeam.formatPlayerName(scoreboard.getPlayersTeam(score.getPlayerName()), score.getPlayerName())).collect(Collectors.toList());
     }
 
+    private static String firstScoreboardLine() {
+        Scoreboard scoreboard = ServerUtil.mc.theWorld == null ? null : ServerUtil.mc.theWorld.getScoreboard();
+        ScoreObjective scoreObjective = scoreboard == null ? null : scoreboard.getObjectiveInDisplaySlot(1);
+        if (scoreObjective == null) {
+            return null;
+        }
+        Iterator<Score> scores = scoreboard.getSortedScores(scoreObjective).iterator();
+        if (!scores.hasNext()) {
+            return null;
+        }
+        String name = scores.next().getPlayerName();
+        return ScorePlayerTeam.formatPlayerName(scoreboard.getPlayersTeam(name), name);
+    }
+
     public static boolean isHypixel() {
-        ArrayList<String> arrayList = ServerUtil.getScoreboardLines();
-        if (arrayList.isEmpty()) return false;
-        if (arrayList.get(0).equals("§ewww.hypixel.ne🎂§et")) return true;
-        return arrayList.get(0).equals("§ewww.hypixel.ne§g§et");
+        String first = ServerUtil.firstScoreboardLine();
+        if (first == null) return false;
+        if (first.equals("§ewww.hypixel.ne🎂§et")) return true;
+        return first.equals("§ewww.hypixel.ne§g§et");
     }
 
     public static boolean hasPlayerCountInfo() {

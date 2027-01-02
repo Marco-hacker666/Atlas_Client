@@ -398,6 +398,48 @@ public final class Ui {
         }
     }
 
+    private static final float[][] ROUND = new float[73][];
+
+    static {
+        for (int m = 10; m < ROUND.length; m++) {
+            ROUND[m] = new float[m * 2];
+            for (int i = 0; i < m; i++) {
+                double t = Math.PI * 2.0 * i / m;
+                ROUND[m][i * 2] = (float) Math.cos(t);
+                ROUND[m][i * 2 + 1] = (float) Math.sin(t);
+            }
+        }
+    }
+
+    private static final float[][] CUT = new float[4][18], NOTCH = new float[4][];
+
+    static {
+        for (int q = 0; q < 4; q++) {
+            double from = q == 0 ? 0 : q == 1 ? Math.PI / 2 : q == 2 ? Math.PI : Math.PI * 1.5;
+            for (int i = 0; i < 6; i += 2) {
+                for (int j = 0; j < 3; j++) {
+                    double z = from + Math.PI / 2 * (i + j) / 6.0;
+                    CUT[q][(i / 2 * 3 + j) * 2] = (float) Math.cos(z);
+                    CUT[q][(i / 2 * 3 + j) * 2 + 1] = (float) Math.sin(z);
+                }
+            }
+        }
+        NOTCH[0] = notch(Math.PI, Math.PI / 2);
+        NOTCH[1] = notch(Math.PI * 1.5, Math.PI);
+        NOTCH[2] = notch(Math.PI * 2, Math.PI * 1.5);
+        NOTCH[3] = notch(Math.PI / 2, 0);
+    }
+
+    private static float[] notch(double from, double to) {
+        float[] out = new float[14];
+        for (int i = 0; i <= 6; i++) {
+            double q = from + (to - from) * i / 6.0;
+            out[i * 2] = (float) Math.cos(q);
+            out[i * 2 + 1] = (float) Math.sin(q);
+        }
+        return out;
+    }
+
     private boolean pointed;
 
     private void corner(float cx, float cy, float r, int turn, int steps) {
@@ -557,15 +599,13 @@ public final class Ui {
             this.use(this.sheet.texture());
             for (int q = 0; q < 4; q++) {
                 float cx = q == 0 || q == 3 ? x : x + w, cy = q < 2 ? y : y + h, ix = q == 0 || q == 3 ? x + r : x + w - r, iy = q < 2 ? y + r : y + h - r;
-                double from = q == 0 ? 0 : q == 1 ? Math.PI / 2 : q == 2 ? Math.PI : Math.PI * 1.5;
                 float px = this.px(ix, iy), py = this.py(ix, iy);
-                for (int i = 0; i < 6; i += 2) {
-                    float[] a = {0, 0, 0, 0, 0, 0};
-                    for (int j = 0; j < 3; j++) {
-                        double z = from + Math.PI / 2 * (i + j) / 6.0;
-                        float ax = cx + (float) Math.cos(z) * r, ay = cy + (float) Math.sin(z) * r;
-                        a[j * 2] = this.px(ax, ay);
-                        a[j * 2 + 1] = this.py(ax, ay);
+                float[] z = CUT[q], a = this.cut;
+                for (int i = 0; i < 18; i += 6) {
+                    for (int j = 0; j < 6; j += 2) {
+                        float ax = cx + z[i + j] * r, ay = cy + z[i + j + 1] * r;
+                        a[j] = this.px(ax, ay);
+                        a[j + 1] = this.py(ax, ay);
                     }
                     this.q(px, py, c, a[0], a[1], c, a[2], a[3], c, a[4], a[5], c);
                 }
@@ -576,17 +616,18 @@ public final class Ui {
             return;
         }
         this.n = 0;
-        this.notch(x + w, y, r, Math.PI, Math.PI / 2);
-        this.notch(x + w, y + h, r, Math.PI * 1.5, Math.PI);
-        this.notch(x, y + h, r, Math.PI * 2, Math.PI * 1.5);
-        this.notch(x, y, r, Math.PI / 2, 0);
+        this.notch(x + w, y, r, NOTCH[0]);
+        this.notch(x + w, y + h, r, NOTCH[1]);
+        this.notch(x, y + h, r, NOTCH[2]);
+        this.notch(x, y, r, NOTCH[3]);
         this.band(true, (edge >>> 24 != 0 ? t : 0.4F) * this.unit() / 2.0F, this.tone(line));
     }
 
-    private void notch(float x, float y, float r, double from, double to) {
-        for (int i = 0; i <= 6; i++) {
-            double q = from + (to - from) * i / 6.0;
-            this.add(x + (float) Math.cos(q) * r, y + (float) Math.sin(q) * r);
+    private final float[] cut = new float[6];
+
+    private void notch(float x, float y, float r, float[] q) {
+        for (int i = 0; i < 14; i += 2) {
+            this.add(x + q[i] * r, y + q[i + 1] * r);
         }
     }
 
@@ -639,9 +680,9 @@ public final class Ui {
         this.n = 0;
         this.pointed = false;
         int m = Math.max(10, Math.min(72, (int) (Math.sqrt(r * this.unit()) * 7.0F)));
+        float[] q = ROUND[m];
         for (int i = 0; i < m; i++) {
-            double t = Math.PI * 2.0 * i / m;
-            this.add(x + (float) Math.cos(t) * r, y + (float) Math.sin(t) * r);
+            this.add(x + q[i * 2] * r, y + q[i * 2 + 1] * r);
         }
     }
 

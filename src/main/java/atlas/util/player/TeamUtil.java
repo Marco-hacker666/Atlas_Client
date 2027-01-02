@@ -18,8 +18,6 @@ import java.util.stream.Collectors;
 
 public class TeamUtil {
     private static final Minecraft mc = Minecraft.getMinecraft();
-    private static final java.util.regex.Pattern TRAILING_CODE = java.util.regex.Pattern.compile("§\\S$");
-    private static final java.util.regex.Pattern RESET_CODE = java.util.regex.Pattern.compile("(?i)§r");
 
     public static boolean isEntityLoaded(Entity entity) {
         if (entity == null || TeamUtil.mc.theWorld == null) return false;
@@ -44,8 +42,7 @@ public class TeamUtil {
             return "";
         }
         String text = entity.getDisplayName().getFormattedText();
-        text = TRAILING_CODE.matcher(text).replaceAll("");
-        return RESET_CODE.matcher(text).replaceAll("§f").trim();
+        return atlas.util.CodeText.plainEnd(text);
     }
 
     public static Color getTeamColor(EntityPlayer player, float alpha) {
@@ -70,11 +67,11 @@ public class TeamUtil {
         if (player == TeamUtil.mc.thePlayer) {
             return false;
         }
-        if (!ServerUtil.isHypixel()) return false;
         NetworkPlayerInfo playerInfo = mc.getNetHandler().getPlayerInfo(player.getName());
-        if (playerInfo == null) {
-            return true;
-        }
+        return (playerInfo == null || looksLikeBot(player, playerInfo)) && ServerUtil.isHypixel();
+    }
+
+    private static boolean looksLikeBot(EntityPlayer player, NetworkPlayerInfo playerInfo) {
         if (player.getName().startsWith("§k")) {
             return player.isInvisible();
         }

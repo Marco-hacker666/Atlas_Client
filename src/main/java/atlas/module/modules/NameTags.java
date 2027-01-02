@@ -16,11 +16,8 @@ import net.minecraft.potion.PotionEffect;
 import net.minecraft.scoreboard.Score;
 import net.minecraft.scoreboard.ScoreObjective;
 import net.minecraft.scoreboard.Scoreboard;
-import net.minecraft.util.EnumChatFormatting;
-import org.apache.commons.lang3.StringUtils;
 import org.lwjgl.opengl.GL11;
 import atlas.Atlas;
-import atlas.enums.ChatColors;
 import atlas.event.EventTarget;
 import atlas.events.Render3DEvent;
 import atlas.mixin.IAccessorEntityRenderer;
@@ -28,23 +25,21 @@ import atlas.mixin.IAccessorRenderManager;
 import atlas.module.Module;
 import atlas.property.properties.*;
 import atlas.util.HealthUtil;
+import atlas.util.CodeText;
 import atlas.util.ColorUtil;
 import atlas.util.RenderUtil;
+import atlas.util.TagText;
 import atlas.util.TeamUtil;
 import atlas.font.impl.UFontRenderer;
 
 import java.awt.*;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Locale;
 import java.util.stream.Collectors;
 
 public class NameTags extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
-    private static final DecimalFormat healthFormatter = new DecimalFormat("0.0", new DecimalFormatSymbols(Locale.US));
     private static final float RAVEN_AUTO_SCALE_THRESHOLD = 5.0F;
     private static final int ITEM_SPACING = 14;
     private static final Comparator<RavenState> FAR_TO_NEAR = (a, b) -> Double.compare(b.distanceSq, a.distanceSq);
@@ -158,7 +153,7 @@ public class NameTags extends Module {
                     && this.shouldRenderTags((EntityLivingBase) entity)
                     && (entity.ignoreFrustumCheck || RenderUtil.isInViewFrustum(entity.getEntityBoundingBox(), 10.0))) {
                 String teamName = TeamUtil.stripName(entity);
-                if (!StringUtils.isBlank(EnumChatFormatting.getTextWithoutFormattingCodes(teamName))) {
+                if (!CodeText.blank(teamName)) {
                     String denick = Denick.tag((EntityLivingBase) entity);
                     if (denick != null) {
                         teamName = teamName + " " + denick;
@@ -178,45 +173,20 @@ public class NameTags extends Module {
                     GlStateManager.rotate(mc.getRenderManager().playerViewX, view, 0.0F, 0.0F);
                     double scale = Math.pow(Math.min(Math.max(this.autoScale.getValue() ? distance : 0.0, 6.0), 128.0), 0.75) * 0.0075;
                     GlStateManager.scale(-scale * (double) this.scale.getValue(), -scale * (double) this.scale.getValue(), 1.0);
-                    String distanceText = "";
-                    switch (this.distanceMode.getValue()) {
-                        case 1:
-                            distanceText = String.format("&7%dm&r ", (int) distance);
-                            break;
-                        case 2:
-                            distanceText = String.format("&a[&f%d&a]&r ", (int) distance);
-                    }
                     float health = HealthUtil.resolve((EntityLivingBase) entity);
                     float absorption = ((EntityLivingBase) entity).getAbsorptionAmount();
                     float max = ((EntityLivingBase) entity).getMaxHealth();
                     float percent = Math.min(Math.max((health + absorption) / max, 0.0F), 1.0F);
-                    String healText = "";
-                    switch (this.healthMode.getValue()) {
-                        case 1:
-                            healText = String.format(" %d%s", (int) health, absorption > 0.0F ? String.format(" &6%d&r", (int) absorption) : "&r");
-                            break;
-                        case 2:
-                            healText = String.format(
-                                    " %s%s",
-                                    healthFormatter.format((double) health / 2.0),
-                                    absorption > 0.0F ? String.format(" &6%s&r", healthFormatter.format((double) absorption / 2.0)) : "&r"
-                            );
-                            break;
-                        case 3:
-                            if (entity instanceof EntityPlayer) {
-                                Scoreboard scoreboard = mc.theWorld.getScoreboard();
-                                if (scoreboard != null) {
-                                    ScoreObjective objective = scoreboard.getObjectiveInDisplaySlot(2);
-                                    if (objective != null) {
-                                        Score score = scoreboard.getValueFromObjective(entity.getName(), objective);
-                                        if (score != null) {
-                                            healText = String.format(" &e%d&r", score.getScorePoints());
-                                        }
-                                    }
-                                }
-                            }
+                    Integer points = null;
+                    if (this.healthMode.getValue() == TagText.TAB && entity instanceof EntityPlayer) {
+                        Scoreboard scoreboard = mc.theWorld.getScoreboard();
+                        ScoreObjective objective = scoreboard == null ? null : scoreboard.getObjectiveInDisplaySlot(2);
+                        Score score = objective == null ? null : scoreboard.getValueFromObjective(entity.getName(), objective);
+                        if (score != null) {
+                            points = score.getScorePoints();
+                        }
                     }
-                    String color = ChatColors.formatColor(String.format("%s&f%s&r%s", distanceText, teamName, healText));
+                    String color = TagText.of(teamName, this.distanceMode.getValue(), (int) distance, this.healthMode.getValue(), health, absorption, points);
                     int width = mc.fontRendererObj.getStringWidth(color);
                     if (this.backgroundOpacity.getValue() > 0) {
                         Color textColor = !entity.isSneaking() && !entity.isInvisible()

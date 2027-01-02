@@ -8,7 +8,7 @@ public interface HudLook {
     final class Line {
         public String name, info;
 
-        public float in, at;
+        public float in, at, wide;
     }
 
     final class Facts {

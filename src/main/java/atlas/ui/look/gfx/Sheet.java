@@ -33,6 +33,8 @@ public final class Sheet {
         float dx, dy;
         int epoch;
         boolean empty;
+        Sheet of;
+        int px;
     }
 
     private static final class Raster {
@@ -88,6 +90,7 @@ public final class Sheet {
     private ByteBuffer upload = BufferUtils.createByteBuffer(256 * 256 * 4);
     private final Map<String, Region> icons = new HashMap<String, Region>();
     private final ConcurrentHashMap<String, Letters> letters = new ConcurrentHashMap<String, Letters>();
+    private final Letters[] recent = new Letters[64];
 
     Runnable beforeReset;
 
@@ -122,6 +125,11 @@ public final class Sheet {
 
     Letters letters(Fonts.Face face, float px, float halo) {
         float q = Math.max(4.0F, Math.round(px * 4.0F) / 4.0F);
+        int at = (face.number * 13 + (int) (q * 4.0F) + (int) (halo * 4.0F) * 29) & this.recent.length - 1;
+        Letters seen = this.recent[at];
+        if (seen != null && seen.face == face && seen.px == q && seen.halo == halo) {
+            return seen;
+        }
         String key = face.file + '@' + q + '@' + halo;
         Letters l = this.letters.get(key);
         if (l == null) {
@@ -131,6 +139,7 @@ public final class Sheet {
                 l = made;
             }
         }
+        this.recent[at] = l;
         return l;
     }
 
@@ -175,6 +184,10 @@ public final class Sheet {
         if (icon == null || icon.parts[part] == null) {
             return null;
         }
+        Region seen = icon.recent[part][px & 7];
+        if (seen != null && seen.of == this && seen.px == px && seen.epoch == this.epoch) {
+            return seen;
+        }
         String key = icon.id + part + '@' + px + (part == 0 ? set.stroke : set.accentStroke);
         Region r = this.icons.get(key);
         if (r == null || r.epoch != this.epoch) {
@@ -183,6 +196,9 @@ public final class Sheet {
             Shape shape = stroke == null ? icon.parts[part] : stroke.createStrokedShape(icon.parts[part]);
             this.icons.put(key, r = this.put(raster(shape, AffineTransform.getScaleInstance(k, k), -px / 2.0F, -px / 2.0F)));
         }
+        r.of = this;
+        r.px = px;
+        icon.recent[part][px & 7] = r;
         return r;
     }
 
@@ -265,6 +281,7 @@ public final class Sheet {
 
         if (this.letters.size() > 60) {
             this.letters.clear();
+            java.util.Arrays.fill(this.recent, null);
         }
     }
 

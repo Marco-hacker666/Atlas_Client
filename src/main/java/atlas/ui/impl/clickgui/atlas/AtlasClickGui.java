@@ -1402,7 +1402,7 @@ public class AtlasClickGui extends GuiScreen {
         float shownPill = ease("catPillShown", activeIndex >= 0 || pillOnProfiles || pillOnAppearance || pillOnServers
                         || pillOnSystem, 12.0F);
         if (shownPill > 0.02F) {
-            float stretch = Math.min(10.0F, Math.abs(pill.velocity) * this.jelly * 0.018F);
+            float stretch = this.jelly * Math.min(10.0F, Math.abs(pill.velocity) * 0.018F);
             float px = x + inset + stretch * 0.25F;
             float px2 = x + sidebar - inset - stretch * 0.25F;
             float py = top + pill.value - stretch / 2.0F;
@@ -1642,7 +1642,7 @@ public class AtlasClickGui extends GuiScreen {
         }
         if (selectedIndex >= 0) {
             Spring pill = spring("profilePill", selectedIndex * ROW, 380.0F, 26.0F);
-            float stretch = Math.min(8.0F, Math.abs(pill.velocity) * this.jelly * 0.015F);
+            float stretch = this.jelly * Math.min(8.0F, Math.abs(pill.velocity) * 0.015F);
             float py = top + pill.value - shown - stretch / 2.0F;
             float py2 = top + pill.value - shown + ROW_H + stretch / 2.0F;
             float px = x + 10 - stretch * 0.3F;
@@ -1986,7 +1986,7 @@ public class AtlasClickGui extends GuiScreen {
         clip(sr, x, top - 2, width, bottom - top + 2);
         if (selectedIndex >= 0) {
             Spring pill = spring("groupPill", selectedIndex * ROW - scrolled, 380.0F, 26.0F);
-            float stretch = Math.min(8.0F, Math.abs(pill.velocity) * this.jelly * 0.015F);
+            float stretch = this.jelly * Math.min(8.0F, Math.abs(pill.velocity) * 0.015F);
             float py = top + pill.value - stretch / 2.0F;
             float py2 = top + pill.value + ROW_H + stretch / 2.0F;
             Liquid.shadow(x + 10, py, x + width - 10, py2, 9.0F, 5.0F, 0x33000000, 2.0F);
@@ -2249,7 +2249,7 @@ public class AtlasClickGui extends GuiScreen {
         int selectedIndex = modules.indexOf(this.selected);
         if (selectedIndex >= 0) {
             Spring pill = spring("rowPill", selectedIndex * ROW, 380.0F, 26.0F);
-            float stretch = Math.min(8.0F, Math.abs(pill.velocity) * this.jelly * 0.015F);
+            float stretch = this.jelly * Math.min(8.0F, Math.abs(pill.velocity) * 0.015F);
             float px = x + 10 - stretch * 0.3F;
             float px2 = x + width - 10 + stretch * 0.3F;
             float py = top + pill.value - shown - stretch / 2.0F;
@@ -2639,7 +2639,7 @@ public class AtlasClickGui extends GuiScreen {
         Liquid.rim(x, y, x + w, y + h, h / 2.0F, 1.0F, ink(0x38), ink(0x0F));
         float pad = 1.5F;
         float knob = h - pad * 2.0F;
-        float stretch = Math.min(knob * 0.45F, Math.abs(s.velocity) * this.jelly * 0.018F * knob);
+        float stretch = this.jelly * Math.min(knob * 0.45F, Math.abs(s.velocity) * 0.018F * knob);
         float kx = x + pad + (w - pad * 2.0F - knob) * t;
         Liquid.shadow(kx - stretch / 2.0F, y + pad, kx + knob + stretch / 2.0F, y + pad + knob,
                 knob / 2.0F, 2.5F, 0x59000000, 0.8F);

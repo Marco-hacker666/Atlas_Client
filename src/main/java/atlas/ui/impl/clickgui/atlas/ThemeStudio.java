@@ -597,7 +597,7 @@ public final class ThemeStudio extends GuiScreen {
         Spring pill = this.ui.spring("sectionPill", y + this.section * (rowH + 2), 380.0F, 26.0F);
         this.pillX = x + 10;
         this.pillY = pill.value;
-        this.pillStretch = Math.min(10.0F, Math.abs(pill.velocity) * this.gui.stretchiness() * 0.018F);
+        this.pillStretch = this.gui.stretchiness() * Math.min(10.0F, Math.abs(pill.velocity) * 0.018F);
         for (int i = 0; i < SECTIONS.length; i++) {
             float ry = y + i * (rowH + 2);
             boolean active = i == this.section;

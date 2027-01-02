@@ -405,7 +405,7 @@ public final class LookHud {
         at("keys", x, y, s, q -> look().keys(q, k));
     }
 
-    public static float[] board(ScoreObjective objective, ScaledResolution sr, float offX, float offY) {
+    public static float[] board(ScoreObjective objective, ScaledResolution sr, float offX, float offY, HudLayout.Mover mover) {
         if (u == null) {
             return null;
         }
@@ -430,11 +430,34 @@ public final class LookHud {
         }
         final String title = objective.getDisplayName();
         final float[] z = look().boardSize(title, lines);
-        float dx = sr.getScaledWidth() - z[0] - 6, dy = sr.getScaledHeight() / 2.0F - z[1] / 2 + 10;
+        float[] own = boardPlace(z, sr);
+        float dx = own[0], dy = own[1];
         float[] m = HudRoom.board(dx + offX, dy + offY, z[0], z[1], offX != 0 || offY != 0);
-        at("board", dx + offX + m[0], dy + offY + m[1], 1, q -> look().board(q, title, lines, z[0], z[1]));
+        HudLayout.reportGame("Scoreboard", "Scoreboard", dx + offX, dy + offY, z[0], z[1], m[0], m[1], mover);
+        float x = dx + offX + m[0], y = dy + offY + m[1];
+        if (!HudLayout.isEditing()) {
+            x = HudLayout.inside(x, z[0], sr.getScaledWidth());
+            y = HudLayout.inside(y, z[1], sr.getScaledHeight());
+        }
+        at("board", x, y, 1, q -> look().board(q, title, lines, z[0], z[1]));
 
-        return new float[]{dx + offX + m[0], dy + offY + m[1], z[0], z[1], dx + m[0], dy + m[1]};
+        return new float[]{x, y, z[0], z[1], dx + m[0], dy + m[1]};
+    }
+
+    private static float[] boardPlace(float[] size, ScaledResolution sr) {
+        return new float[]{sr.getScaledWidth() - size[0] - 6, sr.getScaledHeight() / 2.0F - size[1] / 2 + 10};
+    }
+
+    public static float[] emptyBoard(int rows, ScaledResolution sr) {
+        if (!on() || u == null) {
+            return null;
+        }
+        List<String[]> lines = new ArrayList<String[]>();
+        for (int i = rows; i > 0; i--) {
+            lines.add(new String[]{"Scoreboard line", String.valueOf(i)});
+        }
+        float[] size = look().boardSize("Scoreboard", lines), place = boardPlace(size, sr);
+        return new float[]{place[0], place[1], size[0], size[1]};
     }
 
     public static void hotbar(final int chosen, float x, float y, final float w, final float h, float pivotX, float pivotY, float s, final boolean panel) {

@@ -1,0 +1,17 @@
+scene,group,slider,visible,q1,q2,q3,q4,ends,mean,noise
+menu-wide,Cosmos,stars,true,395,637,937,588,77557,2.7,126346
+menu-wide,Depth,shadow-size,true,71544,131489,174016,212382,292010,11.5,3299
+themewindow-wide,Cosmos,stars,true,24,18,14,14,38,61.9,40
+themewindow-wide,Depth,shadow-size,true,12,105355,143598,148947,252137,5.6,12
+menu-moving3,Motion,speed,true,14504,15417,15118,14226,31229,15.9,441
+menu-moving7,Motion,speed,true,25876,18449,12068,7037,27810,18.3,566
+menu-moving3,Motion,bounce,true,6538,6904,7291,7515,12249,22.0,0
+menu-moving7,Motion,bounce,true,10227,10625,12821,14859,28968,20.0,0
+menu-moving3,Motion,jelly,true,8454,6941,0,0,9945,26.2,0
+menu-moving7,Motion,jelly,true,6186,6181,4337,0,8714,30.5,0
+themewindow-moving3,Motion,speed,true,14714,15039,15076,14225,20622,32.6,214
+themewindow-moving7,Motion,speed,true,20466,16437,13013,9283,20283,35.8,287
+themewindow-moving3,Motion,bounce,true,5131,5310,6000,7091,13370,22.4,0
+themewindow-moving7,Motion,bounce,true,12235,12943,13581,15067,20180,36.0,0
+themewindow-moving3,Motion,jelly,true,0,0,0,0,0,0.0,0
+themewindow-moving7,Motion,jelly,true,0,0,0,0,0,0.0,0

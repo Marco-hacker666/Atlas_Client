@@ -439,6 +439,19 @@ public final class ShotDriver {
                     if ("Motion".equals(g.getKey())) continue;
                     for (Property<?> p : g.getValue()) if (numeric(p) && theme().isLook(p)) sweep(scene, g.getKey(), p, MENU);
                 }
+                if (which == 1) {
+                    for (int sec = 0; sec < 6; sec++) {
+                        field(ThemeStudio.class, "section").set(studio, sec);
+                        steps(20, 50);
+                        png(grab(), scene + "-section" + sec);
+                        float[] scroll = (float[]) field(ThemeStudio.class, "scroll").get(studio);
+                        scroll[sec] = 9999.0F;
+                        steps(20, 50);
+                        png(grab(), scene + "-section" + sec + "-end");
+                    }
+                    field(ThemeStudio.class, "section").set(studio, 1);
+                    steps(20, 50);
+                }
                 if (!light) {
                     for (final int style : new int[]{1, 2}) {
                         run(new Runnable() { public void run() { theme().selection.setValue(style); } });
@@ -452,6 +465,18 @@ public final class ShotDriver {
     }
 
     private static void motion(final AtlasClickGui gui) throws Exception {
+        size(1920, 1080, 2);
+        final ThemeStudio wide = new ThemeStudio(gui, null);
+        run(new Runnable() { public void run() { theme().reset(); theme().mode.setValue(0); theme().followCursor.setValue(false); theme().comets.setValue(false); } });
+        for (int which = 0; which < 2; which++) {
+            screen(which == 0 ? gui : wide);
+            steps(20, 50);
+            String scene = which == 0 ? "menu-wide" : "themewindow-wide";
+            png(grab(), scene);
+            sweep(scene, "Cosmos", theme().stars, MENU);
+            sweep(scene, "Depth", theme().shadowSize, MENU);
+        }
+        size(1280, 720, 2);
         field(AtlasClickGui.class, "selected").set(gui, m(HUD.class));
         final ThemeStudio studio = new ThemeStudio(gui, null);
         run(new Runnable() { public void run() { theme().reset(); theme().mode.setValue(0); theme().followCursor.setValue(false); } });

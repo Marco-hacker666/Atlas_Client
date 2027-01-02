@@ -1,0 +1,24 @@
+#!/bin/bash
+# apply.sh TARGET : puts the driver and the fake clock into a checkout of Atlas (never into the PR)
+set -euo pipefail
+H=$(cd "$(dirname "$0")" && pwd); T=$1
+cp -r "$H/src/atlas" "$T/src/main/java/"
+cd "$T/src/main/java/atlas"
+for d in ui module/modules font util/ColorUtil.java util/AnimationUtil.java util/TimerUtil.java util/shader util/font; do
+  [ -e "$d" ] || continue
+  grep -rlE 'System\.(currentTimeMillis|nanoTime)\(\)' "$d" | grep -v ShotDriver | while read -r f; do
+    sed -i 's/System\.currentTimeMillis()/atlas.shot.Clock.millis()/g; s/System\.nanoTime()/atlas.shot.Clock.nanos()/g' "$f"
+  done
+done
+python3 - <<'P'
+import re
+s=open('Atlas.java').read()
+s=s.replace("        updateDisplayTitle();\n    }\n","        updateDisplayTitle();\n        atlas.ui.impl.clickgui.atlas.ShotDriver.install();\n    }\n",1)
+assert 'ShotDriver' in s
+open('Atlas.java','w').write(s)
+g='../../../../build.gradle.kts'
+b=open(g).read()
+b=b.replace('vmArgs.add("-Xmx2G")','vmArgs.add("-Xmx3G")\n            vmArgs.add("-Dshot.out=" + (System.getenv("SHOT_OUT") ?: "/tmp/shots"))\n            vmArgs.add("-Dshot.parts=" + (System.getenv("SHOT_PARTS") ?: "all"))\n            vmArgs.add("-Dshot.pictures=" + (System.getenv("SHOT_PICTURES") ?: "false"))\n            programArgs("--width", "854", "--height", "480")')
+b=b.replace('    runtimeOnly("me.djtheredstoner:DevAuth-forge-legacy:1.2.1")\n','')
+open(g,'w').write(b)
+P

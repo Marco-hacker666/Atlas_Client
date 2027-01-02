@@ -590,6 +590,10 @@ public final class ShotDriver {
             if (at++ % 3 != part) continue;
             final Module g = m((Class<? extends Module>) type);
             run(new Runnable() { public void run() {
+                if (g instanceof TargetColors) {
+                    m(TargetOrbit.class).setEnabled(false); m(TargetESP.class).setEnabled(true);
+                    for (Object o : mc.theWorld.playerEntities) if (o instanceof EntityOtherPlayerMP) { fake = (EntityOtherPlayerMP) o; break; }
+                } else fake = null;
                 g.setEnabled(true);
                 set(g, "mode", "GRADIENT"); set(g, "color-1", 0x1040FF); set(g, "color-2", 0xFF3010); set(g, "breathe", true);
             } });
@@ -602,6 +606,9 @@ public final class ShotDriver {
             } });
         }
     }
+
+    /** Stands in for the one being fought; read by Auras.target() in the test copy only. */
+    public static volatile net.minecraft.entity.EntityLivingBase fake;
 
     private static void texts(final HUD hud, final AtlasClickGui gui, final int only) throws Exception {
         screen(null);

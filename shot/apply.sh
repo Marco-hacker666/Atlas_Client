@@ -13,6 +13,11 @@ done
 sed -i 's/atlas.shot.Clock.nanos()/5_000_000_000_000L/' ui/impl/clickgui/atlas/Cosmos.java
 python3 - <<'P'
 import re
+u=open('util/Auras.java').read()
+x='    public static EntityLivingBase target() {\n'
+assert x in u
+y='atlas.ui.impl.clickgui.atlas.ShotDriver.fake'
+open('util/Auras.java','w').write(u.replace(x,x+'        if ('+y+' != null) return '+y+';\n'))
 s=open('Atlas.java').read()
 s=s.replace("        updateDisplayTitle();\n    }\n","        updateDisplayTitle();\n        atlas.ui.impl.clickgui.atlas.ShotDriver.install();\n    }\n",1)
 assert 'ShotDriver' in s

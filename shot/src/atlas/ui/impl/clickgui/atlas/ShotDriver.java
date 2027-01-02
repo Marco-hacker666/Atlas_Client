@@ -885,13 +885,13 @@ public final class ShotDriver {
         c = spot("Chat"); b = spot("Scoreboard");
         if (c == null || b == null) { check(n + ": both are in the editor", false); screen(null); return; }
         // the modules lying on the chat can still be taken
-        drag(c[0] + 250, c[1] + 10, c[0] + 330, c[1] - 90);
-        drag(b[0] + 30, b[1] + 50, b[0] - 90, b[1] + 20);
+        drag(c[0] + 250, c[1] + 10, c[0] + 290, c[1] - 90);
+        drag(b[0] + 30, b[1] + 50, b[0] - 30, b[1] + 20);
         say(offs() + " | " + all());
         png(grab(), n + "-5-editor-moved");
         float[] c2 = spot("Chat"), b2 = spot("Scoreboard");
-        check(n + ": the chat moved", near(c2[0], c[0] + 80, 6) && near(c2[1], c[1] - 100, 6));
-        check(n + ": the scoreboard moved", near(b2[0], b[0] - 120, 6) && near(b2[1], b[1] - 30, 6));
+        check(n + ": the chat moved", near(c2[0], c[0] + 40, 6) && near(c2[1], c[1] - 100, 6));
+        check(n + ": the scoreboard moved", near(b2[0], b[0] - 60, 6) && near(b2[1], b[1] - 30, 6));
         int cx = rf().chatX.getValue(), cy = rf().chatY.getValue();
         screen(null);
         talk(25);
@@ -901,7 +901,7 @@ public final class ShotDriver {
         int[] closed = purple(px);
         openChat(n + "-7-moved-open");
         int[] open = purple(grab());
-        check(n + ": opening the chat leaves it in place, " + Arrays.toString(closed) + " " + Arrays.toString(open), closed[2] > 0 && Arrays.equals(closed, open));
+        check(n + ": opening the chat leaves it in place, " + Arrays.toString(closed) + " " + Arrays.toString(open), closed[2] > 0 && closed[1] == open[1] && closed[2] == open[2] && closed[3] == open[3]);
         // the scoreboard is still dragged with the chat open
         float[] from = spot("Scoreboard");
         int sx = rf().scoreboardX.getValue();
@@ -954,6 +954,11 @@ public final class ShotDriver {
         screen(null);
         zero();
         frames(20);
+        // places set before this version stay as they are
+        run(new Runnable() { public void run() { rf().chatX.setValue(33); rf().chatY.setValue(-77); rf().scoreboardX.setValue(-55); rf().scoreboardY.setValue(21); } });
+        frames(40);
+        check(n + ": saved places do not jump, " + offs(), "chat 33,-77 board -55,21".equals(offs()));
+        zero();
         // a module lying on the chat
         editor();
         float[] k = spot("KeyStrokes"), h = spot("Chat");

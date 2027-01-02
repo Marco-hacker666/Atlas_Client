@@ -127,7 +127,7 @@ public class BedESP extends Module {
                         Color color = this.getColor();
                         ThemeStyle style = ThemeStyle.active(BedColors.class);
                         if (style != null) {
-                            color = style.color(color, null, -1);
+                            color = style.color(color, null, ThemeStyle.placeIndex(blockPos));
                         }
                         if (this.outline.getValue()) {
                             RenderUtil.drawBoundingBox(aabb, color.getRed(), color.getGreen(), color.getBlue(),

@@ -894,6 +894,10 @@ public class RenderUtil {
     }
 
     public static void drawEntityBox(Entity entity, int red, int green, int blue) {
+        drawEntityBox(entity, red, green, blue, 63);
+    }
+
+    public static void drawEntityBox(Entity entity, int red, int green, int blue, int alpha) {
         double d2 = RenderUtil.lerpDouble(entity.posX, entity.lastTickPosX,
                 ((IAccessorMinecraft) RenderUtil.mc).getTimer().renderPartialTicks);
         double d3 = RenderUtil.lerpDouble(entity.posY, entity.lastTickPosY,
@@ -905,7 +909,7 @@ public class RenderUtil {
                         .offset(-((IAccessorRenderManager) mc.getRenderManager()).getRenderPosX(),
                                 -((IAccessorRenderManager) mc.getRenderManager()).getRenderPosY(),
                                 -((IAccessorRenderManager) mc.getRenderManager()).getRenderPosZ()),
-                red, green, blue);
+                red, green, blue, alpha);
     }
 
     public static void drawEntityDot(Entity entity, int red, int green, int blue) {

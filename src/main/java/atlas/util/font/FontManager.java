@@ -27,13 +27,24 @@ public class FontManager {
             nunitoBold12, nunitoBold16, nunitoBold18, nunitoBold20, nunitoBold24, nunitoBold28, nunitoBold32, nunitoBold48, nunitoBold80, harmonyOS_Sans20;
 
     private static int prevScale;
+    private static final Map<String, java.awt.Font> FILES = new HashMap<>();
 
     static {
         initializeFonts();
     }
 
+    /**
+     * Makes the fonts again when the interface scale is not the one they were made for. They hold letters for one scale
+     * only, and the window usually grows after they are first made.
+     */
+    public static void followGuiScale() {
+        if (atlas.font.TextDensity.guiFactor() != prevScale) {
+            initializeFonts();
+        }
+    }
+
     public static void initializeFonts() {
-        Map<String, java.awt.Font> locationMap = new HashMap<>();
+        Map<String, java.awt.Font> locationMap = FILES;
 
         ScaledResolution sr = new ScaledResolution(mc);
 

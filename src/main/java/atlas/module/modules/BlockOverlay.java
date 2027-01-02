@@ -73,6 +73,10 @@ public class BlockOverlay extends Module {
             drawFilledBox(bb);
         }
         if (mode.equals("box") || mode.equals("outline")) {
+            if (style != null) {
+                Color line = style.line(this.ownOverlayColor(), null, -1);
+                GlStateManager.color(line.getRed() / 255.0F, line.getGreen() / 255.0F, line.getBlue() / 255.0F, line.getAlpha() / 255.0F);
+            }
             RenderGlobal.drawSelectionBoundingBox(bb);
         }
 

@@ -138,7 +138,8 @@ public class ItemESP extends Module {
                 Color itemColor = this.getItemColor(itemEntry.getKey().itemId);
                 ThemeStyle style = ThemeStyle.active(ItemColors.class);
                 if (style != null) {
-                    itemColor = style.color(itemColor, null, -1);
+                    itemColor = style.color(itemColor, null, ThemeStyle.placeIndex(new net.minecraft.util.BlockPos(itemEntry.getKey().x,
+                            itemEntry.getKey().y, itemEntry.getKey().z)));
                 }
                 double x = itemEntry.getKey().x - ((IAccessorRenderManager) mc.getRenderManager()).getRenderPosX();
                 double y = itemEntry.getKey().y - ((IAccessorRenderManager) mc.getRenderManager()).getRenderPosY();

@@ -95,9 +95,9 @@ public class HUD extends Module {
     public final ModeProperty colorMode = new ModeProperty(
             "color", 3, new String[]{"RAINBOW", "CHROMA", "ASTOLFO", "CUSTOM1", "CUSTOM12", "CUSTOM123"}
     );
-    public final FloatProperty colorSpeed = new FloatProperty("color-speed", 1.0F, 0.5F, 1.5F);
-    public final PercentProperty colorSaturation = new PercentProperty("color-saturation", 50);
-    public final PercentProperty colorBrightness = new PercentProperty("color-brightness", 100);
+    public final FloatProperty colorSpeed = new FloatProperty("color-speed", 1.0F, 0.5F, 1.5F, () -> this.ownColours() && this.colorMode.getValue() != 3);
+    public final PercentProperty colorSaturation = new PercentProperty("color-saturation", 50, this::ownColours);
+    public final PercentProperty colorBrightness = new PercentProperty("color-brightness", 100, this::ownColours);
     public final ColorProperty custom1 = new ColorProperty("custom-color-1", Color.WHITE.getRGB(), () -> this.colorMode.getValue() == 3 || this.colorMode.getValue() == 4 || this.colorMode.getValue() == 5);
     public final ColorProperty custom2 = new ColorProperty("custom-color-2", Color.WHITE.getRGB(), () -> this.colorMode.getValue() == 4 || this.colorMode.getValue() == 5);
     public final ColorProperty custom3 = new ColorProperty("custom-color-3", Color.WHITE.getRGB(), () -> this.colorMode.getValue() == 5);
@@ -110,21 +110,22 @@ public class HUD extends Module {
     public final ModeProperty interfaceMode = new ModeProperty("interface", 0, new String[]{"ATLAS", "CREIDA", "CUSTOM"}).alias("atlas", "ATLAS");
 
     public final ModeProperty hudTheme = new ModeProperty("hud-theme", 0, new String[]{"JELLO", "CLASSIC"});
-    public final PercentProperty background = new PercentProperty("background", 25);
+    public final PercentProperty background = new PercentProperty("background", 25, () -> this.classicList() || targetHudFollows());
 
     public final IntProperty bgAlpha = new IntProperty("bg-alpha", 120, 0, 255, () -> false);
-    public final BooleanProperty blur = new BooleanProperty("blur", true);
-    public final FloatProperty blurRadius = new FloatProperty("blur-radius", 10.0F, 1.0F, 30.0F, this.blur::getValue);
-    public final BooleanProperty glow = new BooleanProperty("glow", true);
-    public final ModeProperty glowColorMode = new ModeProperty("glow-color", 0, new String[]{"SYNC", "CUSTOM"}, this.glow::getValue);
-    public final ColorProperty glowCustomColor = new ColorProperty("glow-custom-color", Color.WHITE.getRGB() & 0xFFFFFF, () -> this.glow.getValue() && this.glowColorMode.getValue() == 1);
-    public final IntProperty glowAlpha = new IntProperty("glow-alpha", 100, 0, 255, this.glow::getValue);
-    public final FloatProperty glowRadius = new FloatProperty("glow-radius", 3.0F, 1.0F, 15.0F, this.glow::getValue);
-    public final BooleanProperty showBar = new BooleanProperty("bar", true, () -> !this.customList());
-    public final ModeProperty sidebarMode = new ModeProperty("sidebar-mode", 0, new String[]{"RIGHT", "LEFT", "TOP", "OUTLINE", "NONE"}, () -> this.showBar.getValue() && !this.customList());
+    public final BooleanProperty blur = new BooleanProperty("blur", true, () -> this.classicList() || targetHudFollows());
+    public final FloatProperty blurRadius = new FloatProperty("blur-radius", 10.0F, 1.0F, 30.0F, () -> this.blur.isVisible() && this.blur.getValue());
+    public final BooleanProperty glow = new BooleanProperty("glow", true, () -> this.classicList() || targetHudFollows());
+    public final ModeProperty glowColorMode = new ModeProperty("glow-color", 0, new String[]{"SYNC", "CUSTOM"}, () -> this.glow.isVisible() && this.glow.getValue());
+    public final ColorProperty glowCustomColor = new ColorProperty("glow-custom-color", Color.WHITE.getRGB() & 0xFFFFFF, () -> this.glow.isVisible() && this.glow.getValue() && this.glowColorMode.getValue() == 1);
+    public final IntProperty glowAlpha = new IntProperty("glow-alpha", 100, 0, 255, () -> this.glow.isVisible() && this.glow.getValue());
+    public final FloatProperty glowRadius = new FloatProperty("glow-radius", 3.0F, 1.0F, 15.0F, () -> this.glow.isVisible() && this.glow.getValue());
+    public final BooleanProperty showBar = new BooleanProperty("bar", true, this::classicList);
+    public final ModeProperty sidebarMode = new ModeProperty("sidebar-mode", 0, new String[]{"RIGHT", "LEFT", "TOP", "OUTLINE", "NONE"}, () -> this.showBar.getValue() && this.classicList());
     public final BooleanProperty shadow = new BooleanProperty("shadow", true);
     public final BooleanProperty shaders = new BooleanProperty("Shaders", false);
-    public final FloatProperty colorDistance = new FloatProperty("color-dist", 50F, 10F, 100F);
+    public final FloatProperty colorDistance = new FloatProperty("color-dist", 50F, 10F, 100F,
+            () -> this.ownColours() && this.colorMode.getValue() != 1 && this.colorMode.getValue() != 3 && this.colourSteps());
     public final BooleanProperty suffixes = new BooleanProperty("suffixes", true);
     public final ModeProperty separatorMode = new ModeProperty("separator-mode", 0, new String[]{"SPACE", "-", "!", "[]", "{}", "()", "\"\""}, this.suffixes::getValue);
     public final BooleanProperty lowerCase = new BooleanProperty("lower-case", false);
@@ -140,9 +141,9 @@ public class HUD extends Module {
     public final BooleanProperty creidaFont = new BooleanProperty("creida-font", true, () -> this.interfaceMode.getValue() == 1);
     public final BooleanProperty creidaWatermark = new BooleanProperty("creida-watermark", true, () -> this.interfaceMode.getValue() == 1);
     public final BooleanProperty clientInfo = new BooleanProperty("client-info", true);
-    public final BooleanProperty rounded = new BooleanProperty("rounded", true, () -> !this.customList());
-    public final FloatProperty cornerRadius = new FloatProperty("corner-radius", 4.0F, 1.0F, 8.0F, () -> rounded.getValue() && !this.customList());
-    public final FloatProperty padding = new FloatProperty("padding", 2.0F, 0.0F, 6.0F, () -> !this.customList());
+    public final BooleanProperty rounded = new BooleanProperty("rounded", true, this::classicList);
+    public final FloatProperty cornerRadius = new FloatProperty("corner-radius", 4.0F, 1.0F, 8.0F, () -> rounded.getValue() && this.classicList());
+    public final FloatProperty padding = new FloatProperty("padding", 2.0F, 0.0F, 6.0F, () -> this.interfaceMode.getValue() == 0 && !atlas.ui.look.LookHud.on());
 
     public final ModeProperty listStyle = new ModeProperty("list-style", 2, ListPresets.NAMES, this::customList);
     public final ModeProperty listColor = new ModeProperty("list-color", 0, ListStyle.names(ListStyle.Paint.values()), this::customList);
@@ -196,6 +197,34 @@ public class HUD extends Module {
     private List<ListRow> listRows = new ArrayList<>();
     private long lastListFrame;
     private boolean writingListShape;
+
+    /** The module list in its CLASSIC look, the only one that reads the background, corner, blur and glow settings. */
+    public boolean classicList() {
+        return this.interfaceMode.getValue() == 0 && !HudPanel.active();
+    }
+
+    /** The HUD's colour settings count only while the menu's accent does not stand in for them. */
+    private boolean ownColours() {
+        return atlas.ui.impl.clickgui.atlas.AtlasClickGui.sharedAccent() == 0;
+    }
+
+    /** Whether anything on the screen goes through the HUD colours step by step, row by row or letter by letter. */
+    private boolean colourSteps() {
+        if (this.classicList() || this.interfaceMode.getValue() == 1
+                || this.customList() && this.listPaints("HUD", "THEME")) {
+            return true;
+        }
+        Module mark = Atlas.moduleManager == null ? null : Atlas.moduleManager.modules.get(WaterMark.class);
+        return mark instanceof WaterMark && mark.isEnabled() && ((WaterMark) mark).mode.getValue() == 1;
+    }
+
+    private static boolean targetHudFollows() {
+        if (Atlas.moduleManager == null || atlas.ui.look.LookHud.on()) {
+            return false;
+        }
+        Module target = Atlas.moduleManager.modules.get(TargetHUD.class);
+        return target instanceof TargetHUD && target.isEnabled() && ((TargetHUD) target).followsHudPanel();
+    }
 
     public boolean customList() {
         return this.interfaceMode.getValue() == 2;
@@ -375,9 +404,9 @@ public class HUD extends Module {
         }
     }
 
-    private float getColorCycle(long long3, long long4) {
+    private float getColorCycle(long time, float offset) {
         long speed = (long) (3000.0 / Math.pow(Math.min(Math.max(0.5F, this.colorSpeed.getValue()), 1.5F), 3.0));
-        return 1.0F - (float) (Math.abs(long3 - long4 * 300L) % speed) / (float) speed;
+        return 1.0F - (float) (Math.abs(time - Math.round(offset * 300.0)) % speed) / (float) speed;
     }
 
     public HUD() {
@@ -442,21 +471,33 @@ public class HUD extends Module {
     }
 
     public Color getColor(long time, long offset) {
+        return this.getColor(time, offset, (float) offset);
+    }
+
+    private Color getColor(long time, long offset, float distance) {
         int accent = atlas.ui.impl.clickgui.atlas.AtlasClickGui.sharedAccent();
 
-        Color own = accent != 0 ? new Color(accent) : this.getOwnColor(time, offset);
+        Color own = accent != 0 ? new Color(accent) : this.getOwnColor(time, distance);
         ThemeStyle style = ThemeStyle.active(InterfaceColors.class);
         return style == null ? own : style.color(own, null, (int) Math.min(offset, 1000L));
     }
 
-    private Color getOwnColor(long time, long offset) {
+    /**
+     * The colour of one row of the list, or one letter of a mark: color-dist says how far each is from the one before
+     * it. 50 is the distance rows always had.
+     */
+    public Color rowColor(long time, long index) {
+        return this.getColor(time, index, index * this.colorDistance.getValue() / 50.0F);
+    }
+
+    private Color getOwnColor(long time, float offset) {
         Color color = Color.white;
         switch (this.colorMode.getValue()) {
             case 0:
                 color = ColorUtil.fromHSB(this.getColorCycle(time, offset), 1.0F, 1.0F);
                 break;
             case 1:
-                color = ColorUtil.fromHSB(this.getColorCycle(time / 3L, 0L), 1.0F, 1.0F);
+                color = ColorUtil.fromHSB(this.getColorCycle(time / 3L, 0.0F), 1.0F, 1.0F);
                 break;
             case 2:
                 float cycle = this.getColorCycle(time, offset);
@@ -551,12 +592,12 @@ public class HUD extends Module {
 
     private ListColors.Source listSource(ListStyle style, final long time) {
         if (style.paint == ListStyle.Paint.HUD) {
-            return index -> this.getColor(time, index).getRGB();
+            return index -> this.rowColor(time, index).getRGB();
         }
         if (style.paint == ListStyle.Paint.THEME) {
             final Theme theme = Theme.instance();
             return index -> {
-                Color own = this.getColor(time, index);
+                Color own = this.rowColor(time, index);
                 return theme == null ? own.getRGB() : theme.color(own, null, index).getRGB();
             };
         }
@@ -713,7 +754,7 @@ public class HUD extends Module {
     }
 
     public int listNameColour(long time, long offset) {
-        return HudPanel.active() ? 0xFFFFFFFF : this.getColor(time, offset).getRGB();
+        return HudPanel.active() ? 0xFFFFFFFF : this.rowColor(time, offset).getRGB();
     }
 
     public boolean listEdgeBar() {
@@ -876,6 +917,8 @@ public class HUD extends Module {
             if (this.clientInfo.getValue() && !atlas.ui.look.LookHud.on()) {
                 this.renderClientInfo();
             }
+            float textBefore = atlas.font.TextDensity.enter(this.scale.getValue());
+            try {
             if (atlas.ui.look.LookHud.on()) {
                 this.renderInLook();
             } else if (this.interfaceMode.getValue() == 1) {
@@ -915,7 +958,7 @@ public class HUD extends Module {
                         float bgY2 = currentY / this.scale.getValue() + height + pad + (this.posY.getValue() == 0 ? (this.shadow.getValue() ? 1.0F : 0.0F) : (offset == 0L ? 1.0F : 0.0F));
 
                         glowArea = grow(glowArea, bgX1, bgY1, bgX2, bgY2);
-                        int glowRgb = this.glowColorMode.getValue() == 0 ? this.getColor(l, offset).getRGB()
+                        int glowRgb = this.glowColorMode.getValue() == 0 ? this.rowColor(l, offset).getRGB()
                                 : this.glowCustomColor.getValue();
 
                         int glowColor = glowRgb | 0xFF000000;
@@ -1003,7 +1046,7 @@ public class HUD extends Module {
                 boolean jello = HudPanel.active();
 
                 int color = jello ? (Math.max(4, Math.round(rowFade * 255.0F)) << 24) | 0xFFFFFF
-                        : this.getColor(l, offset).getRGB();
+                        : this.rowColor(l, offset).getRGB();
                 float pad = this.padding.getValue();
                 float bgX1 = x / this.scale.getValue() - 1.0F - pad - (this.posX.getValue() == 0 ? 0.0F : totalWidth);
                 float bgY1 = y / this.scale.getValue() - pad - (this.posY.getValue() == 0 ? (offset == 0L ? 1.0F : 0.0F) : (this.shadow.getValue() ? 1.0F : 0.0F));
@@ -1131,8 +1174,16 @@ public class HUD extends Module {
             GlStateManager.enableDepth();
             GlStateManager.popMatrix();
             }
+            } finally {
+                atlas.font.TextDensity.leave(textBefore);
+            }
         }
-        renderNotifications();
+        float notesBefore = atlas.font.TextDensity.enter(this.scale.getValue());
+        try {
+            renderNotifications();
+        } finally {
+            atlas.font.TextDensity.leave(notesBefore);
+        }
     }
 
     private final atlas.ui.look.LookHud.Named lookNames = new atlas.ui.look.LookHud.Named() {
@@ -1233,7 +1284,7 @@ public class HUD extends Module {
         float boxHeight = entryHeight;
         float x = right - boxWidth;
         float textY = y + getCreidaTextOffset(entryHeight);
-        int accent = this.getColor(time, offset).getRGB();
+        int accent = this.rowColor(time, offset).getRGB();
         int backgroundColor = new Color(0, 0, 0, 110).getRGB();
         int depthColor = new Color(0, 0, 0, 65).getRGB();
 
@@ -1274,7 +1325,7 @@ public class HUD extends Module {
         float textY = y + (boxHeight - getCreidaTextHeight()) / 2.0F + 1.0F;
         for (int i = 0; i < text.length(); i++) {
             String character = String.valueOf(text.charAt(i));
-            int color = this.getColor(time, (long) (i * this.colorDistance.getValue())).getRGB();
+            int color = this.rowColor(time, i).getRGB();
             drawCreidaStringWithShadow(character, currentX, textY, color);
             currentX += getCreidaTextWidth(character);
         }

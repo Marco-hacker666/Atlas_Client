@@ -19,6 +19,8 @@ public class CFont
     protected int fontHeight = -1;
     protected int charOffset = 0;
     protected DynamicTexture tex;
+    private int ascent;
+    private SharpGlyphs sharp;
 
     public CFont(Font font, boolean antiAlias, boolean fractionalMetrics)
     {
@@ -30,6 +32,11 @@ public class CFont
 
     public DynamicTexture setupTexture(Font font, boolean antiAlias, boolean fractionalMetrics, CharData[] chars)
     {
+        if (this.sharp != null)
+        {
+            this.sharp.free();
+            this.sharp = null;
+        }
         BufferedImage img = generateFontImage(font, antiAlias, fractionalMetrics, chars);
 
         try
@@ -59,6 +66,7 @@ public class CFont
         g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
         FontMetrics fontMetrics = g.getFontMetrics();
+        this.ascent = fontMetrics.getAscent();
         int charHeight = 0;
         int positionX = 0;
         int positionY = 1;
@@ -109,6 +117,27 @@ public class CFont
         int[] rows = bufferedImage.getRGB(0, 0, imgSize, keep, null, 0, imgSize);
         trimmed.setRGB(0, 0, imgSize, keep, rows, 0, imgSize);
         return trimmed;
+    }
+
+    /** Letters made larger for text that covers {@code needed} times its own pixels, or null to draw the usual ones. */
+    protected SharpGlyphs.Sheet sharp(float needed)
+    {
+        if (needed <= 1.02F)
+        {
+            return null;
+        }
+        if (this.sharp == null)
+        {
+            int[] widths = new int[this.charData.length];
+            int[] heights = new int[this.charData.length];
+            for (int i = 0; i < widths.length; i++)
+            {
+                widths[i] = this.charData[i].width;
+                heights[i] = this.charData[i].height;
+            }
+            this.sharp = new SharpGlyphs(this.font, true, widths, heights, this.ascent);
+        }
+        return this.sharp.at(needed);
     }
 
     static int textureHeight(int bottom, int max)

@@ -87,7 +87,7 @@ public class ChestESP extends Module {
                 }
                 ThemeStyle style = ThemeStyle.active(ChestColors.class);
                 if (style != null) {
-                    color = style.color(color, null, -1);
+                    color = style.color(color, null, ThemeStyle.placeIndex(chest.getPos()));
                 }
                 AxisAlignedBB aabb = new AxisAlignedBB(
                         (double) chest.getPos().getX() + minX,

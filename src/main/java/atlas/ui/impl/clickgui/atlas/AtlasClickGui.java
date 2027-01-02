@@ -777,7 +777,7 @@ public class AtlasClickGui extends GuiScreen {
     }
 
     private static LiquidFont font(float size, boolean bold) {
-        return LiquidFont.of(Math.round(size * textScale * 4.0F) / 4.0F, bold);
+        return LiquidFont.of(Math.round(size * textScale * 8.0F) / 8.0F, bold);
     }
 
     @Override
@@ -835,15 +835,7 @@ public class AtlasClickGui extends GuiScreen {
         LiquidFont.alpha = fade;
         GL11.glPushMatrix();
         try {
-            float dim = this.theme.dim.getValue() / 100.0F;
-            if (dim > 0.0F) {
-                Liquid.rect(0, 0, sr.getScaledWidth(), sr.getScaledHeight(), 0.0F,
-                        alpha(0xFF050810, dim * 0.87F), alpha(0xFF050810, Math.min(1.0F, dim * 1.25F)));
-            }
-            if (this.theme.cosmos.getValue()) {
-                Cosmos.draw(sr.getScaledWidth(), sr.getScaledHeight(), accent(), this.theme.stars.getValue() / 100.0F,
-                        this.theme.comets.getValue(), this.theme.planet.getValue(), fade);
-            }
+            drawBackdrop(sr, fade);
 
             GL11.glTranslatef(this.pivotX, this.pivotY + this.slideY, 0.0F);
             GL11.glScalef(this.viewScale, this.viewScale, 1.0F);
@@ -851,17 +843,7 @@ public class AtlasClickGui extends GuiScreen {
             Liquid.setView(this.viewScale, this.pivotX * (1.0F - this.viewScale),
                     this.pivotY * (1.0F - this.viewScale) + this.slideY);
 
-            float shadowSize = this.theme.shadowSize.getValue();
-            if (this.theme.shadow.getValue() > 0 && shadowSize > 0) {
-                Liquid.shadow(x, y, x + width, y + height, RADIUS, shadowSize,
-                        alpha(0xFF000000, this.theme.shadow.getValue() / 100.0F), shadowSize * 0.4F);
-            }
-            Liquid.pane(x, y, x + width, y + height, RADIUS, this.theme.pane());
-
-            int sheen = Math.round(this.theme.sheen.getValue() / 100.0F * 26.0F);
-            if (sheen > 0) {
-                Liquid.rect(x, y, x + width, y + 90, RADIUS, (sheen << 24) | 0x00FFFFFF, 0x00FFFFFF);
-            }
+            drawGlass(x, y, x + width, y + height);
 
             hit("move", null, x, y, x + width, y + HEADER - 1);
 
@@ -902,14 +884,8 @@ public class AtlasClickGui extends GuiScreen {
                 if (lens.clip != null) {
                     clip(sr, lens.clip[0], lens.clip[1], lens.clip[2], lens.clip[3]);
                 }
-                int selectionStyle = this.theme.selection.getValue();
-                if (lens.style.selection && selectionStyle == 1) {
-                    Liquid.rect(lens.x, lens.y, lens.x2, lens.y2, lens.radius,
-                            alpha(accent(), 0.10F + this.theme.selectionTint.getValue() / 100.0F),
-                            alpha(accent(), 0.06F + this.theme.selectionTint.getValue() / 100.0F));
-                } else if (lens.style.selection && selectionStyle == 2) {
-                    Liquid.rim(lens.x, lens.y, lens.x2, lens.y2, lens.radius, 1.2F,
-                            alpha(accent(), 0.85F), alpha(accent(), 0.45F));
+                if (lens.style.selection) {
+                    drawSelection(lens.x, lens.y, lens.x2, lens.y2, lens.radius, lens.style);
                 } else {
                     Liquid.lens(lens.x, lens.y, lens.x2, lens.y2, lens.radius, lens.style);
                 }
@@ -1426,7 +1402,7 @@ public class AtlasClickGui extends GuiScreen {
         float shownPill = ease("catPillShown", activeIndex >= 0 || pillOnProfiles || pillOnAppearance || pillOnServers
                         || pillOnSystem, 12.0F);
         if (shownPill > 0.02F) {
-            float stretch = Math.min(10.0F, Math.abs(pill.velocity) * this.jelly * 0.018F);
+            float stretch = this.jelly * Math.min(10.0F, Math.abs(pill.velocity) * 0.018F);
             float px = x + inset + stretch * 0.25F;
             float px2 = x + sidebar - inset - stretch * 0.25F;
             float py = top + pill.value - stretch / 2.0F;
@@ -1666,7 +1642,7 @@ public class AtlasClickGui extends GuiScreen {
         }
         if (selectedIndex >= 0) {
             Spring pill = spring("profilePill", selectedIndex * ROW, 380.0F, 26.0F);
-            float stretch = Math.min(8.0F, Math.abs(pill.velocity) * this.jelly * 0.015F);
+            float stretch = this.jelly * Math.min(8.0F, Math.abs(pill.velocity) * 0.015F);
             float py = top + pill.value - shown - stretch / 2.0F;
             float py2 = top + pill.value - shown + ROW_H + stretch / 2.0F;
             float px = x + 10 - stretch * 0.3F;
@@ -1972,10 +1948,10 @@ public class AtlasClickGui extends GuiScreen {
         this.ui.smoothScroll = this.theme.smoothScroll.getValue();
         this.jelly = animated ? this.theme.jelly() : 0.0F;
 
-        float scale = Math.round(this.theme.textSize.getValue() / 5.0F) * 0.05F;
+        float scale = this.theme.textSize.getValue() / 100.0F;
         this.mobile = atlas.util.render.DeviceProfile.isMobile();
         if (this.mobile) {
-            scale = Math.round(scale * 1.15F * 20.0F) / 20.0F;
+            scale = Math.round(scale * 1.15F * 100.0F) / 100.0F;
         }
         if (scale != textScale) {
             textScale = scale;
@@ -2010,7 +1986,7 @@ public class AtlasClickGui extends GuiScreen {
         clip(sr, x, top - 2, width, bottom - top + 2);
         if (selectedIndex >= 0) {
             Spring pill = spring("groupPill", selectedIndex * ROW - scrolled, 380.0F, 26.0F);
-            float stretch = Math.min(8.0F, Math.abs(pill.velocity) * this.jelly * 0.015F);
+            float stretch = this.jelly * Math.min(8.0F, Math.abs(pill.velocity) * 0.015F);
             float py = top + pill.value - stretch / 2.0F;
             float py2 = top + pill.value + ROW_H + stretch / 2.0F;
             Liquid.shadow(x + 10, py, x + width - 10, py2, 9.0F, 5.0F, 0x33000000, 2.0F);
@@ -2273,7 +2249,7 @@ public class AtlasClickGui extends GuiScreen {
         int selectedIndex = modules.indexOf(this.selected);
         if (selectedIndex >= 0) {
             Spring pill = spring("rowPill", selectedIndex * ROW, 380.0F, 26.0F);
-            float stretch = Math.min(8.0F, Math.abs(pill.velocity) * this.jelly * 0.015F);
+            float stretch = this.jelly * Math.min(8.0F, Math.abs(pill.velocity) * 0.015F);
             float px = x + 10 - stretch * 0.3F;
             float px2 = x + width - 10 + stretch * 0.3F;
             float py = top + pill.value - shown - stretch / 2.0F;
@@ -2596,6 +2572,54 @@ public class AtlasClickGui extends GuiScreen {
         }
     }
 
+    /** What is behind the window: the darkened game, and space. The Theme window shows the same. */
+    void drawBackdrop(ScaledResolution sr, float fade) {
+        float dim = this.theme.dim.getValue() / 100.0F;
+        if (dim > 0.0F) {
+            Liquid.rect(0, 0, sr.getScaledWidth(), sr.getScaledHeight(), 0.0F,
+                    alpha(0xFF050810, dim * 0.87F), alpha(0xFF050810, Math.min(1.0F, dim * 1.25F)));
+        }
+        if (this.theme.cosmos.getValue()) {
+            Cosmos.draw(sr.getScaledWidth(), sr.getScaledHeight(), accent(), this.theme.stars.getValue() / 100.0F,
+                    this.theme.comets.getValue(), this.theme.planet.getValue(), fade);
+        }
+    }
+
+    /** A window's shadow, glass and sheen, as the theme has them. */
+    void drawGlass(float x, float y, float x2, float y2) {
+        float radius = this.theme.radius.getValue();
+        float shadowSize = this.theme.shadowSize.getValue();
+        if (this.theme.shadow.getValue() > 0 && shadowSize > 0) {
+            Liquid.shadow(x, y, x2, y2, radius, shadowSize,
+                    alpha(0xFF000000, this.theme.shadow.getValue() / 100.0F), shadowSize * 0.4F);
+        }
+        Liquid.pane(x, y, x2, y2, radius, this.theme.pane());
+
+        int sheen = Math.round(this.theme.sheen.getValue() / 100.0F * 26.0F);
+        if (sheen > 0) {
+            Liquid.rect(x, y, x2, y + 90, radius, (sheen << 24) | 0x00FFFFFF, 0x00FFFFFF);
+        }
+    }
+
+    /** The mark over what is selected. Call it after {@link Liquid#captureContent}, which the glass bends. */
+    void drawSelection(float x, float y, float x2, float y2, float radius, Liquid.Style style) {
+        int selectionStyle = this.theme.selection.getValue();
+        if (selectionStyle == 1) {
+            Liquid.rect(x, y, x2, y2, radius,
+                    alpha(accent(), 0.10F + this.theme.selectionTint.getValue() / 100.0F),
+                    alpha(accent(), 0.06F + this.theme.selectionTint.getValue() / 100.0F));
+        } else if (selectionStyle == 2) {
+            Liquid.rim(x, y, x2, y2, radius, 1.2F, alpha(accent(), 0.85F), alpha(accent(), 0.45F));
+        } else {
+            Liquid.lens(x, y, x2, y2, radius, style);
+        }
+    }
+
+    /** How much things stretch while they move, 0 with animations off. */
+    float stretchiness() {
+        return this.jelly;
+    }
+
     private Liquid.Style pillStyle(float shown) {
         Liquid.Style style = this.theme.pill(accent(), shown);
         style.selection = true;
@@ -2615,7 +2639,7 @@ public class AtlasClickGui extends GuiScreen {
         Liquid.rim(x, y, x + w, y + h, h / 2.0F, 1.0F, ink(0x38), ink(0x0F));
         float pad = 1.5F;
         float knob = h - pad * 2.0F;
-        float stretch = Math.min(knob * 0.45F, Math.abs(s.velocity) * this.jelly * 0.018F * knob);
+        float stretch = this.jelly * Math.min(knob * 0.45F, Math.abs(s.velocity) * 0.018F * knob);
         float kx = x + pad + (w - pad * 2.0F - knob) * t;
         Liquid.shadow(kx - stretch / 2.0F, y + pad, kx + knob + stretch / 2.0F, y + pad + knob,
                 knob / 2.0F, 2.5F, 0x59000000, 0.8F);

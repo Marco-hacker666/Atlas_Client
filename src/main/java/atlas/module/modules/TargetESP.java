@@ -55,6 +55,8 @@ public class TargetESP extends Module {
 
     private long lastFadeMs = -1;
     private float fadePhase = 0f;
+    private float edgeAlpha = 1.0F;
+    private float edgeWidth = 1.5F;
 
     private Color getBaseColor() {
         int idx = color.getValue();
@@ -111,6 +113,11 @@ public class TargetESP extends Module {
             c = themed.color(c, target, -1);
             a = themed.fillAlpha255() / 255.0F;
         }
+        this.edgeAlpha = themed == null ? 1.0F : themed.lineAlpha255() / 255.0F;
+        this.edgeWidth = themed == null ? 1.5F : themed.width();
+        // 63 is the box as it always was; the group's own 85 % comes to the same.
+        int boxFill = themed == null ? 63 : Math.round(themed.fillAlpha255() * 63.0F / 217.0F);
+        int boxEdge = themed == null ? (int) (a * 200) : themed.lineAlpha255();
         int r = c.getRed();
         int g = c.getGreen();
         int b = c.getBlue();
@@ -118,7 +125,7 @@ public class TargetESP extends Module {
         RenderUtil.enableRenderState();
 
         if (style.getValue() == 0) {
-            renderBox(target, r, g, b, a, event.getPartialTicks());
+            renderBox(target, r, g, b, a, boxFill, boxEdge, themed == null ? 2.0F : themed.width());
         } else {
             renderHat(target, r, g, b, a, event.getPartialTicks());
         }
@@ -126,14 +133,13 @@ public class TargetESP extends Module {
         RenderUtil.disableRenderState();
     }
 
-    private void renderBox(EntityLivingBase entity, int r, int g, int b, float a, float partialTicks) {
-        int alpha = (int) (a * 200);
-        RenderUtil.drawEntityBoundingBox(entity, r, g, b, alpha, 2.0F, 0.05 * size.getValue());
+    private void renderBox(EntityLivingBase entity, int r, int g, int b, float a, int fill, int edge, float edgeWidth) {
+        RenderUtil.drawEntityBoundingBox(entity, r, g, b, edge, edgeWidth, 0.05 * size.getValue());
 
         GlStateManager.color(r / 255f, g / 255f, b / 255f, a * 0.15f);
         GlStateManager.enableBlend();
         GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        RenderUtil.drawEntityBox(entity, r, g, b);
+        RenderUtil.drawEntityBox(entity, r, g, b, fill);
         GlStateManager.disableBlend();
     }
 
@@ -158,7 +164,7 @@ public class TargetESP extends Module {
         GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GlStateManager.disableTexture2D();
         GlStateManager.disableDepth();
-        GL11.glLineWidth(1.5f);
+        GL11.glLineWidth(this.edgeWidth);
 
         switch (hatStyle.getValue()) {
             case 0: drawFlatHat(hw, fr, fg, fb, a);    break;
@@ -199,7 +205,7 @@ public class TargetESP extends Module {
         quad(-hw, tb+hatH, -hw,  hw, tb+hatH, -hw,  hw, tb+hatH,  hw, -hw, tb+hatH,  hw);
         GL11.glEnd();
 
-        GlStateManager.color(r, g, b, 1.0f);
+        GlStateManager.color(r, g, b, this.edgeAlpha);
         GL11.glBegin(GL11.GL_LINE_LOOP);
         GL11.glVertex3d(-hw, tb+hatH, -hw); GL11.glVertex3d( hw, tb+hatH, -hw);
         GL11.glVertex3d( hw, tb+hatH,  hw); GL11.glVertex3d(-hw, tb+hatH,  hw);
@@ -215,7 +221,7 @@ public class TargetESP extends Module {
         tri(0, gap+h, 0,   hw, gap,  hw, -hw, gap,  hw);
         tri(0, gap+h, 0,  -hw, gap,  hw, -hw, gap, -hw);
         GL11.glEnd();
-        GlStateManager.color(r, g, b, 1.0f);
+        GlStateManager.color(r, g, b, this.edgeAlpha);
         GL11.glBegin(GL11.GL_LINE_LOOP);
         GL11.glVertex3d(-hw, gap, -hw); GL11.glVertex3d(hw, gap, -hw);
         GL11.glVertex3d( hw, gap,  hw); GL11.glVertex3d(-hw, gap,  hw);
@@ -256,7 +262,7 @@ public class TargetESP extends Module {
         }
         GL11.glEnd();
 
-        GlStateManager.color(r, g, b, 1.0f);
+        GlStateManager.color(r, g, b, this.edgeAlpha);
         GL11.glBegin(GL11.GL_LINE_LOOP);
         for (int i = 0; i < segments; i++) {
             double ang = 2 * Math.PI * i / segments;
@@ -292,7 +298,7 @@ public class TargetESP extends Module {
         }
         GL11.glEnd();
 
-        GlStateManager.color(r, g, b, 1.0f);
+        GlStateManager.color(r, g, b, this.edgeAlpha);
         GL11.glBegin(GL11.GL_LINE_LOOP);
         GL11.glVertex3d(-hw, gap, -hw); GL11.glVertex3d(hw, gap, -hw);
         GL11.glVertex3d( hw, gap,  hw); GL11.glVertex3d(-hw, gap, hw);

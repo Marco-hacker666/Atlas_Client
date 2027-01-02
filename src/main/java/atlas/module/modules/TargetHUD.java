@@ -131,6 +131,11 @@ public class TargetHUD extends Module {
         return this.style.getValue() >= ATLAS_STYLE_START && this.style.getValue() != JELLO_STYLE;
     }
 
+    /** These styles take their blur, glow and shadow from the HUD module. */
+    boolean followsHudPanel() {
+        return this.isAtlasPlusStyle();
+    }
+
     private int getAtlasPlusStyle() {
         return this.style.getValue() - ATLAS_STYLE_START;
     }
@@ -215,12 +220,17 @@ public class TargetHUD extends Module {
 
         this.drawnArea = null;
         this.drawnFromCentre = false;
-        if (atlas.ui.look.LookHud.on()) {
-            this.renderInLook();
-        } else if (isAtlasPlusStyle()) {
-            renderAtlasPlusTargetHud();
-        } else {
-            renderAtlasTargetHud();
+        float textBefore = atlas.font.TextDensity.enter(this.scale.getValue());
+        try {
+            if (atlas.ui.look.LookHud.on()) {
+                this.renderInLook();
+            } else if (isAtlasPlusStyle()) {
+                renderAtlasPlusTargetHud();
+            } else {
+                renderAtlasTargetHud();
+            }
+        } finally {
+            atlas.font.TextDensity.leave(textBefore);
         }
         if (this.drawnArea != null) {
             HudLayout.report("TargetHUD", "TargetHUD", this.drawnArea[0], this.drawnArea[1], this.drawnArea[2],
@@ -1314,7 +1324,9 @@ public class TargetHUD extends Module {
 
         GlStateManager.pushMatrix();
         GlStateManager.scale(1.5F, 1.5F, 1.5F);
+        float before = atlas.font.TextDensity.enter(1.5F);
         this.ttfText(FontManager.regular18, String.format("%.1f", health) + " \u2764", 50 / 1.5F, 22 / 1.5F, getAtlasPlusColor(0).getRGB(), true);
+        atlas.font.TextDensity.leave(before);
         GlStateManager.popMatrix();
 
         float healthPct = MathHelper.clamp_float(health / renderTarget.getMaxHealth(), 0, 1);
@@ -1790,7 +1802,9 @@ public class TargetHUD extends Module {
         if (smooth(text)) {
             float f = fitHeight(rounded(), 9.0) * k;
             GlStateManager.scale(f, f, 1.0F);
+            float before = atlas.font.TextDensity.enter(f);
             rounded().drawString(strip(text), 0.0, 0.0, color, shadow);
+            atlas.font.TextDensity.leave(before);
             width = (float) rounded().getStringWidth(strip(text)) * f;
         } else {
             GlStateManager.scale(k, k, 1.0F);
@@ -1823,10 +1837,14 @@ public class TargetHUD extends Module {
         if (smooth(text)) {
             float f = fitHeight(rounded(), font.getHeight()) * k;
             GlStateManager.scale(f, f, 1.0F);
+            float before = atlas.font.TextDensity.enter(f);
             rounded().drawString(text, 0.0, 0.0, color, shadow);
+            atlas.font.TextDensity.leave(before);
         } else {
             GlStateManager.scale(k, k, 1.0F);
+            float before = atlas.font.TextDensity.enter(k);
             font.drawString(text, 0.0, 0.0, color, shadow);
+            atlas.font.TextDensity.leave(before);
         }
         GlStateManager.popMatrix();
     }

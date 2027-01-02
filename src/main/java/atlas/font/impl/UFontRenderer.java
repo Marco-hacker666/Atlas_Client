@@ -205,9 +205,8 @@ public class UFontRenderer extends FontRenderer {
 
     private float getDensityScale() {
         try {
-            int guiScale = Minecraft.getMinecraft().gameSettings.guiScale;
-            if (guiScale <= 0) guiScale = 1;
-            return Math.max(1.0f, guiScale);
+            // The setting itself is 0 on Auto, and can be larger than the window has room for.
+            return Math.max(1.0f, atlas.font.TextDensity.guiFactor());
         } catch (Exception e) {
             return 1.0f;
         }

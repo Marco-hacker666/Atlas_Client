@@ -166,10 +166,11 @@ public class Trajectories extends Module {
             if (trajectoryPoints.size() > 1) {
                 Color lineColor = new Color(hasHitEntity ? 85 : 255, 255, hasHitEntity ? 85 : 255,
                         (int) (this.opacity.getValue().floatValue() / 100.0F * 255.0F));
+                Color own = lineColor;
                 float lineWidth = 1.5F;
                 ThemeStyle style = ThemeStyle.active(ProjectileColors.class);
                 if (style != null) {
-                    Color themed = style.color(lineColor, null, -1);
+                    Color themed = style.color(own, null, trajectoryPoints.size() - 1);
                     lineColor = new Color(themed.getRed(), themed.getGreen(), themed.getBlue(),
                             (int) (this.opacity.getValue().floatValue() / 100.0F * style.lineAlpha255()));
                     lineWidth = style.width();
@@ -179,9 +180,24 @@ public class Trajectories extends Module {
                 GL11.glLineWidth(lineWidth);
                 GL11.glEnable(GL11.GL_LINE_SMOOTH);
                 GL11.glHint(GL11.GL_LINE_SMOOTH_HINT, GL11.GL_NICEST);
-                worldRenderer.begin(GL11.GL_LINE_STRIP, DefaultVertexFormats.POSITION);
-                trajectoryPoints.forEach(vec3 -> worldRenderer.pos(vec3.xCoord, vec3.yCoord, vec3.zCoord).endVertex());
-                Tessellator.getInstance().draw();
+                if (style == null) {
+                    worldRenderer.begin(GL11.GL_LINE_STRIP, DefaultVertexFormats.POSITION);
+                    trajectoryPoints.forEach(vec3 -> worldRenderer.pos(vec3.xCoord, vec3.yCoord, vec3.zCoord).endVertex());
+                    Tessellator.getInstance().draw();
+                } else {
+                    // spread: each step of the path is a little further through the colours than the one before it
+                    GlStateManager.shadeModel(GL11.GL_SMOOTH);
+                    worldRenderer.begin(GL11.GL_LINE_STRIP, DefaultVertexFormats.POSITION_COLOR);
+                    for (int i = 0; i < trajectoryPoints.size(); i++) {
+                        Vec3 at = trajectoryPoints.get(i);
+                        Color step = style.color(own, null, i);
+                        worldRenderer.pos(at.xCoord, at.yCoord, at.zCoord)
+                                .color(step.getRed(), step.getGreen(), step.getBlue(), lineColor.getAlpha()).endVertex();
+                    }
+                    Tessellator.getInstance().draw();
+                    GlStateManager.shadeModel(GL11.GL_FLAT);
+                    RenderUtil.setColor(lineColor.getRGB());
+                }
                 GlStateManager.pushMatrix();
                 GlStateManager.translate(
                         x - ((IAccessorRenderManager) renderManager).getRenderPosX(),

@@ -14,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.util.BlockPos;
 import net.minecraft.util.MathHelper;
 
 import java.awt.Color;
@@ -61,14 +62,34 @@ public abstract class ThemeStyle extends Module {
         this.breathe = new BooleanProperty("breathe", false, () -> !this.uses("THEME"));
         this.speed = new FloatProperty("speed", 1.0F, 0.05F, 5.0F, () -> this.uses("RAINBOW", "GRADIENT", "TRIPLE",
                 "PULSE", "ASTOLFO") || this.breathe.getValue());
-        this.spread = new PercentProperty("spread", 25, () -> this.uses("RAINBOW", "GRADIENT", "TRIPLE", "PULSE",
-                "ASTOLFO", "HUD"));
+        this.spread = new PercentProperty("spread", 25, () -> this.spreads() && (this.uses("RAINBOW", "GRADIENT",
+                "TRIPLE", "PULSE", "ASTOLFO") || this.breathe.getValue() && !this.uses("THEME")));
         this.saturation = new PercentProperty("saturation", 100, () -> !this.uses("THEME"));
         this.shade = new IntProperty("shade", 0, -100, 100, () -> !this.uses("THEME"));
         this.breatheDepth = new PercentProperty("breathe-depth", 50, () -> !this.uses("THEME") && this.breathe.getValue());
-        this.fillAlpha = new PercentProperty("fill-alpha", defaultFill);
-        this.lineAlpha = new PercentProperty("line-alpha", defaultLine);
-        this.lineWidth = new FloatProperty("line-width", defaultWidth, 0.5F, 5.0F);
+        this.fillAlpha = new PercentProperty("fill-alpha", defaultFill, this::fills);
+        this.lineAlpha = new PercentProperty("line-alpha", defaultLine, this::lines);
+        this.lineWidth = new FloatProperty("line-width", defaultWidth, 0.5F, 5.0F, this::hasWidth);
+    }
+
+    /** Whether anything this group colours has a filled part. A setting that nothing reads is not shown. */
+    protected boolean fills() {
+        return true;
+    }
+
+    /** Whether anything this group colours has lines or an edge. */
+    protected boolean lines() {
+        return true;
+    }
+
+    /** Whether the width of those lines can be chosen here. */
+    protected boolean hasWidth() {
+        return this.lines();
+    }
+
+    /** Whether this group colours more than one thing at a time, so that they can differ. */
+    protected boolean spreads() {
+        return true;
     }
 
     private boolean uses(String... modes) {
@@ -102,6 +123,11 @@ public abstract class ThemeStyle extends Module {
             }
         }
         return source.shape(original == null ? Color.WHITE : original, entity, index);
+    }
+
+    /** A number for {@link #color} that differs a little from one block to the next, for {@code spread}. */
+    public static int placeIndex(BlockPos pos) {
+        return Math.floorMod(pos.getX() + pos.getY() + pos.getZ(), 1 << 12);
     }
 
     public Color fill(Color original, Entity entity, int index) {

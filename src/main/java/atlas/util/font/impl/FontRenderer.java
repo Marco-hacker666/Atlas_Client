@@ -67,6 +67,8 @@ public class FontRenderer extends CharRenderer implements IFont {
 
         this.ensureTexture();
         CharData[] currentData = this.charData;
+        atlas.font.SharpGlyphs.Sheet sharp = this.sharp(atlas.font.TextDensity.scale());
+        int letters = sharp == null ? this.tex.getGlTextureId() : sharp.texture();
         double alpha = (color >> 24 & 255) / 255f;
         x = (x - 1) * sr.getScaleFactor();
         y = (y - 3) * sr.getScaleFactor() - 0.2;
@@ -80,8 +82,8 @@ public class FontRenderer extends CharRenderer implements IFont {
         float blue = (color & 255) / 255.0F;
         GlStateManager.color(red, green, blue, (float) alpha);
         GlStateManager.enableTexture2D();
-        GlStateManager.bindTexture(this.tex.getGlTextureId());
-        GlStateManager.bindTexture(this.tex.getGlTextureId());
+        GlStateManager.bindTexture(letters);
+        GlStateManager.bindTexture(letters);
 
         GlStateManager.enableBlend();
 
@@ -97,15 +99,15 @@ public class FontRenderer extends CharRenderer implements IFont {
                 }
 
                 if (colorIndex < 16) {
-                    GlStateManager.bindTexture(this.tex.getGlTextureId());
+                    GlStateManager.bindTexture(letters);
                     GlStateManager.color(red, green, blue, (float) alpha);
                 } else {
                     GlStateManager.color(red, green, blue, (float) alpha);
-                    GlStateManager.bindTexture(this.tex.getGlTextureId());
+                    GlStateManager.bindTexture(letters);
                 }
                 ++index;
             } else if (character < currentData.length) {
-                drawLetter(x, y, currentData, character);
+                drawLetter(x, y, currentData, character, sharp);
                 x += currentData[character].width - 8.3 + this.charOffset;
             } else {
                 GL11.glPopMatrix();
@@ -120,7 +122,7 @@ public class FontRenderer extends CharRenderer implements IFont {
 
                 GlStateManager.color(red, green, blue, (float) alpha);
                 GlStateManager.enableBlend();
-                GlStateManager.bindTexture(this.tex.getGlTextureId());
+                GlStateManager.bindTexture(letters);
 
                 x += Minecraft.getMinecraft().fontRendererObj.getCharWidth(character) * sr.getScaleFactor();
             }
@@ -151,9 +153,13 @@ public class FontRenderer extends CharRenderer implements IFont {
         return getHeight();
     }
 
-    private void drawLetter(double x, double y, CharData[] currentData, char character) {
+    private void drawLetter(double x, double y, CharData[] currentData, char character, atlas.font.SharpGlyphs.Sheet sharp) {
         GL11.glBegin(4);
-        this.drawChar(currentData, character, x, y);
+        if (sharp == null) {
+            this.drawChar(currentData, character, x, y);
+        } else {
+            sharp.letter(character, x, y);
+        }
         GL11.glEnd();
     }
 

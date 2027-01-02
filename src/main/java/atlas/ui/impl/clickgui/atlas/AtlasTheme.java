@@ -41,8 +41,8 @@ final class AtlasTheme {
     final IntProperty accentHue = new IntProperty("accent-hue", 200, 0, 360, () -> this.accent.getValue() == 8);
     final PercentProperty accentSaturation = new PercentProperty("accent-saturation", 70, 0, 100,
             () -> this.accent.getValue() == 8);
-    final ModeProperty tint = new ModeProperty("glass-tint", 1, TINTS);
-    final IntProperty tintHue = new IntProperty("tint-hue", 225, 0, 360, () -> this.tint.getValue() == 6);
+    final ModeProperty tint = new ModeProperty("glass-tint", 1, TINTS, () -> !this.isLight());
+    final IntProperty tintHue = new IntProperty("tint-hue", 225, 0, 360, () -> !this.isLight() && this.tint.getValue() == 6);
     final PercentProperty opacity = new PercentProperty("glass-opacity", 42, 0, 90, null);
 
     final BooleanProperty accentEverywhere = new BooleanProperty("accent-everywhere", true);
@@ -64,7 +64,8 @@ final class AtlasTheme {
     final PercentProperty dim = new PercentProperty("world-dim", 32, 0, 90, null);
 
     final ModeProperty selection = new ModeProperty("selection-style", 0, new String[]{"Liquid", "Solid", "Outline"});
-    final PercentProperty selectionTint = new PercentProperty("selection-tint", 10, 0, 60, null);
+    final PercentProperty selectionTint = new PercentProperty("selection-tint", 10, 0, 60,
+            () -> this.selection.getValue() != 2);
     final PercentProperty selectionRefraction = new PercentProperty("selection-refraction", 100, 0, 300,
             () -> this.selection.getValue() == 0);
     final PercentProperty selectionLight = new PercentProperty("selection-light", 75, 0, 100,
@@ -258,15 +259,32 @@ final class AtlasTheme {
         return 0xFF000000 | (Color.HSBtoRGB(hue / 360.0F, saturation, brightness) & 0x00FFFFFF);
     }
 
+    /**
+     * Light glass needs more body than dark glass, or the dark writing on it can't be read. The whole slider maps onto
+     * the part that can, so that every stop shows; the default stays at 72 %.
+     */
+    static float lightOpacity(int set) {
+        return between(set, 0, 52.0F, 42, 72.0F, 90, 94.0F);
+    }
+
+    static float lightBrightness(int set) {
+        return between(set, 30, 0.96F, 62, 1.12F, 130, 1.34F);
+    }
+
+    private static float between(int set, int low, float atLow, int middle, float atMiddle, int high, float atHigh) {
+        return set <= middle ? atLow + (atMiddle - atLow) * (set - low) / (middle - low)
+                : atMiddle + (atHigh - atMiddle) * (set - middle) / (high - middle);
+    }
+
     Liquid.Style pane() {
         boolean light = isLight();
 
-        int percent = light ? Math.max(this.opacity.getValue(), 72) : this.opacity.getValue();
+        float percent = light ? lightOpacity(this.opacity.getValue()) : this.opacity.getValue();
         int alpha = Math.round(percent / 100.0F * 255.0F);
         int base = light ? LIGHT_TINT : tintBase();
         float brightness = this.brightness.getValue() / 100.0F;
         if (light) {
-            brightness = Math.max(1.12F, brightness);
+            brightness = lightBrightness(this.brightness.getValue());
         }
         return new Liquid.Style(this.bezel.getValue(), 26.0F * this.refraction.getValue() / 100.0F,
                 this.dispersion.getValue() / 100.0F, this.saturation.getValue() / 100.0F,

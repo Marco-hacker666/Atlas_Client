@@ -325,14 +325,15 @@ public final class ThemeStudio extends GuiScreen {
                     rows.add(Row.note("The module list has colours of its own (HUD section > list-color); "
                             + "set list-color to HUD to colour it with these."));
                 }
-                if (HudPanel.active() && !customList) {
-                    rows.add(Row.note("The JELLO HUD look draws the module list in white, so these colours show only "
-                            + "where something follows the HUD colour. HUD section > hud-theme CLASSIC colours the list."));
+                if (HudPanel.active() && !customList && AtlasClickGui.sharedAccent() == 0) {
+                    rows.add(Row.note("The JELLO look writes the module list in white. These colours show on whatever"));
+                    rows.add(Row.note("follows the HUD colour; HUD section > hud-theme CLASSIC colours the list too."));
                 }
                 Module master = module(Theme.class);
                 if (master != null) {
                     rows.add(Row.module("Themed renders", master, null));
                     rows.add(Row.note("The colour ESP, tracers, chests and the other World groups follow."));
+                    offNote(rows, master);
                     for (Property<?> property : ThemeFiles.propertiesOf(master)) {
                         add(rows, property);
                     }
@@ -358,6 +359,7 @@ public final class ThemeStudio extends GuiScreen {
                     rows.add(Row.note("These settings are for the previous interface, and come back with it."));
                 } else if (style != null) {
                     rows.add(Row.module("HUD panels", style, null));
+                    offNote(rows, style);
                     for (Property<?> property : ThemeFiles.propertiesOf(style)) {
                         add(rows, property);
                     }
@@ -381,6 +383,11 @@ public final class ThemeStudio extends GuiScreen {
                 break;
             }
             case 5:
+                Module all = module(Theme.class);
+                if (all != null && !all.isEnabled()) {
+                    rows.add(Row.module("Themed renders", all, null));
+                    rows.add(Row.note("Off, so none of the groups below shows. Switch it on first, then the groups you want."));
+                }
                 for (Class<? extends Module> type : ModuleCategories.typesIn(Category.THEME)) {
                     Module group = module(type);
                     if (group == null || type == Theme.class || type == HUDStyle.class) {
@@ -390,6 +397,7 @@ public final class ThemeStudio extends GuiScreen {
                     String shown = name.endsWith("Colors") ? name.substring(0, name.length() - 6) : name;
                     rows.add(Row.module(shown, group, name));
                     if (this.expanded.contains(name)) {
+                        offNote(rows, group);
                         for (Property<?> property : ThemeFiles.propertiesOf(group)) {
                             add(rows, property);
                         }
@@ -400,6 +408,12 @@ public final class ThemeStudio extends GuiScreen {
                 break;
         }
         return rows;
+    }
+
+    private static void offNote(List<Row> rows, Module module) {
+        if (!module.isEnabled()) {
+            rows.add(Row.note("Switched off: nothing below shows until you switch it on."));
+        }
     }
 
     private void group(List<Row> rows, String name) {

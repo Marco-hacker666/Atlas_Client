@@ -356,7 +356,14 @@ public final class ThemeStudio extends GuiScreen {
                 if (atlas.ui.look.LookHud.on()) {
                     rows.add(Row.heading("HUD panels"));
                     rows.add(Row.note("The interface you chose draws the HUD in its own look."));
-                    rows.add(Row.note("These settings are for the previous interface, and come back with it."));
+                    boolean corners = style instanceof HUDStyle && style.isEnabled()
+                            && atlas.ui.look.Looks.hud() instanceof atlas.ui.look.glass.GlassLook;
+                    rows.add(Row.note(corners ? "The other panel settings are for the previous interface, and come back with it."
+                            : "These settings are for the previous interface, and come back with it."));
+                    if (corners) {
+                        add(rows, ((HUDStyle) style).cardCorners);
+                        add(rows, ((HUDStyle) style).smallCorners);
+                    }
                 } else if (style != null) {
                     rows.add(Row.module("HUD panels", style, null));
                     offNote(rows, style);

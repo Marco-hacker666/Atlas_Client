@@ -62,8 +62,8 @@ public abstract class ThemeStyle extends Module {
         this.breathe = new BooleanProperty("breathe", false, () -> !this.uses("THEME"));
         this.speed = new FloatProperty("speed", 1.0F, 0.05F, 5.0F, () -> this.uses("RAINBOW", "GRADIENT", "TRIPLE",
                 "PULSE", "ASTOLFO") || this.breathe.getValue());
-        this.spread = new PercentProperty("spread", 25, () -> this.spreads() && this.uses("RAINBOW", "GRADIENT",
-                "TRIPLE", "PULSE", "ASTOLFO"));
+        this.spread = new PercentProperty("spread", 25, () -> this.spreads() && (this.uses("RAINBOW", "GRADIENT",
+                "TRIPLE", "PULSE", "ASTOLFO") || this.breathe.getValue() && !this.uses("THEME")));
         this.saturation = new PercentProperty("saturation", 100, () -> !this.uses("THEME"));
         this.shade = new IntProperty("shade", 0, -100, 100, () -> !this.uses("THEME"));
         this.breatheDepth = new PercentProperty("breathe-depth", 50, () -> !this.uses("THEME") && this.breathe.getValue());

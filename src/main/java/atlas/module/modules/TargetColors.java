@@ -15,7 +15,7 @@ public class TargetColors extends ThemeStyle {
 
     private static boolean aimMarkDraws() {
         Object aura = Atlas.moduleManager.modules.get(KillAura.class);
-        return aura instanceof KillAura && ((KillAura) aura).visualizeAim.isVisible()
+        return aura instanceof KillAura && ((KillAura) aura).rotations.getValue() == 4
                 && ((KillAura) aura).visualizeAim.getValue();
     }
 

@@ -94,6 +94,11 @@ public class ThemeSlidersTest {
         assertTrue(here >= 0 && there >= 0);
         assertNotEquals(here, there);
 
+        chests.mode.parseString("HUD");
+        assertFalse(chests.spread.isVisible());
+        chests.breathe.setValue(true);
+        assertTrue("breathing takes its phase from spread", chests.spread.isVisible());
+
         BlockColors block = new BlockColors();
         block.mode.parseString("GRADIENT");
         assertFalse("one block at a time has no neighbour", block.spread.isVisible());

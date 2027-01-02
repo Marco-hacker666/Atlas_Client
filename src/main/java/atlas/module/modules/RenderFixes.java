@@ -9,6 +9,7 @@ import atlas.module.Module;
 import atlas.property.properties.BooleanProperty;
 import atlas.property.properties.IntProperty;
 import atlas.property.properties.ModeProperty;
+import atlas.ui.hud.HudLayout;
 import atlas.util.RenderUtil;
 import atlas.util.shader.BlurUtils;
 import atlas.util.shader.RoundedUtils;
@@ -37,6 +38,8 @@ import java.util.List;
 public class RenderFixes extends Module {
     private static final Minecraft mc = Minecraft.getMinecraft();
     private static final int DRAG_LIMIT = 5000;
+    private static final int OPEN_CHAT_ROOM_BELOW = 8;
+    private static final int MOST_SCORES = 15;
 
     public final BooleanProperty shader = new BooleanProperty("shader", true);
     public final ModeProperty effects = new ModeProperty("effects", atlas.util.render.Effects.AUTO,
@@ -73,6 +76,7 @@ public class RenderFixes extends Module {
         atlas.util.render.Effects.setMode(this.effects.getValue());
         atlas.util.render.Effects.setFastBlur(this.fastBlur.getValue());
         updateDragging();
+        reportMissingScoreboard();
     }
 
     public static RenderFixes get() {
@@ -121,12 +125,55 @@ public class RenderFixes extends Module {
         return module == null ? 0 : module.chatY.getValue();
     }
 
+    public static int getChatPlaceX() {
+        return isChatActive() ? getChatOffsetX() : 0;
+    }
+
+    public static int getChatPlaceY() {
+        return isChatActive() ? getChatOffsetY() : 0;
+    }
+
     public static int getChatRenderOffsetX() {
-        return isChatScreenOpen() ? 0 : getChatOffsetX();
+        return isChatScreenOpen() ? openChatOffset()[0] : getChatOffsetX();
     }
 
     public static int getChatRenderOffsetY() {
-        return isChatScreenOpen() ? 0 : getChatOffsetY();
+        return isChatScreenOpen() ? openChatOffset()[1] : getChatOffsetY();
+    }
+
+    private static int[] openChatOffset() {
+        int x = getChatOffsetX();
+        int y = getChatOffsetY();
+        if (x == 0 && y == 0 || mc.ingameGUI == null) {
+            return new int[]{x, y};
+        }
+        GuiNewChat chatGui = mc.ingameGUI.getChatGUI();
+        ScaledResolution sr = new ScaledResolution(mc);
+        float[] box = chatBox(chatGui, chatGui.getLineCount(), sr.getScaledHeight());
+        return openChatOffset(x, y, box[0] + box[2], box[1], sr.getScaledWidth());
+    }
+
+    static int[] openChatOffset(int x, int y, float right, float top, int screenWidth) {
+        int roomRight = Math.max(0, (int) Math.floor(screenWidth - right));
+        int roomUp = Math.max(0, (int) Math.floor(top));
+        return new int[]{Math.max(0, Math.min(roomRight, x)), Math.max(-roomUp, Math.min(OPEN_CHAT_ROOM_BELOW, y))};
+    }
+
+    static float[] chatBox(GuiNewChat chatGui, int rows, int screenHeight) {
+        float scale = Math.max(0.1F, chatGui.getChatScale());
+        float width = ((float) Math.ceil(chatGui.getChatWidth() / scale) + 4.0F) * scale + 6.0F;
+        float height = rows * 9.0F * scale + 8.0F;
+        return new float[]{-1.0F, screenHeight - 24.0F - height, width, height};
+    }
+
+    private static void reportChat(GuiNewChat chatGui, boolean empty) {
+        RenderFixes module = get();
+        ScaledResolution sr = new ScaledResolution(mc);
+        int rows = GuiNewChat.calculateChatboxHeight(mc.gameSettings.chatHeightUnfocused) / 9;
+        float[] box = chatBox(chatGui, rows, sr.getScaledHeight());
+        HudLayout.reportGame("Chat", empty ? "Chat (no messages)" : "Chat", box[0] + 1.0F + getChatOffsetX(),
+                box[1] + getChatOffsetY(), box[2] - 1.0F, box[3], 0.0F, 0.0F,
+                HudLayout.ints(module.chatX, 1, module.chatY, 1));
     }
 
     public static void translateChat() {
@@ -205,6 +252,7 @@ public class RenderFixes extends Module {
 
         int lineCount = chatGui.getLineCount();
         int totalLines = drawnChatLines.size();
+        reportChat(chatGui, totalLines <= 0);
         if (totalLines <= 0) {
             return true;
         }
@@ -213,17 +261,18 @@ public class RenderFixes extends Module {
         int chatWidth = MathHelper.ceiling_float_int((float) chatGui.getChatWidth() / scale);
 
         boolean open = isChatScreenOpen();
+        boolean full = open || HudLayout.isEditing();
         int strongest = 0;
         for (int i = 0; i + scrollPos < totalLines && i < lineCount; ++i) {
             ChatLine chatLine = drawnChatLines.get(i + scrollPos);
             if (chatLine != null) {
-                strongest = Math.max(strongest, chatLineAlpha(updateCounter - chatLine.getUpdatedCounter(), open));
+                strongest = Math.max(strongest, chatLineAlpha(updateCounter - chatLine.getUpdatedCounter(), full));
             }
         }
         if (strongest <= 3) {
             return true;
         }
-        int rows = shownRows(drawnChatLines, scrollPos, lineCount, updateCounter, open);
+        int rows = shownRows(drawnChatLines, scrollPos, lineCount, updateCounter, full);
         renderChatHistoryBackground(chatGui, rows, strongest / 255.0F);
 
         GlStateManager.pushMatrix();
@@ -236,7 +285,7 @@ public class RenderFixes extends Module {
             ChatLine chatLine = drawnChatLines.get(i + scrollPos);
             if (chatLine != null) {
                 ++renderedLines;
-                int alpha = chatLineAlpha(updateCounter - chatLine.getUpdatedCounter(), open);
+                int alpha = chatLineAlpha(updateCounter - chatLine.getUpdatedCounter(), full);
 
                 if (alpha <= 3) {
                     continue;
@@ -292,7 +341,7 @@ public class RenderFixes extends Module {
         if (atlas.ui.look.LookHud.on()) {
             RenderFixes own = get();
             float[] box = atlas.ui.look.LookHud.board(objective, scaledRes, own == null ? 0 : own.scoreboardX.getValue(),
-                    own == null ? 0 : own.scoreboardY.getValue());
+                    own == null ? 0 : own.scoreboardY.getValue(), scoreboardMover());
             lastScoreboardBounds = box == null ? null : new Bounds(box[0], box[1], box[2], box[3], box[4], box[5]);
             lastScoreboardRender = System.currentTimeMillis();
             GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
@@ -332,11 +381,17 @@ public class RenderFixes extends Module {
         float width = textWidth + 10.0F;
         float height = (scores.size() + 1) * fontHeight + 9.0F;
         float defaultX = scaledRes.getScaledWidth() - width - 3.0F;
-        float defaultY = scaledRes.getScaledHeight() / 2.0F + scores.size() * fontHeight / 3.0F
-                - scores.size() * fontHeight - fontHeight - 4.0F;
+        float defaultY = scoreboardTop(scores.size(), fontHeight, scaledRes.getScaledHeight());
         RenderFixes module = get();
+        HudLayout.reportGame("Scoreboard", "Scoreboard", defaultX + (module == null ? 0 : module.scoreboardX.getValue()),
+                defaultY + (module == null ? 0 : module.scoreboardY.getValue()), width, height, 0.0F, 0.0F,
+                scoreboardMover());
         float x = defaultX + (module == null ? 0 : module.scoreboardX.getValue());
         float y = defaultY + (module == null ? 0 : module.scoreboardY.getValue());
+        if (!HudLayout.isEditing()) {
+            x = HudLayout.inside(x, width, scaledRes.getScaledWidth());
+            y = HudLayout.inside(y, height, scaledRes.getScaledHeight());
+        }
 
         lastScoreboardBounds = new Bounds(x, y, width, height, defaultX, defaultY);
         lastScoreboardRender = System.currentTimeMillis();
@@ -363,6 +418,30 @@ public class RenderFixes extends Module {
 
         GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
         return true;
+    }
+
+    private static HudLayout.Mover scoreboardMover() {
+        RenderFixes module = get();
+        return module == null ? null : HudLayout.ints(module.scoreboardX, 1, module.scoreboardY, 1);
+    }
+
+    static float scoreboardTop(int rows, int fontHeight, int screenHeight) {
+        return screenHeight / 2.0F + rows * fontHeight / 3.0F - rows * fontHeight - fontHeight - 4.0F;
+    }
+
+    private void reportMissingScoreboard() {
+        if (!HudLayout.isEditing() || mc.fontRendererObj == null || getLiveScoreboardBounds() != null
+                || !isScoreboardActive() && !atlas.ui.look.LookHud.on() || AntiStrike.hidesScoreboard()) {
+            return;
+        }
+        ScaledResolution sr = new ScaledResolution(mc);
+        int fontHeight = mc.fontRendererObj.FONT_HEIGHT;
+        float width = 120.0F;
+        float height = (MOST_SCORES + 1) * fontHeight + 9.0F;
+        HudLayout.reportGame("Scoreboard", "Scoreboard (none here)",
+                sr.getScaledWidth() - width - 3.0F + this.scoreboardX.getValue(),
+                scoreboardTop(MOST_SCORES, fontHeight, sr.getScaledHeight()) + this.scoreboardY.getValue(),
+                width, height, 0.0F, 0.0F, scoreboardMover());
     }
 
     private void updateDragging() {
@@ -405,16 +484,8 @@ public class RenderFixes extends Module {
             return null;
         }
 
-        ScaledResolution sr = new ScaledResolution(mc);
-        float scale = Math.max(0.1F, chatGui.getChatScale());
-        float rawWidth = (float) Math.ceil(chatGui.getChatWidth() / scale) + 4.0F;
-        float width = rawWidth * scale;
-        float height = rows * 9.0F * scale + 8.0F;
-        float defaultX = 2.0F - 3.0F;
-        float defaultY = sr.getScaledHeight() - 28.0F - rows * 9.0F * scale - 4.0F;
-        float x = defaultX + getChatRenderOffsetX();
-        float y = defaultY + getChatRenderOffsetY();
-        return new Bounds(x, y, width + 6.0F, height, defaultX, defaultY);
+        float[] box = chatBox(chatGui, rows, new ScaledResolution(mc).getScaledHeight());
+        return new Bounds(box[0] + getChatRenderOffsetX(), box[1] + getChatRenderOffsetY(), box[2], box[3], box[0], box[1]);
     }
 
     private static Bounds getLiveScoreboardBounds() {

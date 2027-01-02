@@ -38,6 +38,7 @@ public final class HudLayout {
         public Mover mover;
 
         public Scaler scaler;
+        boolean under;
         long seenAt;
 
         Element(String id) {
@@ -100,15 +101,56 @@ public final class HudLayout {
         element.y = y + moved[1];
     }
 
+    public static void reportGame(String id, String label, float x, float y, float width, float height,
+                                  float shownDx, float shownDy, Mover mover) {
+        if (width <= 0.0F || height <= 0.0F || mover == null) {
+            return;
+        }
+        net.minecraft.client.gui.ScaledResolution sr =
+                new net.minecraft.client.gui.ScaledResolution(net.minecraft.client.Minecraft.getMinecraft());
+        game(id, label, x, y, width, height, shownDx, shownDy, mover, sr.getScaledWidth(), sr.getScaledHeight());
+    }
+
+    static Element game(String id, String label, float x, float y, float width, float height, float shownDx,
+                        float shownDy, Mover mover, int screenW, int screenH) {
+        Element element = ELEMENTS.get(id);
+        if (element == null) {
+            element = new Element(id);
+            element.under = true;
+            ELEMENTS.put(id, element);
+        }
+        element.label = label;
+        element.x = x;
+        element.y = y;
+        element.width = width;
+        element.height = height;
+        element.mover = mover;
+        element.scaler = null;
+        element.seenAt = System.currentTimeMillis();
+        if (mover.atDefault()) {
+            HudAnchors.forget(id);
+        } else {
+            HudAnchors.track(element, screenW, screenH);
+        }
+        element.x = x + shownDx;
+        element.y = y + shownDy;
+        return element;
+    }
+
     static List<Element> visible() {
         long now = System.currentTimeMillis();
         List<Element> out = new ArrayList<Element>();
+        int under = 0;
         for (Element element : ELEMENTS.values()) {
             if (now - element.seenAt <= VISIBLE_MS) {
-                out.add(element);
+                out.add(element.under ? under++ : out.size(), element);
             }
         }
         return out;
+    }
+
+    public static float inside(float start, float size, float screen) {
+        return Math.max(0.0F, Math.min(screen - size, start));
     }
 
     public static Mover ints(final IntProperty xSetting, final int xSign, final IntProperty ySetting, final int ySign) {

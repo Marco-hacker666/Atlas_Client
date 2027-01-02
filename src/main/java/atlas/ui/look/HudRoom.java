@@ -271,7 +271,7 @@ public final class HudRoom {
             out.add(new float[]{sw / 2 - 92, 0, sw / 2 + 92, 19});
         }
         if (mc.gameSettings.chatVisibility != EntityPlayer.EnumChatVisibility.HIDDEN) {
-            float x = atlas.module.modules.RenderFixes.getChatRenderOffsetX(), y = atlas.module.modules.RenderFixes.getChatRenderOffsetY();
+            float x = atlas.module.modules.RenderFixes.getChatPlaceX(), y = atlas.module.modules.RenderFixes.getChatPlaceY();
             float w = GuiNewChat.calculateChatboxWidth(mc.gameSettings.chatWidth) + 6, h = GuiNewChat.calculateChatboxHeight(mc.gameSettings.chatHeightUnfocused);
             out.add(new float[]{x, sh - 28 - h + y, x + w, sh - 24 + y});
         }
@@ -339,7 +339,7 @@ public final class HudRoom {
 
     public static void hold(HudLayout.Element e) {
         Part p = PARTS.get(e.id);
-        if (p == null || p.held || !LookHud.on()) {
+        if (p == null || p.held || !LookHud.on() || System.currentTimeMillis() - p.seen > GONE_MS) {
             return;
         }
         int[] did = e.mover.moveBy(Math.round(p.dx), Math.round(p.dy));

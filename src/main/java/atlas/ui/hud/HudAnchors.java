@@ -83,6 +83,14 @@ public final class HudAnchors {
         saveSoon();
     }
 
+    static void forget(String id) {
+        load();
+        if (ANCHORS.remove(id) != null) {
+            dirty = true;
+        }
+        saveSoon();
+    }
+
     private static void place(Anchor anchor, HudLayout.Element element, int screenW, int screenH) {
         anchor.col = third(element.x, element.width, screenW);
         anchor.row = third(element.y, element.height, screenH);

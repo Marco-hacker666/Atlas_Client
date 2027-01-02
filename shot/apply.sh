@@ -6,7 +6,7 @@ cp -r "$H/src/atlas" "$T/src/main/java/"
 cd "$T/src/main/java/atlas"
 for d in ui module/modules font util/ColorUtil.java util/AnimationUtil.java util/TimerUtil.java util/shader util/font; do
   [ -e "$d" ] || continue
-  grep -rlE 'System\.(currentTimeMillis|nanoTime)\(\)' "$d" | grep -v ShotDriver | while read -r f; do
+  { grep -rlE 'System\.(currentTimeMillis|nanoTime)\(\)' "$d" || true; } | { grep -v ShotDriver || true; } | while read -r f; do
     sed -i 's/System\.currentTimeMillis()/atlas.shot.Clock.millis()/g; s/System\.nanoTime()/atlas.shot.Clock.nanos()/g' "$f"
   done
 done

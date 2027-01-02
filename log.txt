@@ -1,0 +1,126 @@
+renderer llvmpipe (LLVM 20.1.2, 256 bits) / 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5
+size 1280x720 gui 2 factor 2
+size 1280x720 gui 2 factor 2
+==== look previous window at 320,180
+Chat[Chat (no messages)] 0.0,238.0 329.0x98.0; Scoreboard[Scoreboard (empty)] 517.0,77.0 120.0x153.0; HUD.list[Module list] 1.0,0.0 95.0x79.0; Hotbar[Hotbar] 229.0,336.0 182.0x22.0; KeyStrokes[KeyStrokes] 4.0,177.0 70.0x86.0; 
+PASS previous: an empty chat has a box
+PASS previous: a missing scoreboard has a box
+PASS previous: the empty scoreboard box moves, chat 0,0 board -200,-20
+PASS previous: the empty chat box moves, chat 60,-61 board -200,-20
+PASS previous: the empty box is as high and as tall as a full board, [517.0, 77.0, 120.0, 153.0] [519.0, 77.0, 118.0, 153.0]
+size 854x480 gui 2 factor 2
+size 1280x720 gui 2 factor 2
+PASS previous: a small window does not lose the place, chat 0,0 board 0,0 then chat 50,0 board 0,0
+previous-3-default-open link seen [8, 630, 81, 643] clickable [6, 630, 84, 647]
+PASS previous-3-default-open: the link is clickable where it is drawn
+PASS previous-3-default-open: a real click on it works, input is 'clicked it'
+Chat[Chat] 0.0,238.0 329.0x98.0; Scoreboard[Scoreboard] 531.0,113.0 106.0x99.0; HUD.list[Module list] 1.0,0.0 95.0x79.0; Hotbar[Hotbar] 229.0,336.0 182.0x22.0; KeyStrokes[KeyStrokes] 4.0,177.0 70.0x86.0; 
+chat 40,-100 board -60,-34 | Chat[Chat] 40.0,138.0 329.0x98.0; Scoreboard[Scoreboard] 471.0,79.0 106.0x99.0; HUD.list[Module list] 1.0,0.0 95.0x79.0; Hotbar[Hotbar] 229.0,336.0 182.0x22.0; KeyStrokes[KeyStrokes] 4.0,177.0 70.0x86.0; 
+PASS previous: the chat moved
+PASS previous: the scoreboard moved
+previous-7-moved-open link seen [88, 430, 161, 443] clickable [86, 430, 164, 447]
+PASS previous-7-moved-open: the link is clickable where it is drawn
+PASS previous-7-moved-open: a real click on it works, input is 'clicked it'
+PASS previous: opening the chat leaves it in place, [84, 430, 161, 443] [88, 430, 161, 443]
+PASS previous: with the chat open the scoreboard is still dragged, chat 40,-100 board -100,6 was -60
+size 1920x1080 gui 2 factor 2
+PASS previous: on the screen at 1920, chat 40,-190 board -100,6 chat [40.0, 228.0, 329.0, 98.0] board [751.0, 209.0, 106.0, 99.0]
+size 854x480 gui 2 factor 2
+PASS previous: on the screen at 854, chat 40,-40 board -100,6 chat [40.0, 78.0, 329.0, 98.0] board [218.0, 59.0, 106.0, 99.0]
+size 1280x720 gui 2 factor 2
+PASS previous: on the screen at 1280, chat 40,-100 board -100,6 chat [40.0, 138.0, 329.0, 98.0] board [431.0, 119.0, 106.0, 99.0]
+PASS previous: back at the first size everything is where it was
+chat 0,-238 board -531,6 | Chat[Chat] 0.0,0.0 329.0x98.0; Scoreboard[Scoreboard] 0.0,119.0 106.0x99.0; HUD.list[Module list] 1.0,0.0 95.0x79.0; Hotbar[Hotbar] 229.0,336.0 182.0x22.0; KeyStrokes[KeyStrokes] 4.0,177.0 70.0x86.0; 
+PASS previous: the chat goes to the corner
+previous-11-corner-open link seen [8, 334, 81, 347] clickable [6, 334, 84, 351]
+PASS previous-11-corner-open: the link is clickable where it is drawn
+PASS previous-11-corner-open: a real click on it works, input is 'clicked it'
+PASS previous: no chat box while the game draws the chat itself
+PASS previous: no scoreboard box while AntiStrike hides it
+PASS previous: AntiStrike's own lines still have a chat box
+PASS previous: saved places do not jump, chat 33,-77 board -55,21
+PASS previous: a module on top of the chat is the one that is taken
+PASS previous: back at their own places nothing is anchored
+size 1280x720 gui 2 factor 2
+==== look chart window at 320,180
+Chat[Chat (no messages)] 0.0,238.0 329.0x98.0; Scoreboard[Scoreboard (empty)] 532.87195,98.75 101.12806x182.5; HUD.list[Module list] 8.0,8.0 131.33759x100.0; Hotbar[Hotbar] 229.0,336.0 182.0x22.0; KeyStrokes[KeyStrokes] 125.0,152.0 70.0x86.0; 
+PASS chart: an empty chat has a box
+PASS chart: a missing scoreboard has a box
+PASS chart: the empty scoreboard box moves, chat 0,0 board -204,-20
+PASS chart: the empty chat box moves, chat 60,-60 board -204,-20
+PASS chart: the empty box is as high and as tall as a full board, [532.87195, 98.75, 101.12806, 182.5] [520.9679, 98.75, 113.032074, 182.5]
+size 854x480 gui 2 factor 2
+size 1280x720 gui 2 factor 2
+PASS chart: a small window does not lose the place, chat 0,0 board 0,0 then chat 50,0 board 0,0
+chart-3-default-open link seen [8, 630, 81, 643] clickable [6, 630, 84, 647]
+PASS chart-3-default-open: the link is clickable where it is drawn
+PASS chart-3-default-open: a real click on it works, input is 'clicked it'
+Chat[Chat] 0.0,238.0 329.0x98.0; Scoreboard[Scoreboard] 529.6679,130.25 104.33207x119.5; HUD.list[Module list] 8.0,8.0 131.33759x100.0; Hotbar[Hotbar] 229.0,336.0 182.0x22.0; KeyStrokes[KeyStrokes] 125.0,152.0 70.0x86.0; 
+chat 40,-97 board -60,-30 | Chat[Chat] 40.0,141.0 329.0x98.0; Scoreboard[Scoreboard] 469.6679,100.25 104.33207x119.5; HUD.list[Module list] 8.0,8.0 131.33759x100.0; Hotbar[Hotbar] 229.0,336.0 182.0x22.0; KeyStrokes[KeyStrokes] 125.0,244.0 70.0x86.0; 
+PASS chart: the chat moved
+PASS chart: the scoreboard moved
+chart-7-moved-open link seen [88, 436, 161, 449] clickable [86, 436, 164, 453]
+PASS chart-7-moved-open: the link is clickable where it is drawn
+PASS chart-7-moved-open: a real click on it works, input is 'clicked it'
+PASS chart: opening the chat leaves it in place, [84, 436, 161, 449] [88, 436, 161, 449]
+PASS chart: with the chat open the scoreboard is still dragged, chat 40,-97 board -100,10 was -60
+size 1920x1080 gui 2 factor 2
+PASS chart: on the screen at 1920, chat 40,-187 board -100,10 chat [40.0, 231.0, 329.0, 98.0] board [749.6679, 230.00052, 104.33207, 119.5]
+size 854x480 gui 2 factor 2
+PASS chart: on the screen at 854, chat 40,-37 board -100,10 chat [40.0, 81.0, 329.0, 98.0] board [152.74872, 63.821114, 104.33207, 119.5]
+size 1280x720 gui 2 factor 2
+PASS chart: on the screen at 1280, chat 40,-97 board -100,10 chat [40.0, 141.0, 329.0, 98.0] board [417.9049, 137.52231, 104.33207, 119.5]
+FAIL chart: back at the first size everything is where it was
+chat 0,-238 board -530,12 | Chat[Chat] 0.0,0.0 329.0x98.0; Scoreboard[Scoreboard] -0.3320923,142.25 104.33207x119.5; HUD.list[Module list] 109.76162,102.78472 131.33759x100.0; Hotbar[Hotbar] 229.0,336.0 182.0x22.0; KeyStrokes[KeyStrokes] 125.0,244.64403 70.0x86.0; 
+PASS chart: the chat goes to the corner
+chart-11-corner-open link seen [8, 334, 81, 347] clickable [6, 334, 84, 351]
+PASS chart-11-corner-open: the link is clickable where it is drawn
+PASS chart-11-corner-open: a real click on it works, input is 'clicked it'
+PASS chart: no chat box while the game draws the chat itself
+PASS chart: no scoreboard box while AntiStrike hides it
+PASS chart: AntiStrike's own lines still have a chat box
+PASS chart: saved places do not jump, chat 33,-77 board -55,21
+PASS chart: back at their own places nothing is anchored
+size 1280x720 gui 2 factor 2
+==== look glass window at 320,180
+Chat[Chat (no messages)] 0.0,238.0 329.0x98.0; Scoreboard[Scoreboard (empty)] 527.1279,97.25 106.87208x185.5; HUD.list[Module list] 8.0,8.0 125.32861x115.0; Hotbar[Hotbar] 229.0,336.0 182.0x22.0; KeyStrokes[KeyStrokes] 125.0,155.54416 70.0x82.0; 
+PASS glass: an empty chat has a box
+PASS glass: a missing scoreboard has a box
+PASS glass: the empty scoreboard box moves, chat 0,0 board -198,-20
+PASS glass: the empty chat box moves, chat 60,-60 board -198,-20
+PASS glass: the empty box is as high and as tall as a full board, [527.1279, 97.25, 106.87208, 185.5] [513.72064, 97.25, 120.27938, 185.5]
+size 854x480 gui 2 factor 2
+size 1280x720 gui 2 factor 2
+PASS glass: a small window does not lose the place, chat 0,0 board 0,0 then chat 50,0 board 0,0
+glass-3-default-open link seen [8, 630, 81, 643] clickable [6, 630, 84, 647]
+PASS glass-3-default-open: the link is clickable where it is drawn
+PASS glass-3-default-open: a real click on it works, input is 'clicked it'
+Chat[Chat] 0.0,238.0 329.0x98.0; Scoreboard[Scoreboard] 521.75574,128.75 112.24423x122.5; HUD.list[Module list] 8.0,8.0 125.32861x115.0; Hotbar[Hotbar] 229.0,336.0 182.0x22.0; KeyStrokes[KeyStrokes] 125.0,156.0 70.0x82.0; 
+chat 40,-97 board -60,-30 | Chat[Chat] 40.0,141.0 329.0x98.0; Scoreboard[Scoreboard] 461.75574,98.75 112.24423x122.5; HUD.list[Module list] 8.0,8.0 125.32861x115.0; Hotbar[Hotbar] 229.0,336.0 182.0x22.0; KeyStrokes[KeyStrokes] 125.0,246.0 70.0x82.0; 
+PASS glass: the chat moved
+PASS glass: the scoreboard moved
+glass-7-moved-open link seen [88, 436, 161, 449] clickable [86, 436, 164, 453]
+PASS glass-7-moved-open: the link is clickable where it is drawn
+PASS glass-7-moved-open: a real click on it works, input is 'clicked it'
+PASS glass: opening the chat leaves it in place, [84, 436, 161, 449] [88, 436, 161, 449]
+PASS glass: with the chat open the scoreboard is still dragged, chat 40,-97 board -100,10 was -60
+size 1920x1080 gui 2 factor 2
+PASS glass: on the screen at 1920, chat 40,-187 board -100,10 chat [40.0, 231.0, 329.0, 98.0] board [741.75574, 228.39508, 112.24423, 122.5]
+size 854x480 gui 2 factor 2
+PASS glass: on the screen at 854, chat 40,-37 board -100,10 chat [40.0, 81.0, 329.0, 98.0] board [166.79926, 67.81871, 112.24423, 122.5]
+size 1280x720 gui 2 factor 2
+PASS glass: on the screen at 1280, chat 40,-97 board -100,10 chat [40.0, 141.0, 329.0, 98.0] board [416.8723, 137.7025, 112.24423, 122.5]
+FAIL glass: back at the first size everything is where it was
+chat 0,-238 board -522,12 | Chat[Chat] 0.0,0.0 329.0x98.0; Scoreboard[Scoreboard] -0.2442627,140.75 112.24423x122.5; HUD.list[Module list] 119.403595,100.93125 125.32861x115.0; Hotbar[Hotbar] 229.0,336.0 182.0x22.0; KeyStrokes[KeyStrokes] 125.0,246.68484 70.0x82.0; 
+PASS glass: the chat goes to the corner
+glass-11-corner-open link seen [8, 334, 81, 347] clickable [6, 334, 84, 351]
+PASS glass-11-corner-open: the link is clickable where it is drawn
+PASS glass-11-corner-open: a real click on it works, input is 'clicked it'
+PASS glass: no chat box while the game draws the chat itself
+PASS glass: no scoreboard box while AntiStrike hides it
+PASS glass: AntiStrike's own lines still have a chat box
+PASS glass: saved places do not jump, chat 33,-77 board -55,21
+PASS glass: back at their own places nothing is anchored
+FAILS 2
+part chat ok 69s
+DONE

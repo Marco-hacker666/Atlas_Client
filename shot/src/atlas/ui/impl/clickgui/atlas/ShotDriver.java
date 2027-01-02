@@ -872,6 +872,22 @@ public final class ShotDriver {
         }
         screen(null);
         zero();
+        // the empty box stands where the longest board would
+        if (b != null) {
+            board("Diamond in 2:31", 15);
+            editor();
+            float[] full = spot("Scoreboard");
+            check(n + ": the empty box is as high and as tall as a full board, " + Arrays.toString(b) + " " + Arrays.toString(full), near(b[1], full[1], 1.5F) && near(b[3], full[3], 1.5F) && near(b[0] + b[2], full[0] + full[2], 1.5F));
+            screen(null);
+        }
+        // a small window and back
+        run(new Runnable() { public void run() { rf().chatX.setValue(50); } });
+        frames(10);
+        size(854, 480, 2); frames(10);
+        String small = offs();
+        size(1280, 720, 2); frames(10);
+        check(n + ": a small window does not lose the place, " + small + " then " + offs(), small.startsWith("chat 0,0 ") && offs().startsWith("chat 50,0 "));
+        zero();
         // with messages and a board, at their own places
         talk(25);
         board("Diamond in 2:31", 9);

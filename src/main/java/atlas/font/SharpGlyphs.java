@@ -49,7 +49,9 @@ public final class SharpGlyphs {
     private final int ascent;
     private final List<Sheet> ready = new ArrayList<Sheet>(KEPT);
     private Future<Sheet> making;
-    private boolean broken;
+    private float asked;
+    /** The largest step that fits; lowered when one turns out not to. */
+    private float limit;
 
     public SharpGlyphs(Font font, boolean antiAlias, int[] widths, int[] heights, int ascent) {
         this.font = font;
@@ -57,6 +59,7 @@ public final class SharpGlyphs {
         this.widths = widths;
         this.heights = heights;
         this.ascent = ascent;
+        this.limit = LARGEST_LETTER / Math.max(1.0F, font.getSize2D());
     }
 
     /**
@@ -64,8 +67,8 @@ public final class SharpGlyphs {
      * one should be drawn.
      */
     public Sheet at(float needed) {
-        float step = TextDensity.step(needed, LARGEST_LETTER / Math.max(1.0F, this.font.getSize2D()));
-        if (step <= 1.0F || this.broken || !Minecraft.getMinecraft().isCallingFromMinecraftThread()) {
+        float step = TextDensity.step(needed, this.limit);
+        if (step <= 1.0F || !Minecraft.getMinecraft().isCallingFromMinecraftThread()) {
             return null;
         }
         this.collect();
@@ -80,9 +83,10 @@ public final class SharpGlyphs {
             if (this.making == null) {
                 this.start(step);
             }
+            // Until it is there, the nearest one there is.
             for (int i = 0; i < this.ready.size(); i++) {
                 Sheet sheet = this.ready.get(i);
-                if (sheet.scale < step && (best == null || sheet.scale > best.scale)) {
+                if (best == null || Math.abs(sheet.scale - step) < Math.abs(best.scale - step)) {
                     best = sheet;
                 }
             }
@@ -95,6 +99,7 @@ public final class SharpGlyphs {
     }
 
     private void start(final float step) {
+        this.asked = step;
         this.making = MAKER.submit(new java.util.concurrent.Callable<Sheet>() {
             @Override
             public Sheet call() {
@@ -115,7 +120,7 @@ public final class SharpGlyphs {
         }
         this.making = null;
         if (made == null) {
-            this.broken = true;
+            this.limit = this.asked - 0.01F;
             return;
         }
         made.upload();

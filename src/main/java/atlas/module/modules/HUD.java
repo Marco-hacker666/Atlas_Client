@@ -125,7 +125,7 @@ public class HUD extends Module {
     public final BooleanProperty shadow = new BooleanProperty("shadow", true);
     public final BooleanProperty shaders = new BooleanProperty("Shaders", false);
     public final FloatProperty colorDistance = new FloatProperty("color-dist", 50F, 10F, 100F,
-            () -> this.ownColours() && this.colorMode.getValue() != 1 && this.colorMode.getValue() != 3);
+            () -> this.ownColours() && this.colorMode.getValue() != 1 && this.colorMode.getValue() != 3 && this.colourSteps());
     public final BooleanProperty suffixes = new BooleanProperty("suffixes", true);
     public final ModeProperty separatorMode = new ModeProperty("separator-mode", 0, new String[]{"SPACE", "-", "!", "[]", "{}", "()", "\"\""}, this.suffixes::getValue);
     public final BooleanProperty lowerCase = new BooleanProperty("lower-case", false);
@@ -206,6 +206,16 @@ public class HUD extends Module {
     /** The HUD's colour settings count only while the menu's accent does not stand in for them. */
     private boolean ownColours() {
         return atlas.ui.impl.clickgui.atlas.AtlasClickGui.sharedAccent() == 0;
+    }
+
+    /** Whether anything on the screen goes through the HUD colours step by step, row by row or letter by letter. */
+    private boolean colourSteps() {
+        if (this.classicList() || this.interfaceMode.getValue() == 1
+                || this.customList() && this.listPaints("HUD", "THEME")) {
+            return true;
+        }
+        Module mark = Atlas.moduleManager == null ? null : Atlas.moduleManager.modules.get(WaterMark.class);
+        return mark instanceof WaterMark && mark.isEnabled() && ((WaterMark) mark).mode.getValue() == 1;
     }
 
     private static boolean targetHudFollows() {

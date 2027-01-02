@@ -1,0 +1,35 @@
+renderer llvmpipe (LLVM 20.1.2, 256 bits) / 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5
+size 1280x720 gui 2 factor 2
+size 1280x720 gui 2 factor 2
+==== look previous window at 320,180
+Hotbar[Hotbar] 229.0,336.0 182.0x22.0; HUD.list[Module list] 1.0,0.0 95.0x79.0; KeyStrokes[KeyStrokes] 4.0,177.0 70.0x86.0; 
+FAIL previous: an empty chat has a box
+FAIL previous: a missing scoreboard has a box
+previous-3-default-open link seen [8, 630, 81, 643] clickable [6, 630, 84, 647]
+PASS previous-3-default-open: the link is clickable where it is drawn
+FAIL previous-3-default-open: a real click on it works, input is ''
+Hotbar[Hotbar] 229.0,336.0 182.0x22.0; HUD.list[Module list] 1.0,0.0 95.0x79.0; KeyStrokes[KeyStrokes] 4.0,177.0 70.0x86.0; 
+FAIL previous: both are in the editor
+size 1280x720 gui 2 factor 2
+==== look chart window at 320,180
+Hotbar[Hotbar] 229.0,336.0 182.0x22.0; HUD.list[Module list] 8.0,8.0 131.33759x100.0; KeyStrokes[KeyStrokes] 4.0,152.0 70.0x86.0; 
+FAIL chart: an empty chat has a box
+FAIL chart: a missing scoreboard has a box
+chart-3-default-open link seen [8, 630, 81, 643] clickable [6, 630, 84, 647]
+PASS chart-3-default-open: the link is clickable where it is drawn
+FAIL chart-3-default-open: a real click on it works, input is ''
+Hotbar[Hotbar] 229.0,336.0 182.0x22.0; HUD.list[Module list] 8.0,8.0 131.33759x100.0; KeyStrokes[KeyStrokes] 4.0,152.0 70.0x86.0; 
+FAIL chart: both are in the editor
+size 1280x720 gui 2 factor 2
+==== look glass window at 320,180
+Hotbar[Hotbar] 229.0,336.0 182.0x22.0; HUD.list[Module list] 8.0,8.0 125.32861x115.0; KeyStrokes[KeyStrokes] 4.0,156.0 70.0x82.0; 
+FAIL glass: an empty chat has a box
+FAIL glass: a missing scoreboard has a box
+glass-3-default-open link seen [8, 630, 81, 643] clickable [6, 630, 84, 647]
+PASS glass-3-default-open: the link is clickable where it is drawn
+FAIL glass-3-default-open: a real click on it works, input is ''
+Hotbar[Hotbar] 229.0,336.0 182.0x22.0; HUD.list[Module list] 8.0,8.0 125.32861x115.0; KeyStrokes[KeyStrokes] 4.0,156.0 70.0x82.0; 
+FAIL glass: both are in the editor
+FAILS 12
+part chat ok 11s
+DONE

@@ -26,7 +26,18 @@ tasks.register("playClient") {
     val run = tasks.getByName("runClient")
     dependsOn(run.dependsOn)
     dependsOn("classes")
-    doLast { run.javaClass.getMethod("exec").invoke(run) }
+    doLast {
+        var type: Class<*>? = run.javaClass
+        var config: Any? = null
+        while (type != null && config == null) {
+            type.declaredFields.filter { it.name == "config" }.forEach { it.isAccessible = true; config = it.get(run) }
+            type = type.superclass
+        }
+        val fields = config!!.javaClass.fields.associate { it.name to it.get(config) }
+        println("run config " + fields.filterKeys { it != "envVariables" })
+        (run as JavaExec).mainClass.set(fields["mainClass"] as String)
+        run.javaClass.getMethod("exec").invoke(run)
+    }
 }
 '''
 open(g,'w').write(b)

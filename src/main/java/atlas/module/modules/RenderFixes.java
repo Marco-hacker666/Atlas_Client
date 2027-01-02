@@ -438,7 +438,7 @@ public class RenderFixes extends Module {
         int fontHeight = mc.fontRendererObj.FONT_HEIGHT;
         float width = 120.0F;
         float height = (MOST_SCORES + 1) * fontHeight + 9.0F;
-        HudLayout.reportGame("Scoreboard", "Scoreboard (none here)",
+        HudLayout.reportGame("Scoreboard", "Scoreboard (empty)",
                 sr.getScaledWidth() - width - 3.0F + this.scoreboardX.getValue(),
                 scoreboardTop(MOST_SCORES, fontHeight, sr.getScaledHeight()) + this.scoreboardY.getValue(),
                 width, height, 0.0F, 0.0F, scoreboardMover());

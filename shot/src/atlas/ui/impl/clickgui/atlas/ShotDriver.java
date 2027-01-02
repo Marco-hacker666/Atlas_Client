@@ -394,13 +394,25 @@ public final class ShotDriver {
         final HUD hud = (HUD) m(HUD.class);
         final AtlasClickGui gui = at(new Callable<AtlasClickGui>() { public AtlasClickGui call() { return AtlasClickGui.getInstance(); } });
 
-        part("menu", new Callable<Object>() { public Object call() throws Exception { menus(gui); return null; } });
-        part("hud", new Callable<Object>() { public Object call() throws Exception { huds(hud); return null; } });
-        part("world", new Callable<Object>() { public Object call() throws Exception { groups(hud); return null; } });
-        part("text", new Callable<Object>() { public Object call() throws Exception { texts(hud, gui); return null; } });
+        for (int i = 0; i < 4; i++) {
+            final int n = i;
+            part("menu" + n, new Callable<Object>() { public Object call() throws Exception { menus(gui, n); return null; } });
+        }
+        part("motion", new Callable<Object>() { public Object call() throws Exception { motion(gui); return null; } });
+        for (int i = 0; i < 3; i++) {
+            final int n = i;
+            part("hud" + n, new Callable<Object>() { public Object call() throws Exception { huds(hud, n); return null; } });
+        }
+        for (int i = 0; i < 3; i++) {
+            final int n = i;
+            part("world" + n, new Callable<Object>() { public Object call() throws Exception { groups(hud, n); return null; } });
+        }
+        for (final int n : new int[]{2, 3, 4, 0}) {
+            part("text" + n, new Callable<Object>() { public Object call() throws Exception { texts(hud, gui, n); return null; } });
+        }
     }
 
-    private static void menus(final AtlasClickGui gui) throws Exception {
+    private static void menus(final AtlasClickGui gui, int part) throws Exception {
         field(AtlasClickGui.class, "selected").set(gui, m(HUD.class));
         final ThemeStudio studio = new ThemeStudio(gui, null);
         for (final boolean light : new boolean[]{false, true}) {
@@ -413,6 +425,7 @@ public final class ShotDriver {
                 t.followCursor.setValue(false);
             } });
             for (int which = 0; which < 2; which++) {
+                if ((light ? 2 : 0) + which != part) continue;
                 screen(which == 0 ? gui : studio);
                 String scene = (which == 0 ? "menu" : "themewindow") + (light ? "-light" : "");
                 steps(20, 50);
@@ -430,6 +443,12 @@ public final class ShotDriver {
                 }
             }
         }
+        screen(null);
+    }
+
+    private static void motion(final AtlasClickGui gui) throws Exception {
+        field(AtlasClickGui.class, "selected").set(gui, m(HUD.class));
+        final ThemeStudio studio = new ThemeStudio(gui, null);
         run(new Runnable() { public void run() { theme().reset(); theme().mode.setValue(0); theme().followCursor.setValue(false); } });
         for (int which = 0; which < 2; which++) {
             final boolean menu = which == 0;
@@ -464,7 +483,7 @@ public final class ShotDriver {
         } catch (Exception e) { throw new RuntimeException(e); }
     }
 
-    private static void huds(final HUD hud) throws Exception {
+    private static void huds(final HUD hud, int part) throws Exception {
         screen(null);
         look(0.5, 4.0, 0.5, 0.0F, -90.0F);
         final Class<?>[] on = {HUD.class, Chams.class, ESP.class, NameTags.class, Tracers.class, FullBright.class, ChestESP.class, KeyStrokes.class, TargetHUD.class, Hotbar.class};
@@ -479,7 +498,9 @@ public final class ShotDriver {
         } catch (Exception e) { throw new RuntimeException(e); } } });
         String[][] ctx = {{"jello-accent", "ATLAS", "JELLO", "y"}, {"jello", "ATLAS", "JELLO", "n"}, {"classic", "ATLAS", "CLASSIC", "n"},
                 {"classic-accent", "ATLAS", "CLASSIC", "y"}, {"custom", "CUSTOM", "JELLO", "n"}, {"creida", "CREIDA", "JELLO", "n"}};
+        int at = 0;
         for (final String[] c : ctx) {
+            if (at++ / 2 != part) continue;
             run(new Runnable() { public void run() {
                 set(hud, "interface", c[1]);
                 set(hud, "hud-theme", c[2]);
@@ -510,7 +531,7 @@ public final class ShotDriver {
         run(new Runnable() { public void run() { set(hud, "interface", "ATLAS"); set(hud, "hud-theme", "JELLO"); theme().reset(); } });
     }
 
-    private static void groups(final HUD hud) throws Exception {
+    private static void groups(final HUD hud, int part) throws Exception {
         screen(null);
         look(0.5, 4.0, 0.5, 0.0F, 0.0F);
         final Class<?>[] on = {ESP.class, Tracers.class, ChestESP.class, BedESP.class, ItemESP.class, BlockOverlay.class, Trajectories.class, Chams.class, NameTags.class, Radar.class, Hotbar.class, TargetHUD.class, HUD.class};
@@ -528,7 +549,9 @@ public final class ShotDriver {
         png(grab(), "world-esp");
         Class<?>[] types = {PlayerColors.class, TracerColors.class, BedColors.class, ChestColors.class, ItemColors.class, BlockColors.class, ProjectileColors.class,
                 InterfaceColors.class, ChamsColors.class, NameTagColors.class, WidgetColors.class, TargetColors.class, Theme.class};
+        int at = 0;
         for (Class<?> type : types) {
+            if (at++ % 3 != part) continue;
             final Module g = m((Class<? extends Module>) type);
             run(new Runnable() { public void run() {
                 g.setEnabled(true);
@@ -544,7 +567,7 @@ public final class ShotDriver {
         }
     }
 
-    private static void texts(final HUD hud, final AtlasClickGui gui) throws Exception {
+    private static void texts(final HUD hud, final AtlasClickGui gui, final int only) throws Exception {
         screen(null);
         look(0.5, 4.0, 0.5, 0.0F, -90.0F);
         final Class<?>[] on = {HUD.class, Chams.class, ESP.class, NameTags.class, Tracers.class, FullBright.class, ChestESP.class, TargetHUD.class, WaterMark.class};
@@ -558,7 +581,7 @@ public final class ShotDriver {
             set(hud, "interface", "ATLAS"); set(hud, "hud-theme", "JELLO"); set(hud, "offset-y", 60); set(hud, "offset-x", 4);
             set(m(WaterMark.class), "offset-x", 200);
         } catch (Exception e) { throw new RuntimeException(e); } } });
-        for (final int g : new int[]{2, 3, 4, 0}) {
+        for (final int g : new int[]{only}) {
             size(1920, 1080, g);
             for (final float s : new float[]{1.0F, 1.5F}) {
                 run(new Runnable() { public void run() {
@@ -610,7 +633,8 @@ public final class ShotDriver {
             frames(4);
         }
         look(0.5, 4.0, 0.5, 0.0F, 0.0F);
-        for (final int g : new int[]{2, 0}) {
+        if (only != 2 && only != 0) return;
+        for (final int g : new int[]{only}) {
             size(1920, 1080, g);
             for (final int mode : new int[]{0, 1}) {
                 run(new Runnable() { public void run() { set(m(NameTags.class), "mode", mode); set(m(NameTags.class), mode == 0 ? "scale" : "raven-scale", 2.0F); m(Chams.class).setEnabled(false); m(ESP.class).setEnabled(false); m(Tracers.class).setEnabled(false); } });

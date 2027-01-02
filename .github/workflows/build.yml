@@ -7,7 +7,7 @@ on:
         description: branch or commit to look at
         default: main
       parts:
-        default: '["menu","hud","world","text"]'
+        default: '["menu0","menu1","menu2","menu3","motion","hud0","hud1","hud2","world0","world1","world2","text2","text3","text4","text0"]'
       pictures:
         default: 'false'
       collect:

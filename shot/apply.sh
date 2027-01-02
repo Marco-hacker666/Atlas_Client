@@ -10,6 +10,7 @@ for d in ui module/modules font util/ColorUtil.java util/AnimationUtil.java util
     sed -i 's/System\.currentTimeMillis()/atlas.shot.Clock.millis()/g; s/System\.nanoTime()/atlas.shot.Clock.nanos()/g' "$f"
   done
 done
+sed -i 's/atlas.shot.Clock.nanos()/5_000_000_000_000L/' ui/impl/clickgui/atlas/Cosmos.java
 python3 - <<'P'
 import re
 s=open('Atlas.java').read()

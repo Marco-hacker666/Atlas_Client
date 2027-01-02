@@ -396,6 +396,12 @@ public final class ShotDriver {
         for (int i = 0; i < 10; i++) runTicks();
         png(grab(), "world");
         run(new Runnable() { public void run() { Clock.freeze(); ticks(false); } });
+        // these show the frame rate or the clock, which would count as a change
+        run(new Runnable() { public void run() {
+            for (Class<?> c : new Class<?>[]{DynamicIsland.class, PlayTracker.class, Notifications.class}) m((Class<? extends Module>) c).setEnabled(false);
+            set(m(HUD.class), "notifications", false);
+            mc.ingameGUI.getChatGUI().clearChatMessages();
+        } });
         final HUD hud = (HUD) m(HUD.class);
         final AtlasClickGui gui = at(new Callable<AtlasClickGui>() { public AtlasClickGui call() { return AtlasClickGui.getInstance(); } });
 
@@ -515,7 +521,7 @@ public final class ShotDriver {
 
     private static void huds(final HUD hud, int part) throws Exception {
         screen(null);
-        look(0.5, 4.0, 0.5, 0.0F, -90.0F);
+        look(0.5, 4.0, 0.5, 180.0F, 15.0F);
         final Class<?>[] on = {BlockESP.class, HUD.class, Chams.class, ESP.class, NameTags.class, Tracers.class, FullBright.class, ChestESP.class, KeyStrokes.class, TargetHUD.class, Hotbar.class};
         run(new Runnable() { public void run() { try {
             theme().reset();
@@ -572,7 +578,7 @@ public final class ShotDriver {
             ((BedESP) m(BedESP.class)).outline.setValue(true); ((ItemESP) m(ItemESP.class)).outline.setValue(true);
             set(hud, "hud-theme", "CLASSIC"); set(hud, "interface", "ATLAS");
             m(Theme.class).setEnabled(true);
-            set(m(Theme.class), "mode", "GRADIENT"); set(m(Theme.class), "color-1", 0x1040FF); set(m(Theme.class), "color-2", 0xFF3010);
+            set(m(Theme.class), "mode", "GRADIENT"); set(m(Theme.class), "color-1", 0x1040FF); ((TargetHUD) m(TargetHUD.class)).color.setValue(1); set(m(Theme.class), "color-2", 0xFF3010);
         } });
         for (int i = 0; i < 6; i++) runTicks();
         steps(10, 50);

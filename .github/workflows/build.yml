@@ -61,7 +61,7 @@ jobs:
             [ -n "$U" ] || U=$(curl -fsSL "$(curl -fsSL https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | jq -r '.versions[]|select(.id=="1.8.9").url')" | jq -r .assetIndex.url)
             mkdir -p $(dirname $I); curl -fsSL "$U" -o $I; ls -la $I
           fi
-          gradle downloadAssets --no-daemon 2>&1 | tail -30; gradle runClient --dry-run --no-daemon | tail -25
+          gradle downloadAssets --no-daemon 2>&1 | tail -30; gradle playClient --dry-run --no-daemon | tail -25
       # No network from here on: the game must not reach the relay, Mojang or anybody else.
       - name: Play
         working-directory: atlas
@@ -72,8 +72,8 @@ jobs:
         run: |
           mkdir -p "$SHOT_OUT"
           GRADLE=$(which gradle)
-          timeout 50m sudo -E unshare -n bash -c "ip link set lo up; exec sudo -E -u $USER env PATH=\"$PATH\" HOME=\"$HOME\" JAVA_HOME=\"$JAVA_HOME\" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1920x1080x24 +extension RANDR +extension GLX' $GRADLE runClient --offline --no-daemon" > "$SHOT_OUT/game.txt" 2>&1 || true
-          tail -60 "$SHOT_OUT/game.txt"
+          timeout 50m sudo -E unshare -n bash -c "ip link set lo up; exec sudo -E -u $USER env PATH=\"$PATH\" HOME=\"$HOME\" JAVA_HOME=\"$JAVA_HOME\" LIBGL_ALWAYS_SOFTWARE=1 xvfb-run -a -s '-screen 0 1920x1080x24 +extension RANDR +extension GLX' $GRADLE playClient --offline --stacktrace --no-daemon" > "$SHOT_OUT/game.txt" 2>&1 || true
+          grep -v "Outdated asset\|^	at " "$SHOT_OUT/game.txt" | tail -150; cat "$SHOT_OUT/sweeps.csv" "$SHOT_OUT/log.txt" || true
           cp -r run/crash-reports "$SHOT_OUT/" 2>/dev/null || true
       - uses: actions/upload-artifact@v7
         if: always()

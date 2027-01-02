@@ -20,5 +20,14 @@ g='../../../../build.gradle.kts'
 b=open(g).read()
 b=b.replace('vmArgs.add("-Xmx2G")','vmArgs.add("-Xmx3G")\n            vmArgs.add("-Dshot.out=" + (System.getenv("SHOT_OUT") ?: "/tmp/shots"))\n            vmArgs.add("-Dshot.parts=" + (System.getenv("SHOT_PARTS") ?: "all"))\n            vmArgs.add("-Dshot.pictures=" + (System.getenv("SHOT_PICTURES") ?: "false"))\n            programArgs("--width", "854", "--height", "480")')
 b=b.replace('    runtimeOnly("me.djtheredstoner:DevAuth-forge-legacy:1.2.1")\n','')
+b+='''
+// The old runClient task no longer passes Gradle 8's checks, so its action is called from a task of our own.
+tasks.register("playClient") {
+    val run = tasks.getByName("runClient")
+    dependsOn(run.dependsOn)
+    dependsOn("classes")
+    doLast { run.javaClass.getMethod("exec").invoke(run) }
+}
+'''
 open(g,'w').write(b)
 P

@@ -115,6 +115,8 @@ public class TargetESP extends Module {
         }
         this.edgeAlpha = themed == null ? 1.0F : themed.lineAlpha255() / 255.0F;
         this.edgeWidth = themed == null ? 1.5F : themed.width();
+        // 63 is the box as it always was; the group's own 85 % comes to the same.
+        int boxFill = themed == null ? 63 : Math.round(themed.fillAlpha255() * 63.0F / 217.0F);
         int boxEdge = themed == null ? (int) (a * 200) : themed.lineAlpha255();
         int r = c.getRed();
         int g = c.getGreen();
@@ -123,7 +125,7 @@ public class TargetESP extends Module {
         RenderUtil.enableRenderState();
 
         if (style.getValue() == 0) {
-            renderBox(target, r, g, b, a, boxEdge, themed == null ? 2.0F : themed.width());
+            renderBox(target, r, g, b, a, boxFill, boxEdge, themed == null ? 2.0F : themed.width());
         } else {
             renderHat(target, r, g, b, a, event.getPartialTicks());
         }
@@ -131,13 +133,13 @@ public class TargetESP extends Module {
         RenderUtil.disableRenderState();
     }
 
-    private void renderBox(EntityLivingBase entity, int r, int g, int b, float a, int edge, float edgeWidth) {
+    private void renderBox(EntityLivingBase entity, int r, int g, int b, float a, int fill, int edge, float edgeWidth) {
         RenderUtil.drawEntityBoundingBox(entity, r, g, b, edge, edgeWidth, 0.05 * size.getValue());
 
         GlStateManager.color(r / 255f, g / 255f, b / 255f, a * 0.15f);
         GlStateManager.enableBlend();
         GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
-        RenderUtil.drawEntityBox(entity, r, g, b);
+        RenderUtil.drawEntityBox(entity, r, g, b, fill);
         GlStateManager.disableBlend();
     }
 

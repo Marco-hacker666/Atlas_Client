@@ -1,0 +1,1432 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.8/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+
+> Configure project :
+Architectury Loom: 0.10.0.5
+
+> Task :compileJava
+Note: SpongePowered MIXIN Annotation Processor Version=0.8.5
+Note: Supported obfuscation types: ObfuscationServiceMCP supports [searge,notch] ObfuscationServiceFabric supports [official:intermediary,official:named,intermediary:official,intermediary:named,named:official,named:intermediary]
+Note: Loading named:intermediary mappings from /home/runner/.gradle/caches/essential-loom/1.8.9/de.oceanlabs.mcp.mcp_stable.1_8_9.22-1.8.9-forge-1.8.9-11.15.1.2318-1.8.9/mappings-mixin-srg.tiny
+Note: Writing refmap to /home/runner/work/Atlas_Client/Atlas_Client/atlas/build/classes/java/main/mixins.atlas.refmap.json
+Note: Writing refmap to /home/runner/work/Atlas_Client/Atlas_Client/atlas/build/classes/java/main/mixins.atlas.refmap.json
+Note: Writing named:intermediary output TinyMappings to /home/runner/work/Atlas_Client/Atlas_Client/atlas/build/loom-cache/mixin-map-de.oceanlabs.mcp.mcp_stable.1_8_9.22-1.8.9-forge-1.8.9-11.15.1.2318-1.8.9.0.tiny
+Note: Writing refmap to /home/runner/work/Atlas_Client/Atlas_Client/atlas/build/classes/java/main/mixins.atlas.refmap.json
+Note: Writing refmap to /home/runner/work/Atlas_Client/Atlas_Client/atlas/build/classes/java/main/mixins.atlas.refmap.json
+Note: Writing named:intermediary output TinyMappings to /home/runner/work/Atlas_Client/Atlas_Client/atlas/build/loom-cache/mixin-map-de.oceanlabs.mcp.mcp_stable.1_8_9.22-1.8.9-forge-1.8.9-11.15.1.2318-1.8.9.0.tiny
+Note: Writing refmap to /home/runner/work/Atlas_Client/Atlas_Client/atlas/build/classes/java/main/mixins.atlas.refmap.json
+Note: Writing refmap to /home/runner/work/Atlas_Client/Atlas_Client/atlas/build/classes/java/main/mixins.atlas.refmap.json
+Note: Writing named:intermediary output TinyMappings to /home/runner/work/Atlas_Client/Atlas_Client/atlas/build/loom-cache/mixin-map-de.oceanlabs.mcp.mcp_stable.1_8_9.22-1.8.9-forge-1.8.9-11.15.1.2318-1.8.9.0.tiny
+Note: Writing refmap to /home/runner/work/Atlas_Client/Atlas_Client/atlas/build/classes/java/main/mixins.atlas.refmap.json
+Note: Writing refmap to /home/runner/work/Atlas_Client/Atlas_Client/atlas/build/classes/java/main/mixins.atlas.refmap.json
+Note: Writing named:intermediary output TinyMappings to /home/runner/work/Atlas_Client/Atlas_Client/atlas/build/loom-cache/mixin-map-de.oceanlabs.mcp.mcp_stable.1_8_9.22-1.8.9-forge-1.8.9-11.15.1.2318-1.8.9.0.tiny
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Note: Some input files use unchecked or unsafe operations.
+Note: Recompile with -Xlint:unchecked for details.
+
+> Task :makeSignKey
+> Task :processResources UP-TO-DATE
+> Task :classes
+
+> Task :downloadAssets
+Asset index outdated
+Outdated asset icons/icon_16x16.png
+Outdated asset icons/icon_32x32.png
+Outdated asset icons/minecraft.icns
+Outdated asset minecraft/icons/icon_16x16.png
+Outdated asset minecraft/icons/icon_32x32.png
+Outdated asset minecraft/icons/minecraft.icns
+Outdated asset minecraft/lang/af_ZA.lang
+Outdated asset minecraft/lang/ar_SA.lang
+Outdated asset minecraft/lang/ast_ES.lang
+Outdated asset minecraft/lang/az_AZ.lang
+Outdated asset minecraft/lang/bg_BG.lang
+Outdated asset minecraft/lang/ca_ES.lang
+Outdated asset minecraft/lang/cs_CZ.lang
+Outdated asset minecraft/lang/cy_GB.lang
+Outdated asset minecraft/lang/da_DK.lang
+Outdated asset minecraft/lang/de_DE.lang
+Outdated asset minecraft/lang/el_GR.lang
+Outdated asset minecraft/lang/en_AU.lang
+Outdated asset minecraft/lang/en_CA.lang
+Outdated asset minecraft/lang/en_GB.lang
+Outdated asset minecraft/lang/en_PT.lang
+Outdated asset minecraft/lang/eo_UY.lang
+Outdated asset minecraft/lang/es_AR.lang
+Outdated asset minecraft/lang/es_ES.lang
+Outdated asset minecraft/lang/es_MX.lang
+Outdated asset minecraft/lang/es_UY.lang
+Outdated asset minecraft/lang/es_VE.lang
+Outdated asset minecraft/lang/et_EE.lang
+Outdated asset minecraft/lang/eu_ES.lang
+Outdated asset minecraft/lang/fa_IR.lang
+Outdated asset minecraft/lang/fi_FI.lang
+Outdated asset minecraft/lang/fil_PH.lang
+Outdated asset minecraft/lang/fr_CA.lang
+Outdated asset minecraft/lang/fr_FR.lang
+Outdated asset minecraft/lang/ga_IE.lang
+Outdated asset minecraft/lang/gl_ES.lang
+Outdated asset minecraft/lang/gv_IM.lang
+Outdated asset minecraft/lang/he_IL.lang
+Outdated asset minecraft/lang/hi_IN.lang
+Outdated asset minecraft/lang/hr_HR.lang
+Outdated asset minecraft/lang/hu_HU.lang
+Outdated asset minecraft/lang/hy_AM.lang
+Outdated asset minecraft/lang/id_ID.lang
+Outdated asset minecraft/lang/is_IS.lang
+Outdated asset minecraft/lang/it_IT.lang
+Outdated asset minecraft/lang/ja_JP.lang
+Outdated asset minecraft/lang/ka_GE.lang
+Outdated asset minecraft/lang/ko_KR.lang
+Outdated asset minecraft/lang/kw_GB.lang
+Outdated asset minecraft/lang/la_LA.lang
+Outdated asset minecraft/lang/lb_LU.lang
+Outdated asset minecraft/lang/lt_LT.lang
+Outdated asset minecraft/lang/lv_LV.lang
+Outdated asset minecraft/lang/mi_NZ.lang
+Outdated asset minecraft/lang/ms_MY.lang
+Outdated asset minecraft/lang/mt_MT.lang
+Outdated asset minecraft/lang/nds_DE.lang
+Outdated asset minecraft/lang/nl_NL.lang
+Outdated asset minecraft/lang/nn_NO.lang
+Outdated asset minecraft/lang/no_NO.lang
+Outdated asset minecraft/lang/oc_FR.lang
+Outdated asset minecraft/lang/pl_PL.lang
+Outdated asset minecraft/lang/pt_BR.lang
+Outdated asset minecraft/lang/pt_PT.lang
+Outdated asset minecraft/lang/qya_AA.lang
+Outdated asset minecraft/lang/ro_RO.lang
+Outdated asset minecraft/lang/ru_RU.lang
+Outdated asset minecraft/lang/se_NO.lang
+Outdated asset minecraft/lang/sk_SK.lang
+Outdated asset minecraft/lang/sl_SI.lang
+Outdated asset minecraft/lang/sr_SP.lang
+Outdated asset minecraft/lang/sv_SE.lang
+Outdated asset minecraft/lang/th_TH.lang
+Outdated asset minecraft/lang/tlh_AA.lang
+Outdated asset minecraft/lang/tr_TR.lang
+Outdated asset minecraft/lang/uk_UA.lang
+Outdated asset minecraft/lang/val_ES.lang
+Outdated asset minecraft/lang/vi_VN.lang
+Outdated asset minecraft/lang/zh_CN.lang
+Outdated asset minecraft/lang/zh_TW.lang
+Outdated asset minecraft/sounds.json
+Outdated asset minecraft/sounds/ambient/cave/cave1.ogg
+Outdated asset minecraft/sounds/ambient/cave/cave10.ogg
+Outdated asset minecraft/sounds/ambient/cave/cave11.ogg
+Outdated asset minecraft/sounds/ambient/cave/cave12.ogg
+Outdated asset minecraft/sounds/ambient/cave/cave13.ogg
+Outdated asset minecraft/sounds/ambient/cave/cave2.ogg
+Outdated asset minecraft/sounds/ambient/cave/cave3.ogg
+Outdated asset minecraft/sounds/ambient/cave/cave4.ogg
+Outdated asset minecraft/sounds/ambient/cave/cave5.ogg
+Outdated asset minecraft/sounds/ambient/cave/cave6.ogg
+Outdated asset minecraft/sounds/ambient/cave/cave7.ogg
+Outdated asset minecraft/sounds/ambient/cave/cave8.ogg
+Outdated asset minecraft/sounds/ambient/cave/cave9.ogg
+Outdated asset minecraft/sounds/ambient/weather/rain1.ogg
+Outdated asset minecraft/sounds/ambient/weather/rain2.ogg
+Outdated asset minecraft/sounds/ambient/weather/rain3.ogg
+Outdated asset minecraft/sounds/ambient/weather/rain4.ogg
+Outdated asset minecraft/sounds/ambient/weather/thunder1.ogg
+Outdated asset minecraft/sounds/ambient/weather/thunder2.ogg
+Outdated asset minecraft/sounds/ambient/weather/thunder3.ogg
+Outdated asset minecraft/sounds/damage/fallbig.ogg
+Outdated asset minecraft/sounds/damage/fallsmall.ogg
+Outdated asset minecraft/sounds/damage/hit1.ogg
+Outdated asset minecraft/sounds/damage/hit2.ogg
+Outdated asset minecraft/sounds/damage/hit3.ogg
+Outdated asset minecraft/sounds/dig/cloth1.ogg
+Outdated asset minecraft/sounds/dig/cloth2.ogg
+Outdated asset minecraft/sounds/dig/cloth3.ogg
+Outdated asset minecraft/sounds/dig/cloth4.ogg
+Outdated asset minecraft/sounds/dig/grass1.ogg
+Outdated asset minecraft/sounds/dig/grass2.ogg
+Outdated asset minecraft/sounds/dig/grass3.ogg
+Outdated asset minecraft/sounds/dig/grass4.ogg
+Outdated asset minecraft/sounds/dig/gravel1.ogg
+Outdated asset minecraft/sounds/dig/gravel2.ogg
+Outdated asset minecraft/sounds/dig/gravel3.ogg
+Outdated asset minecraft/sounds/dig/gravel4.ogg
+Outdated asset minecraft/sounds/dig/sand1.ogg
+Outdated asset minecraft/sounds/dig/sand2.ogg
+Outdated asset minecraft/sounds/dig/sand3.ogg
+Outdated asset minecraft/sounds/dig/sand4.ogg
+Outdated asset minecraft/sounds/dig/snow1.ogg
+Outdated asset minecraft/sounds/dig/snow2.ogg
+Outdated asset minecraft/sounds/dig/snow3.ogg
+Outdated asset minecraft/sounds/dig/snow4.ogg
+Outdated asset minecraft/sounds/dig/stone1.ogg
+Outdated asset minecraft/sounds/dig/stone2.ogg
+Outdated asset minecraft/sounds/dig/stone3.ogg
+Outdated asset minecraft/sounds/dig/stone4.ogg
+Outdated asset minecraft/sounds/dig/wood1.ogg
+Outdated asset minecraft/sounds/dig/wood2.ogg
+Outdated asset minecraft/sounds/dig/wood3.ogg
+Outdated asset minecraft/sounds/dig/wood4.ogg
+Outdated asset minecraft/sounds/fire/fire.ogg
+Outdated asset minecraft/sounds/fire/ignite.ogg
+Outdated asset minecraft/sounds/fireworks/blast1.ogg
+Outdated asset minecraft/sounds/fireworks/blast_far1.ogg
+Outdated asset minecraft/sounds/fireworks/largeBlast1.ogg
+Outdated asset minecraft/sounds/fireworks/largeBlast_far1.ogg
+Outdated asset minecraft/sounds/fireworks/launch1.ogg
+Outdated asset minecraft/sounds/fireworks/twinkle1.ogg
+Outdated asset minecraft/sounds/fireworks/twinkle_far1.ogg
+Outdated asset minecraft/sounds/liquid/lava.ogg
+Outdated asset minecraft/sounds/liquid/lavapop.ogg
+Outdated asset minecraft/sounds/liquid/splash.ogg
+Outdated asset minecraft/sounds/liquid/splash2.ogg
+Outdated asset minecraft/sounds/liquid/swim1.ogg
+Outdated asset minecraft/sounds/liquid/swim2.ogg
+Outdated asset minecraft/sounds/liquid/swim3.ogg
+Outdated asset minecraft/sounds/liquid/swim4.ogg
+Outdated asset minecraft/sounds/liquid/water.ogg
+Outdated asset minecraft/sounds/minecart/base.ogg
+Outdated asset minecraft/sounds/minecart/inside.ogg
+Outdated asset minecraft/sounds/mob/bat/death.ogg
+Outdated asset minecraft/sounds/mob/bat/hurt1.ogg
+Outdated asset minecraft/sounds/mob/bat/hurt2.ogg
+Outdated asset minecraft/sounds/mob/bat/hurt3.ogg
+Outdated asset minecraft/sounds/mob/bat/hurt4.ogg
+Outdated asset minecraft/sounds/mob/bat/idle1.ogg
+Outdated asset minecraft/sounds/mob/bat/idle2.ogg
+Outdated asset minecraft/sounds/mob/bat/idle3.ogg
+Outdated asset minecraft/sounds/mob/bat/idle4.ogg
+Outdated asset minecraft/sounds/mob/bat/loop.ogg
+Outdated asset minecraft/sounds/mob/bat/takeoff.ogg
+Outdated asset minecraft/sounds/mob/blaze/breathe1.ogg
+Outdated asset minecraft/sounds/mob/blaze/breathe2.ogg
+Outdated asset minecraft/sounds/mob/blaze/breathe3.ogg
+Outdated asset minecraft/sounds/mob/blaze/breathe4.ogg
+Outdated asset minecraft/sounds/mob/blaze/death.ogg
+Outdated asset minecraft/sounds/mob/blaze/hit1.ogg
+Outdated asset minecraft/sounds/mob/blaze/hit2.ogg
+Outdated asset minecraft/sounds/mob/blaze/hit3.ogg
+Outdated asset minecraft/sounds/mob/blaze/hit4.ogg
+Outdated asset minecraft/sounds/mob/cat/hiss1.ogg
+Outdated asset minecraft/sounds/mob/cat/hiss2.ogg
+Outdated asset minecraft/sounds/mob/cat/hiss3.ogg
+Outdated asset minecraft/sounds/mob/cat/hitt1.ogg
+Outdated asset minecraft/sounds/mob/cat/hitt2.ogg
+Outdated asset minecraft/sounds/mob/cat/hitt3.ogg
+Outdated asset minecraft/sounds/mob/cat/meow1.ogg
+Outdated asset minecraft/sounds/mob/cat/meow2.ogg
+Outdated asset minecraft/sounds/mob/cat/meow3.ogg
+Outdated asset minecraft/sounds/mob/cat/meow4.ogg
+Outdated asset minecraft/sounds/mob/cat/purr1.ogg
+Outdated asset minecraft/sounds/mob/cat/purr2.ogg
+Outdated asset minecraft/sounds/mob/cat/purr3.ogg
+Outdated asset minecraft/sounds/mob/cat/purreow1.ogg
+Outdated asset minecraft/sounds/mob/cat/purreow2.ogg
+Outdated asset minecraft/sounds/mob/chicken/hurt1.ogg
+Outdated asset minecraft/sounds/mob/chicken/hurt2.ogg
+Outdated asset minecraft/sounds/mob/chicken/plop.ogg
+Outdated asset minecraft/sounds/mob/chicken/say1.ogg
+Outdated asset minecraft/sounds/mob/chicken/say2.ogg
+Outdated asset minecraft/sounds/mob/chicken/say3.ogg
+Outdated asset minecraft/sounds/mob/chicken/step1.ogg
+Outdated asset minecraft/sounds/mob/chicken/step2.ogg
+Outdated asset minecraft/sounds/mob/cow/hurt1.ogg
+Outdated asset minecraft/sounds/mob/cow/hurt2.ogg
+Outdated asset minecraft/sounds/mob/cow/hurt3.ogg
+Outdated asset minecraft/sounds/mob/cow/say1.ogg
+Outdated asset minecraft/sounds/mob/cow/say2.ogg
+Outdated asset minecraft/sounds/mob/cow/say3.ogg
+Outdated asset minecraft/sounds/mob/cow/say4.ogg
+Outdated asset minecraft/sounds/mob/cow/step1.ogg
+Outdated asset minecraft/sounds/mob/cow/step2.ogg
+Outdated asset minecraft/sounds/mob/cow/step3.ogg
+Outdated asset minecraft/sounds/mob/cow/step4.ogg
+Outdated asset minecraft/sounds/mob/creeper/death.ogg
+Outdated asset minecraft/sounds/mob/creeper/say1.ogg
+Outdated asset minecraft/sounds/mob/creeper/say2.ogg
+Outdated asset minecraft/sounds/mob/creeper/say3.ogg
+Outdated asset minecraft/sounds/mob/creeper/say4.ogg
+Outdated asset minecraft/sounds/mob/enderdragon/end.ogg
+Outdated asset minecraft/sounds/mob/enderdragon/growl1.ogg
+Outdated asset minecraft/sounds/mob/enderdragon/growl2.ogg
+Outdated asset minecraft/sounds/mob/enderdragon/growl3.ogg
+Outdated asset minecraft/sounds/mob/enderdragon/growl4.ogg
+Outdated asset minecraft/sounds/mob/enderdragon/hit1.ogg
+Outdated asset minecraft/sounds/mob/enderdragon/hit2.ogg
+Outdated asset minecraft/sounds/mob/enderdragon/hit3.ogg
+Outdated asset minecraft/sounds/mob/enderdragon/hit4.ogg
+Outdated asset minecraft/sounds/mob/enderdragon/wings1.ogg
+Outdated asset minecraft/sounds/mob/enderdragon/wings2.ogg
+Outdated asset minecraft/sounds/mob/enderdragon/wings3.ogg
+Outdated asset minecraft/sounds/mob/enderdragon/wings4.ogg
+Outdated asset minecraft/sounds/mob/enderdragon/wings5.ogg
+Outdated asset minecraft/sounds/mob/enderdragon/wings6.ogg
+Outdated asset minecraft/sounds/mob/endermen/death.ogg
+Outdated asset minecraft/sounds/mob/endermen/hit1.ogg
+Outdated asset minecraft/sounds/mob/endermen/hit2.ogg
+Outdated asset minecraft/sounds/mob/endermen/hit3.ogg
+Outdated asset minecraft/sounds/mob/endermen/hit4.ogg
+Outdated asset minecraft/sounds/mob/endermen/idle1.ogg
+Outdated asset minecraft/sounds/mob/endermen/idle2.ogg
+Outdated asset minecraft/sounds/mob/endermen/idle3.ogg
+Outdated asset minecraft/sounds/mob/endermen/idle4.ogg
+Outdated asset minecraft/sounds/mob/endermen/idle5.ogg
+Outdated asset minecraft/sounds/mob/endermen/portal.ogg
+Outdated asset minecraft/sounds/mob/endermen/portal2.ogg
+Outdated asset minecraft/sounds/mob/endermen/scream1.ogg
+Outdated asset minecraft/sounds/mob/endermen/scream2.ogg
+Outdated asset minecraft/sounds/mob/endermen/scream3.ogg
+Outdated asset minecraft/sounds/mob/endermen/scream4.ogg
+Outdated asset minecraft/sounds/mob/endermen/stare.ogg
+Outdated asset minecraft/sounds/mob/ghast/affectionate_scream.ogg
+Outdated asset minecraft/sounds/mob/ghast/charge.ogg
+Outdated asset minecraft/sounds/mob/ghast/death.ogg
+Outdated asset minecraft/sounds/mob/ghast/fireball4.ogg
+Outdated asset minecraft/sounds/mob/ghast/moan1.ogg
+Outdated asset minecraft/sounds/mob/ghast/moan2.ogg
+Outdated asset minecraft/sounds/mob/ghast/moan3.ogg
+Outdated asset minecraft/sounds/mob/ghast/moan4.ogg
+Outdated asset minecraft/sounds/mob/ghast/moan5.ogg
+Outdated asset minecraft/sounds/mob/ghast/moan6.ogg
+Outdated asset minecraft/sounds/mob/ghast/moan7.ogg
+Outdated asset minecraft/sounds/mob/ghast/scream1.ogg
+Outdated asset minecraft/sounds/mob/ghast/scream2.ogg
+Outdated asset minecraft/sounds/mob/ghast/scream3.ogg
+Outdated asset minecraft/sounds/mob/ghast/scream4.ogg
+Outdated asset minecraft/sounds/mob/ghast/scream5.ogg
+Outdated asset minecraft/sounds/mob/guardian/attack_loop.ogg
+Outdated asset minecraft/sounds/mob/guardian/curse.ogg
+Outdated asset minecraft/sounds/mob/guardian/elder_death.ogg
+Outdated asset minecraft/sounds/mob/guardian/elder_hit1.ogg
+Outdated asset minecraft/sounds/mob/guardian/elder_hit2.ogg
+Outdated asset minecraft/sounds/mob/guardian/elder_hit3.ogg
+Outdated asset minecraft/sounds/mob/guardian/elder_hit4.ogg
+Outdated asset minecraft/sounds/mob/guardian/elder_idle1.ogg
+Outdated asset minecraft/sounds/mob/guardian/elder_idle2.ogg
+Outdated asset minecraft/sounds/mob/guardian/elder_idle3.ogg
+Outdated asset minecraft/sounds/mob/guardian/elder_idle4.ogg
+Outdated asset minecraft/sounds/mob/guardian/flop1.ogg
+Outdated asset minecraft/sounds/mob/guardian/flop2.ogg
+Outdated asset minecraft/sounds/mob/guardian/flop3.ogg
+Outdated asset minecraft/sounds/mob/guardian/flop4.ogg
+Outdated asset minecraft/sounds/mob/guardian/guardian_death.ogg
+Outdated asset minecraft/sounds/mob/guardian/guardian_hit1.ogg
+Outdated asset minecraft/sounds/mob/guardian/guardian_hit2.ogg
+Outdated asset minecraft/sounds/mob/guardian/guardian_hit3.ogg
+Outdated asset minecraft/sounds/mob/guardian/guardian_hit4.ogg
+Outdated asset minecraft/sounds/mob/guardian/guardian_idle1.ogg
+Outdated asset minecraft/sounds/mob/guardian/guardian_idle2.ogg
+Outdated asset minecraft/sounds/mob/guardian/guardian_idle3.ogg
+Outdated asset minecraft/sounds/mob/guardian/guardian_idle4.ogg
+Outdated asset minecraft/sounds/mob/guardian/land_death.ogg
+Outdated asset minecraft/sounds/mob/guardian/land_hit1.ogg
+Outdated asset minecraft/sounds/mob/guardian/land_hit2.ogg
+Outdated asset minecraft/sounds/mob/guardian/land_hit3.ogg
+Outdated asset minecraft/sounds/mob/guardian/land_hit4.ogg
+Outdated asset minecraft/sounds/mob/guardian/land_idle1.ogg
+Outdated asset minecraft/sounds/mob/guardian/land_idle2.ogg
+Outdated asset minecraft/sounds/mob/guardian/land_idle3.ogg
+Outdated asset minecraft/sounds/mob/guardian/land_idle4.ogg
+Outdated asset minecraft/sounds/mob/horse/angry1.ogg
+Outdated asset minecraft/sounds/mob/horse/armor.ogg
+Outdated asset minecraft/sounds/mob/horse/breathe1.ogg
+Outdated asset minecraft/sounds/mob/horse/breathe2.ogg
+Outdated asset minecraft/sounds/mob/horse/breathe3.ogg
+Outdated asset minecraft/sounds/mob/horse/death.ogg
+Outdated asset minecraft/sounds/mob/horse/donkey/angry1.ogg
+Outdated asset minecraft/sounds/mob/horse/donkey/angry2.ogg
+Outdated asset minecraft/sounds/mob/horse/donkey/death.ogg
+Outdated asset minecraft/sounds/mob/horse/donkey/hit1.ogg
+Outdated asset minecraft/sounds/mob/horse/donkey/hit2.ogg
+Outdated asset minecraft/sounds/mob/horse/donkey/hit3.ogg
+Outdated asset minecraft/sounds/mob/horse/donkey/idle1.ogg
+Outdated asset minecraft/sounds/mob/horse/donkey/idle2.ogg
+Outdated asset minecraft/sounds/mob/horse/donkey/idle3.ogg
+Outdated asset minecraft/sounds/mob/horse/gallop1.ogg
+Outdated asset minecraft/sounds/mob/horse/gallop2.ogg
+Outdated asset minecraft/sounds/mob/horse/gallop3.ogg
+Outdated asset minecraft/sounds/mob/horse/gallop4.ogg
+Outdated asset minecraft/sounds/mob/horse/hit1.ogg
+Outdated asset minecraft/sounds/mob/horse/hit2.ogg
+Outdated asset minecraft/sounds/mob/horse/hit3.ogg
+Outdated asset minecraft/sounds/mob/horse/hit4.ogg
+Outdated asset minecraft/sounds/mob/horse/idle1.ogg
+Outdated asset minecraft/sounds/mob/horse/idle2.ogg
+Outdated asset minecraft/sounds/mob/horse/idle3.ogg
+Outdated asset minecraft/sounds/mob/horse/jump.ogg
+Outdated asset minecraft/sounds/mob/horse/land.ogg
+Outdated asset minecraft/sounds/mob/horse/leather.ogg
+Outdated asset minecraft/sounds/mob/horse/skeleton/death.ogg
+Outdated asset minecraft/sounds/mob/horse/skeleton/hit1.ogg
+Outdated asset minecraft/sounds/mob/horse/skeleton/hit2.ogg
+Outdated asset minecraft/sounds/mob/horse/skeleton/hit3.ogg
+Outdated asset minecraft/sounds/mob/horse/skeleton/hit4.ogg
+Outdated asset minecraft/sounds/mob/horse/skeleton/idle1.ogg
+Outdated asset minecraft/sounds/mob/horse/skeleton/idle2.ogg
+Outdated asset minecraft/sounds/mob/horse/skeleton/idle3.ogg
+Outdated asset minecraft/sounds/mob/horse/soft1.ogg
+Outdated asset minecraft/sounds/mob/horse/soft2.ogg
+Outdated asset minecraft/sounds/mob/horse/soft3.ogg
+Outdated asset minecraft/sounds/mob/horse/soft4.ogg
+Outdated asset minecraft/sounds/mob/horse/soft5.ogg
+Outdated asset minecraft/sounds/mob/horse/soft6.ogg
+Outdated asset minecraft/sounds/mob/horse/wood1.ogg
+Outdated asset minecraft/sounds/mob/horse/wood2.ogg
+Outdated asset minecraft/sounds/mob/horse/wood3.ogg
+Outdated asset minecraft/sounds/mob/horse/wood4.ogg
+Outdated asset minecraft/sounds/mob/horse/wood5.ogg
+Outdated asset minecraft/sounds/mob/horse/wood6.ogg
+Outdated asset minecraft/sounds/mob/horse/zombie/death.ogg
+Outdated asset minecraft/sounds/mob/horse/zombie/hit1.ogg
+Outdated asset minecraft/sounds/mob/horse/zombie/hit2.ogg
+Outdated asset minecraft/sounds/mob/horse/zombie/hit3.ogg
+Outdated asset minecraft/sounds/mob/horse/zombie/hit4.ogg
+Outdated asset minecraft/sounds/mob/horse/zombie/idle1.ogg
+Outdated asset minecraft/sounds/mob/horse/zombie/idle2.ogg
+Outdated asset minecraft/sounds/mob/horse/zombie/idle3.ogg
+Outdated asset minecraft/sounds/mob/irongolem/death.ogg
+Outdated asset minecraft/sounds/mob/irongolem/hit1.ogg
+Outdated asset minecraft/sounds/mob/irongolem/hit2.ogg
+Outdated asset minecraft/sounds/mob/irongolem/hit3.ogg
+Outdated asset minecraft/sounds/mob/irongolem/hit4.ogg
+Outdated asset minecraft/sounds/mob/irongolem/throw.ogg
+Outdated asset minecraft/sounds/mob/irongolem/walk1.ogg
+Outdated asset minecraft/sounds/mob/irongolem/walk2.ogg
+Outdated asset minecraft/sounds/mob/irongolem/walk3.ogg
+Outdated asset minecraft/sounds/mob/irongolem/walk4.ogg
+Outdated asset minecraft/sounds/mob/magmacube/big1.ogg
+Outdated asset minecraft/sounds/mob/magmacube/big2.ogg
+Outdated asset minecraft/sounds/mob/magmacube/big3.ogg
+Outdated asset minecraft/sounds/mob/magmacube/big4.ogg
+Outdated asset minecraft/sounds/mob/magmacube/jump1.ogg
+Outdated asset minecraft/sounds/mob/magmacube/jump2.ogg
+Outdated asset minecraft/sounds/mob/magmacube/jump3.ogg
+Outdated asset minecraft/sounds/mob/magmacube/jump4.ogg
+Outdated asset minecraft/sounds/mob/magmacube/small1.ogg
+Outdated asset minecraft/sounds/mob/magmacube/small2.ogg
+Outdated asset minecraft/sounds/mob/magmacube/small3.ogg
+Outdated asset minecraft/sounds/mob/magmacube/small4.ogg
+Outdated asset minecraft/sounds/mob/magmacube/small5.ogg
+Outdated asset minecraft/sounds/mob/pig/death.ogg
+Outdated asset minecraft/sounds/mob/pig/say1.ogg
+Outdated asset minecraft/sounds/mob/pig/say2.ogg
+Outdated asset minecraft/sounds/mob/pig/say3.ogg
+Outdated asset minecraft/sounds/mob/pig/step1.ogg
+Outdated asset minecraft/sounds/mob/pig/step2.ogg
+Outdated asset minecraft/sounds/mob/pig/step3.ogg
+Outdated asset minecraft/sounds/mob/pig/step4.ogg
+Outdated asset minecraft/sounds/mob/pig/step5.ogg
+Outdated asset minecraft/sounds/mob/rabbit/bunnymurder.ogg
+Outdated asset minecraft/sounds/mob/rabbit/hop1.ogg
+Outdated asset minecraft/sounds/mob/rabbit/hop2.ogg
+Outdated asset minecraft/sounds/mob/rabbit/hop3.ogg
+Outdated asset minecraft/sounds/mob/rabbit/hop4.ogg
+Outdated asset minecraft/sounds/mob/rabbit/hurt1.ogg
+Outdated asset minecraft/sounds/mob/rabbit/hurt2.ogg
+Outdated asset minecraft/sounds/mob/rabbit/hurt3.ogg
+Outdated asset minecraft/sounds/mob/rabbit/hurt4.ogg
+Outdated asset minecraft/sounds/mob/rabbit/idle1.ogg
+Outdated asset minecraft/sounds/mob/rabbit/idle2.ogg
+Outdated asset minecraft/sounds/mob/rabbit/idle3.ogg
+Outdated asset minecraft/sounds/mob/rabbit/idle4.ogg
+Outdated asset minecraft/sounds/mob/sheep/say1.ogg
+Outdated asset minecraft/sounds/mob/sheep/say2.ogg
+Outdated asset minecraft/sounds/mob/sheep/say3.ogg
+Outdated asset minecraft/sounds/mob/sheep/shear.ogg
+Outdated asset minecraft/sounds/mob/sheep/step1.ogg
+Outdated asset minecraft/sounds/mob/sheep/step2.ogg
+Outdated asset minecraft/sounds/mob/sheep/step3.ogg
+Outdated asset minecraft/sounds/mob/sheep/step4.ogg
+Outdated asset minecraft/sounds/mob/sheep/step5.ogg
+Outdated asset minecraft/sounds/mob/silverfish/hit1.ogg
+Outdated asset minecraft/sounds/mob/silverfish/hit2.ogg
+Outdated asset minecraft/sounds/mob/silverfish/hit3.ogg
+Outdated asset minecraft/sounds/mob/silverfish/kill.ogg
+Outdated asset minecraft/sounds/mob/silverfish/say1.ogg
+Outdated asset minecraft/sounds/mob/silverfish/say2.ogg
+Outdated asset minecraft/sounds/mob/silverfish/say3.ogg
+Outdated asset minecraft/sounds/mob/silverfish/say4.ogg
+Outdated asset minecraft/sounds/mob/silverfish/step1.ogg
+Outdated asset minecraft/sounds/mob/silverfish/step2.ogg
+Outdated asset minecraft/sounds/mob/silverfish/step3.ogg
+Outdated asset minecraft/sounds/mob/silverfish/step4.ogg
+Outdated asset minecraft/sounds/mob/skeleton/death.ogg
+Outdated asset minecraft/sounds/mob/skeleton/hurt1.ogg
+Outdated asset minecraft/sounds/mob/skeleton/hurt2.ogg
+Outdated asset minecraft/sounds/mob/skeleton/hurt3.ogg
+Outdated asset minecraft/sounds/mob/skeleton/hurt4.ogg
+Outdated asset minecraft/sounds/mob/skeleton/say1.ogg
+Outdated asset minecraft/sounds/mob/skeleton/say2.ogg
+Outdated asset minecraft/sounds/mob/skeleton/say3.ogg
+Outdated asset minecraft/sounds/mob/skeleton/step1.ogg
+Outdated asset minecraft/sounds/mob/skeleton/step2.ogg
+Outdated asset minecraft/sounds/mob/skeleton/step3.ogg
+Outdated asset minecraft/sounds/mob/skeleton/step4.ogg
+Outdated asset minecraft/sounds/mob/slime/attack1.ogg
+Outdated asset minecraft/sounds/mob/slime/attack2.ogg
+Outdated asset minecraft/sounds/mob/slime/big1.ogg
+Outdated asset minecraft/sounds/mob/slime/big2.ogg
+Outdated asset minecraft/sounds/mob/slime/big3.ogg
+Outdated asset minecraft/sounds/mob/slime/big4.ogg
+Outdated asset minecraft/sounds/mob/slime/small1.ogg
+Outdated asset minecraft/sounds/mob/slime/small2.ogg
+Outdated asset minecraft/sounds/mob/slime/small3.ogg
+Outdated asset minecraft/sounds/mob/slime/small4.ogg
+Outdated asset minecraft/sounds/mob/slime/small5.ogg
+Outdated asset minecraft/sounds/mob/spider/death.ogg
+Outdated asset minecraft/sounds/mob/spider/say1.ogg
+Outdated asset minecraft/sounds/mob/spider/say2.ogg
+Outdated asset minecraft/sounds/mob/spider/say3.ogg
+Outdated asset minecraft/sounds/mob/spider/say4.ogg
+Outdated asset minecraft/sounds/mob/spider/step1.ogg
+Outdated asset minecraft/sounds/mob/spider/step2.ogg
+Outdated asset minecraft/sounds/mob/spider/step3.ogg
+Outdated asset minecraft/sounds/mob/spider/step4.ogg
+Outdated asset minecraft/sounds/mob/villager/death.ogg
+Outdated asset minecraft/sounds/mob/villager/haggle1.ogg
+Outdated asset minecraft/sounds/mob/villager/haggle2.ogg
+Outdated asset minecraft/sounds/mob/villager/haggle3.ogg
+Outdated asset minecraft/sounds/mob/villager/hit1.ogg
+Outdated asset minecraft/sounds/mob/villager/hit2.ogg
+Outdated asset minecraft/sounds/mob/villager/hit3.ogg
+Outdated asset minecraft/sounds/mob/villager/hit4.ogg
+Outdated asset minecraft/sounds/mob/villager/idle1.ogg
+Outdated asset minecraft/sounds/mob/villager/idle2.ogg
+Outdated asset minecraft/sounds/mob/villager/idle3.ogg
+Outdated asset minecraft/sounds/mob/villager/no1.ogg
+Outdated asset minecraft/sounds/mob/villager/no2.ogg
+Outdated asset minecraft/sounds/mob/villager/no3.ogg
+Outdated asset minecraft/sounds/mob/villager/yes1.ogg
+Outdated asset minecraft/sounds/mob/villager/yes2.ogg
+Outdated asset minecraft/sounds/mob/villager/yes3.ogg
+Outdated asset minecraft/sounds/mob/wither/death.ogg
+Outdated asset minecraft/sounds/mob/wither/hurt1.ogg
+Outdated asset minecraft/sounds/mob/wither/hurt2.ogg
+Outdated asset minecraft/sounds/mob/wither/hurt3.ogg
+Outdated asset minecraft/sounds/mob/wither/hurt4.ogg
+Outdated asset minecraft/sounds/mob/wither/idle1.ogg
+Outdated asset minecraft/sounds/mob/wither/idle2.ogg
+Outdated asset minecraft/sounds/mob/wither/idle3.ogg
+Outdated asset minecraft/sounds/mob/wither/idle4.ogg
+Outdated asset minecraft/sounds/mob/wither/shoot.ogg
+Outdated asset minecraft/sounds/mob/wither/spawn.ogg
+Outdated asset minecraft/sounds/mob/wolf/bark1.ogg
+Outdated asset minecraft/sounds/mob/wolf/bark2.ogg
+Outdated asset minecraft/sounds/mob/wolf/bark3.ogg
+Outdated asset minecraft/sounds/mob/wolf/death.ogg
+Outdated asset minecraft/sounds/mob/wolf/growl1.ogg
+Outdated asset minecraft/sounds/mob/wolf/growl2.ogg
+Outdated asset minecraft/sounds/mob/wolf/growl3.ogg
+Outdated asset minecraft/sounds/mob/wolf/howl1.ogg
+Outdated asset minecraft/sounds/mob/wolf/howl2.ogg
+Outdated asset minecraft/sounds/mob/wolf/hurt1.ogg
+Outdated asset minecraft/sounds/mob/wolf/hurt2.ogg
+Outdated asset minecraft/sounds/mob/wolf/hurt3.ogg
+Outdated asset minecraft/sounds/mob/wolf/panting.ogg
+Outdated asset minecraft/sounds/mob/wolf/shake.ogg
+Outdated asset minecraft/sounds/mob/wolf/step1.ogg
+Outdated asset minecraft/sounds/mob/wolf/step2.ogg
+Outdated asset minecraft/sounds/mob/wolf/step3.ogg
+Outdated asset minecraft/sounds/mob/wolf/step4.ogg
+Outdated asset minecraft/sounds/mob/wolf/step5.ogg
+Outdated asset minecraft/sounds/mob/wolf/whine.ogg
+Outdated asset minecraft/sounds/mob/zombie/death.ogg
+Outdated asset minecraft/sounds/mob/zombie/hurt1.ogg
+Outdated asset minecraft/sounds/mob/zombie/hurt2.ogg
+Outdated asset minecraft/sounds/mob/zombie/infect.ogg
+Outdated asset minecraft/sounds/mob/zombie/metal1.ogg
+Outdated asset minecraft/sounds/mob/zombie/metal2.ogg
+Outdated asset minecraft/sounds/mob/zombie/metal3.ogg
+Outdated asset minecraft/sounds/mob/zombie/remedy.ogg
+Outdated asset minecraft/sounds/mob/zombie/say1.ogg
+Outdated asset minecraft/sounds/mob/zombie/say2.ogg
+Outdated asset minecraft/sounds/mob/zombie/say3.ogg
+Outdated asset minecraft/sounds/mob/zombie/step1.ogg
+Outdated asset minecraft/sounds/mob/zombie/step2.ogg
+Outdated asset minecraft/sounds/mob/zombie/step3.ogg
+Outdated asset minecraft/sounds/mob/zombie/step4.ogg
+Outdated asset minecraft/sounds/mob/zombie/step5.ogg
+Outdated asset minecraft/sounds/mob/zombie/unfect.ogg
+Outdated asset minecraft/sounds/mob/zombie/wood1.ogg
+Outdated asset minecraft/sounds/mob/zombie/wood2.ogg
+Outdated asset minecraft/sounds/mob/zombie/wood3.ogg
+Outdated asset minecraft/sounds/mob/zombie/wood4.ogg
+Outdated asset minecraft/sounds/mob/zombie/woodbreak.ogg
+Outdated asset minecraft/sounds/mob/zombiepig/zpig1.ogg
+Outdated asset minecraft/sounds/mob/zombiepig/zpig2.ogg
+Outdated asset minecraft/sounds/mob/zombiepig/zpig3.ogg
+Outdated asset minecraft/sounds/mob/zombiepig/zpig4.ogg
+Outdated asset minecraft/sounds/mob/zombiepig/zpigangry1.ogg
+Outdated asset minecraft/sounds/mob/zombiepig/zpigangry2.ogg
+Outdated asset minecraft/sounds/mob/zombiepig/zpigangry3.ogg
+Outdated asset minecraft/sounds/mob/zombiepig/zpigangry4.ogg
+Outdated asset minecraft/sounds/mob/zombiepig/zpigdeath.ogg
+Outdated asset minecraft/sounds/mob/zombiepig/zpighurt1.ogg
+Outdated asset minecraft/sounds/mob/zombiepig/zpighurt2.ogg
+Outdated asset minecraft/sounds/music/game/calm1.ogg
+Outdated asset minecraft/sounds/music/game/calm2.ogg
+Outdated asset minecraft/sounds/music/game/calm3.ogg
+Outdated asset minecraft/sounds/music/game/creative/creative1.ogg
+Outdated asset minecraft/sounds/music/game/creative/creative2.ogg
+Outdated asset minecraft/sounds/music/game/creative/creative3.ogg
+Outdated asset minecraft/sounds/music/game/creative/creative4.ogg
+Outdated asset minecraft/sounds/music/game/creative/creative5.ogg
+Outdated asset minecraft/sounds/music/game/creative/creative6.ogg
+Outdated asset minecraft/sounds/music/game/end/boss.ogg
+Outdated asset minecraft/sounds/music/game/end/credits.ogg
+Outdated asset minecraft/sounds/music/game/end/end.ogg
+Outdated asset minecraft/sounds/music/game/hal1.ogg
+Outdated asset minecraft/sounds/music/game/hal2.ogg
+Outdated asset minecraft/sounds/music/game/hal3.ogg
+Outdated asset minecraft/sounds/music/game/hal4.ogg
+Outdated asset minecraft/sounds/music/game/nether/nether1.ogg
+Outdated asset minecraft/sounds/music/game/nether/nether2.ogg
+Outdated asset minecraft/sounds/music/game/nether/nether3.ogg
+Outdated asset minecraft/sounds/music/game/nether/nether4.ogg
+Outdated asset minecraft/sounds/music/game/nuance1.ogg
+Outdated asset minecraft/sounds/music/game/nuance2.ogg
+Outdated asset minecraft/sounds/music/game/piano1.ogg
+Outdated asset minecraft/sounds/music/game/piano2.ogg
+Outdated asset minecraft/sounds/music/game/piano3.ogg
+Outdated asset minecraft/sounds/music/menu/menu1.ogg
+Outdated asset minecraft/sounds/music/menu/menu2.ogg
+Outdated asset minecraft/sounds/music/menu/menu3.ogg
+Outdated asset minecraft/sounds/music/menu/menu4.ogg
+Outdated asset minecraft/sounds/note/bass.ogg
+Outdated asset minecraft/sounds/note/bassattack.ogg
+Outdated asset minecraft/sounds/note/bd.ogg
+Outdated asset minecraft/sounds/note/harp.ogg
+Outdated asset minecraft/sounds/note/hat.ogg
+Outdated asset minecraft/sounds/note/pling.ogg
+Outdated asset minecraft/sounds/note/snare.ogg
+Outdated asset minecraft/sounds/portal/portal.ogg
+Outdated asset minecraft/sounds/portal/travel.ogg
+Outdated asset minecraft/sounds/portal/trigger.ogg
+Outdated asset minecraft/sounds/random/anvil_break.ogg
+Outdated asset minecraft/sounds/random/anvil_land.ogg
+Outdated asset minecraft/sounds/random/anvil_use.ogg
+Outdated asset minecraft/sounds/random/bow.ogg
+Outdated asset minecraft/sounds/random/bowhit1.ogg
+Outdated asset minecraft/sounds/random/bowhit2.ogg
+Outdated asset minecraft/sounds/random/bowhit3.ogg
+Outdated asset minecraft/sounds/random/bowhit4.ogg
+Outdated asset minecraft/sounds/random/break.ogg
+Outdated asset minecraft/sounds/random/breath.ogg
+Outdated asset minecraft/sounds/random/burp.ogg
+Outdated asset minecraft/sounds/random/chestclosed.ogg
+Outdated asset minecraft/sounds/random/chestopen.ogg
+Outdated asset minecraft/sounds/random/classic_hurt.ogg
+Outdated asset minecraft/sounds/random/click.ogg
+Outdated asset minecraft/sounds/random/door_close.ogg
+Outdated asset minecraft/sounds/random/door_open.ogg
+Outdated asset minecraft/sounds/random/drink.ogg
+Outdated asset minecraft/sounds/random/eat1.ogg
+Outdated asset minecraft/sounds/random/eat2.ogg
+Outdated asset minecraft/sounds/random/eat3.ogg
+Outdated asset minecraft/sounds/random/explode1.ogg
+Outdated asset minecraft/sounds/random/explode2.ogg
+Outdated asset minecraft/sounds/random/explode3.ogg
+Outdated asset minecraft/sounds/random/explode4.ogg
+Outdated asset minecraft/sounds/random/fizz.ogg
+Outdated asset minecraft/sounds/random/fuse.ogg
+Outdated asset minecraft/sounds/random/glass1.ogg
+Outdated asset minecraft/sounds/random/glass2.ogg
+Outdated asset minecraft/sounds/random/glass3.ogg
+Outdated asset minecraft/sounds/random/levelup.ogg
+Outdated asset minecraft/sounds/random/orb.ogg
+Outdated asset minecraft/sounds/random/pop.ogg
+Outdated asset minecraft/sounds/random/splash.ogg
+Outdated asset minecraft/sounds/random/successful_hit.ogg
+Outdated asset minecraft/sounds/random/wood_click.ogg
+Outdated asset minecraft/sounds/records/11.ogg
+Outdated asset minecraft/sounds/records/13.ogg
+Outdated asset minecraft/sounds/records/blocks.ogg
+Outdated asset minecraft/sounds/records/cat.ogg
+Outdated asset minecraft/sounds/records/chirp.ogg
+Outdated asset minecraft/sounds/records/far.ogg
+Outdated asset minecraft/sounds/records/mall.ogg
+Outdated asset minecraft/sounds/records/mellohi.ogg
+Outdated asset minecraft/sounds/records/stal.ogg
+Outdated asset minecraft/sounds/records/strad.ogg
+Outdated asset minecraft/sounds/records/wait.ogg
+Outdated asset minecraft/sounds/records/ward.ogg
+Outdated asset minecraft/sounds/step/cloth1.ogg
+Outdated asset minecraft/sounds/step/cloth2.ogg
+Outdated asset minecraft/sounds/step/cloth3.ogg
+Outdated asset minecraft/sounds/step/cloth4.ogg
+Outdated asset minecraft/sounds/step/grass1.ogg
+Outdated asset minecraft/sounds/step/grass2.ogg
+Outdated asset minecraft/sounds/step/grass3.ogg
+Outdated asset minecraft/sounds/step/grass4.ogg
+Outdated asset minecraft/sounds/step/grass5.ogg
+Outdated asset minecraft/sounds/step/grass6.ogg
+Outdated asset minecraft/sounds/step/gravel1.ogg
+Outdated asset minecraft/sounds/step/gravel2.ogg
+Outdated asset minecraft/sounds/step/gravel3.ogg
+Outdated asset minecraft/sounds/step/gravel4.ogg
+Outdated asset minecraft/sounds/step/ladder1.ogg
+Outdated asset minecraft/sounds/step/ladder2.ogg
+Outdated asset minecraft/sounds/step/ladder3.ogg
+Outdated asset minecraft/sounds/step/ladder4.ogg
+Outdated asset minecraft/sounds/step/ladder5.ogg
+Outdated asset minecraft/sounds/step/sand1.ogg
+Outdated asset minecraft/sounds/step/sand2.ogg
+Outdated asset minecraft/sounds/step/sand3.ogg
+Outdated asset minecraft/sounds/step/sand4.ogg
+Outdated asset minecraft/sounds/step/sand5.ogg
+Outdated asset minecraft/sounds/step/snow1.ogg
+Outdated asset minecraft/sounds/step/snow2.ogg
+Outdated asset minecraft/sounds/step/snow3.ogg
+Outdated asset minecraft/sounds/step/snow4.ogg
+Outdated asset minecraft/sounds/step/stone1.ogg
+Outdated asset minecraft/sounds/step/stone2.ogg
+Outdated asset minecraft/sounds/step/stone3.ogg
+Outdated asset minecraft/sounds/step/stone4.ogg
+Outdated asset minecraft/sounds/step/stone5.ogg
+Outdated asset minecraft/sounds/step/stone6.ogg
+Outdated asset minecraft/sounds/step/wood1.ogg
+Outdated asset minecraft/sounds/step/wood2.ogg
+Outdated asset minecraft/sounds/step/wood3.ogg
+Outdated asset minecraft/sounds/step/wood4.ogg
+Outdated asset minecraft/sounds/step/wood5.ogg
+Outdated asset minecraft/sounds/step/wood6.ogg
+Outdated asset minecraft/sounds/tile/piston/in.ogg
+Outdated asset minecraft/sounds/tile/piston/out.ogg
+Outdated asset pack.mcmeta
+Outdated asset realms/lang/af_ZA.lang
+Outdated asset realms/lang/ar_SA.lang
+Outdated asset realms/lang/ast_ES.lang
+Outdated asset realms/lang/az_AZ.lang
+Outdated asset realms/lang/bg_BG.lang
+Outdated asset realms/lang/ca_ES.lang
+Outdated asset realms/lang/cs_CZ.lang
+Outdated asset realms/lang/cy_GB.lang
+Outdated asset realms/lang/da_DK.lang
+Outdated asset realms/lang/de_DE.lang
+Outdated asset realms/lang/el_GR.lang
+Outdated asset realms/lang/en_AU.lang
+Outdated asset realms/lang/en_CA.lang
+Outdated asset realms/lang/en_GB.lang
+Outdated asset realms/lang/en_PT.lang
+Outdated asset realms/lang/eo_UY.lang
+Outdated asset realms/lang/es_AR.lang
+Outdated asset realms/lang/es_ES.lang
+Outdated asset realms/lang/es_MX.lang
+Outdated asset realms/lang/es_UY.lang
+Outdated asset realms/lang/es_VE.lang
+Outdated asset realms/lang/et_EE.lang
+Outdated asset realms/lang/eu_ES.lang
+Outdated asset realms/lang/fa_IR.lang
+Outdated asset realms/lang/fi_FI.lang
+Outdated asset realms/lang/fil_PH.lang
+Outdated asset realms/lang/fr_CA.lang
+Outdated asset realms/lang/fr_FR.lang
+Outdated asset realms/lang/ga_IE.lang
+Outdated asset realms/lang/gl_ES.lang
+Outdated asset realms/lang/gv_IM.lang
+Outdated asset realms/lang/he_IL.lang
+Outdated asset realms/lang/hi_IN.lang
+Outdated asset realms/lang/hr_HR.lang
+Outdated asset realms/lang/hu_HU.lang
+Outdated asset realms/lang/hy_AM.lang
+Outdated asset realms/lang/id_ID.lang
+Outdated asset realms/lang/is_IS.lang
+Outdated asset realms/lang/it_IT.lang
+Outdated asset realms/lang/ja_JP.lang
+Outdated asset realms/lang/ka_GE.lang
+Outdated asset realms/lang/ko_KR.lang
+Outdated asset realms/lang/kw_GB.lang
+Outdated asset realms/lang/la_LA.lang
+Outdated asset realms/lang/lb_LU.lang
+Outdated asset realms/lang/lt_LT.lang
+Outdated asset realms/lang/lv_LV.lang
+Outdated asset realms/lang/mi_NZ.lang
+Outdated asset realms/lang/ms_MY.lang
+Outdated asset realms/lang/mt_MT.lang
+Outdated asset realms/lang/nds_DE.lang
+Outdated asset realms/lang/nl_NL.lang
+Outdated asset realms/lang/nn_NO.lang
+Outdated asset realms/lang/no_NO.lang
+Outdated asset realms/lang/oc_FR.lang
+Outdated asset realms/lang/pl_PL.lang
+Outdated asset realms/lang/pt_BR.lang
+Outdated asset realms/lang/pt_PT.lang
+Outdated asset realms/lang/qya_AA.lang
+Outdated asset realms/lang/ro_RO.lang
+Outdated asset realms/lang/ru_RU.lang
+Outdated asset realms/lang/se_NO.lang
+Outdated asset realms/lang/sk_SK.lang
+Outdated asset realms/lang/sl_SI.lang
+Outdated asset realms/lang/sr_SP.lang
+Outdated asset realms/lang/sv_SE.lang
+Outdated asset realms/lang/th_TH.lang
+Outdated asset realms/lang/tlh_AA.lang
+Outdated asset realms/lang/tr_TR.lang
+Outdated asset realms/lang/uk_UA.lang
+Outdated asset realms/lang/val_ES.lang
+Outdated asset realms/lang/vi_VN.lang
+Outdated asset realms/lang/zh_CN.lang
+Outdated asset realms/lang/zh_TW.lang
+
+> Task :playClient
+run config {configName=Minecraft Client, eclipseProjectName=atlas, ideaModuleName=atlas.main, vscodeProjectName=, mainClass=net.fabricmc.devlaunchinjector.Main, runDirIdeaUrl=file://$PROJECT_DIR$/run, runDir=run, vmArgs=[-Dfabric.dli.config=/home/runner/work/Atlas_Client/Atlas_Client/atlas/.gradle/loom-cache/launch.cfg, -Dfabric.dli.env=client, -Xmx3G, -Dshot.out=/home/runner/work/Atlas_Client/Atlas_Client/out, -Dshot.parts=hud0, -Dshot.pictures=false, -Dfabric.dli.main=net.minecraft.launchwrapper.Launch], programArgs=[--width, 854, --height, 480], vscodeBeforeRun=[], sourceSet=source set 'main'}
+[34m[00:43:38][m [32m[main/INFO][m [36m(LaunchWrapper)[m [0mLoading tweak class name net.minecraftforge.fml.common.launcher.FMLTweaker
+[m[34m[00:43:38][m [32m[main/INFO][m [36m(LaunchWrapper)[m [0mUsing primary tweak class name net.minecraftforge.fml.common.launcher.FMLTweaker
+[m[34m[00:43:38][m [32m[main/INFO][m [36m(LaunchWrapper)[m [0mLoading tweak class name org.spongepowered.asm.launch.MixinTweaker
+[m[34m[00:43:38][m [32m[main/INFO][m [36m(mixin)[m [0mSpongePowered MIXIN Subsystem Version=0.7.11 Source=file:/home/runner/.gradle/caches/modules-2/files-2.1/org.spongepowered/mixin/0.7.11-SNAPSHOT/7a670207bdb97db418118ad1e9bb42424ff3776d/mixin-0.7.11-SNAPSHOT.jar Service=LaunchWrapper Env=CLIENT
+[m[34m[00:43:38][m [32m[main/INFO][m [36m(LaunchWrapper)[m [0mCalling tweak class net.minecraftforge.fml.common.launcher.FMLTweaker
+[m[34m[00:43:38][m [32m[main/INFO][m [36m(FML)[m [0mForge Mod Loader version 11.15.1.2318 for Minecraft 1.8.9 loading
+[m[34m[00:43:38][m [32m[main/INFO][m [36m(FML)[m [0mJava is OpenJDK 64-Bit Server VM, version 1.8.0_514, running on Linux:amd64:7.0.0-1020-azure, installed at /usr/lib/jvm/temurin-8-jdk-amd64/jre
+[m[34m[00:43:38][m [32m[main/INFO][m [36m(FML)[m [0mManaged to load a deobfuscated Minecraft name- we are in a deobfuscated environment. Skipping runtime deobfuscation
+[m[34m[00:43:38][m [32m[main/INFO][m [36m(LaunchWrapper)[m [0mCalling tweak class org.spongepowered.asm.launch.MixinTweaker
+[m[34m[00:43:38][m [32m[main/INFO][m [36m(mixin)[m [0mCompatibility level set to JAVA_8
+[m[34m[00:43:38][m [32m[main/INFO][m [36m(mixin)[m [0mInitialised Mixin FML Remapper Adapter with net.minecraftforge.fml.common.asm.transformers.deobf.FMLDeobfuscatingRemapper@20bd8be5
+[m[34m[00:43:38][m [32m[main/INFO][m [36m(LaunchWrapper)[m [0mLoading tweak class name net.minecraftforge.fml.common.launcher.FMLInjectionAndSortingTweaker
+[m[34m[00:43:38][m [32m[main/INFO][m [36m(LaunchWrapper)[m [0mLoading tweak class name net.minecraftforge.fml.common.launcher.FMLDeobfTweaker
+[m[34m[00:43:38][m [32m[main/INFO][m [36m(LaunchWrapper)[m [0mLoading tweak class name org.spongepowered.asm.mixin.EnvironmentStateTweaker
+[m[34m[00:43:38][m [32m[main/INFO][m [36m(LaunchWrapper)[m [0mCalling tweak class net.minecraftforge.fml.common.launcher.FMLInjectionAndSortingTweaker
+[m[34m[00:43:38][m [32m[main/INFO][m [36m(LaunchWrapper)[m [0mCalling tweak class net.minecraftforge.fml.common.launcher.FMLInjectionAndSortingTweaker
+[m[34m[00:43:38][m [32m[main/INFO][m [36m(LaunchWrapper)[m [0mCalling tweak class net.minecraftforge.fml.relauncher.CoreModManager$FMLPluginWrapper
+[m[34m[00:43:38][m [31m[main/ERROR][m [36m(FML)[m [31mThe binary patch set is missing. Either you are in a development environment, or things are not going to work!
+[m[34m[00:43:39][m [31m[main/ERROR][m [36m(FML)[m [31mFML appears to be missing any signature data. This is not a good thing
+[m[34m[00:43:39][m [32m[main/INFO][m [36m(LaunchWrapper)[m [0mCalling tweak class net.minecraftforge.fml.relauncher.CoreModManager$FMLPluginWrapper
+[m[34m[00:43:39][m [32m[main/INFO][m [36m(LaunchWrapper)[m [0mCalling tweak class org.spongepowered.asm.mixin.EnvironmentStateTweaker
+[m[34m[00:43:39][m [32m[main/INFO][m [36m(LaunchWrapper)[m [0mCalling tweak class net.minecraftforge.fml.common.launcher.FMLDeobfTweaker
+[m[34m[00:43:39][m [32m[main/INFO][m [36m(LaunchWrapper)[m [0mLoading tweak class name net.minecraftforge.fml.common.launcher.TerminalTweaker
+[m[34m[00:43:39][m [32m[main/INFO][m [36m(LaunchWrapper)[m [0mCalling tweak class net.minecraftforge.fml.common.launcher.TerminalTweaker
+[m[34m[00:43:39][m [32m[main/INFO][m [36m(mixin)[m [0mRemapping refMap mixins.atlas.refmap.json using /home/runner/.gradle/caches/essential-loom/1.8.9/de.oceanlabs.mcp.mcp_stable.1_8_9.22-1.8.9-forge-1.8.9-11.15.1.2318-1.8.9/mappings-srg-named.srg
+[m[34m[00:43:39][m [32m[main/INFO][m [36m(STDOUT)[m [0m[atlas.init.FMLLoadingPlugin:getMixins:76]: Found classes at file:/home/runner/work/Atlas_Client/Atlas_Client/atlas/build/classes/java/main/atlas/init/FMLLoadingPlugin.class
+[m[34m[00:43:39][m [32m[main/INFO][m [36m(STDOUT)[m [0m[atlas.init.FMLLoadingPlugin:getMixins:83]: Base directory found at /home/runner/work/Atlas_Client/Atlas_Client/atlas/build/classes/java/main
+[m[34m[00:43:39][m [32m[main/INFO][m [36m(STDOUT)[m [0m[atlas.init.FMLLoadingPlugin:walkDir:95]: Trying to find mixins from directory
+[m[34m[00:43:39][m [32m[main/INFO][m [36m(STDOUT)[m [0m[atlas.init.FMLLoadingPlugin:getMixins:89]: Found mixins: [MixinFontRenderer, IAccessorGuiScreen, IAccessorC17PacketCustomPayload, MixinLookGuiButtonExt, MixinAntiStrikeFont, MixinLookGuiSlot, IAccessorGuiChat, MixinAntiStrikeGuiScreen, MixinGuiIngame, MixinNetHandlerPlayClientVelocity, MixinBlockLadder, IAccessorItemRendererAnimations, MixinKeyBinding, MixinAntiStrikeBook, MixinAbstractClientPlayer, IAccessorEntityPlayer, MixinAntiStrikeGuiChest, MixinBlock, IAccessorMinecraft, IAccessorEntity, IAccessorC0DPacketCloseWindow, MixinEntityLivingBaseAnimations, IAccessorRenderManager, MixinAntiStrikeLivingName, viaversion, viaversion.MixinEntityLivingBaseMovement, viaversion.MixinBlockLadder, viaversion.MixinEntityCollision, viaversion.MixinBlockLilyPad, viaversion.MixinNetHandlerPlayClient, viaversion.MixinC0FPacketConfirmTransaction, viaversion.MixinNetworkManager_5, viaversion.MixinS32PacketConfirmTransaction, viaversion.MixinNetworkManagerCompression, IAccessorEntityRenderer, MixinLookGuiUtils, IAccessorPlayerControllerMP, MixinBlockBush, MixinBlockModelRenderer, MixinPacketBuffer, MixinMinecraft, MixinWorld, IAccessorGuiYesNo, MixinGuiMultiplayer, IAccessorGuiButtons, MixinItemRendererAnimations, MixinVisGraph, MixinPlayerControllerMP, MixinGuiScreen, MixinRenderEntityItem, MixinEntityRenderer, MixinRendererLivingEntity, MixinBlockGrass, IAccessorS27PacketExplosion, MixinBlockRendererDispatcher, IAccessorEntityOtherPlayerMP, MixinWorldRenderer, MixinGuiNewChat, MixinEntityPlayer, IAccessorEntityPlayerSP, MixinItemStack, MixinBlockPane, MixinGuiIngameForge, IAccessorC03PacketPlayer, MixinLookGuiTextField, IAccessorS14PacketEntity, IAccessorEntityLivingBase, IAccessorKeyBinding, MixinLookSplash, IAccessorTimer, IAccessorGuiConnecting, MixinPacketThreadUtilTask, MixinRenderManager, MixinLookGuiCheckBox, MixinLookGuiScreen, IAccessorItemSword, IAccessorGuiDisconnected, MixinBlockWeb, MixinLookGuiButton, IAccessorGuiFont, MixinTimerHook, MixinAntiStrikeMap, MixinFovHandler, MixinEntityPlayerSP, MixinAntiStrikeTabList, MixinEntityLivingBase, MixinBlockLeaves, MixinNetworkManager, MixinLookGui, MixinLazyLoadBase, MixinLookLoading, MixinAntiStrikeRender, IAccessorS12PacketEntityVelocity, MixinGuiChat, MixinEntity, MixinAntiStrikeToolTip]
+[m[34m[00:43:40][m [31m[main/ERROR][m [36m(mixin)[m [31mjava.lang.ClassNotFoundException: The specified mixin 'atlas.mixin.viaversion' was not found
+[m org.spongepowered.asm.mixin.transformer.throwables.InvalidMixinException: java.lang.ClassNotFoundException: The specified mixin 'atlas.mixin.viaversion' was not found
+	at org.spongepowered.asm.mixin.transformer.MixinInfo.<init>(MixinInfo.java:795) ~[mixin-0.7.11-SNAPSHOT.jar:0.7.11-SNAPSHOT+unknown-b0.git-unknown]
+	at org.spongepowered.asm.mixin.transformer.MixinConfig.prepareMixins(MixinConfig.java:569) [mixin-0.7.11-SNAPSHOT.jar:0.7.11-SNAPSHOT+unknown-b0.git-unknown]
+	at org.spongepowered.asm.mixin.transformer.MixinConfig.postInitialise(MixinConfig.java:522) [mixin-0.7.11-SNAPSHOT.jar:0.7.11-SNAPSHOT+unknown-b0.git-unknown]
+	at org.spongepowered.asm.mixin.transformer.MixinTransformer.prepareConfigs(MixinTransformer.java:675) [mixin-0.7.11-SNAPSHOT.jar:0.7.11-SNAPSHOT+unknown-b0.git-unknown]
+	at org.spongepowered.asm.mixin.transformer.MixinTransformer.select(MixinTransformer.java:572) [mixin-0.7.11-SNAPSHOT.jar:0.7.11-SNAPSHOT+unknown-b0.git-unknown]
+	at org.spongepowered.asm.mixin.transformer.MixinTransformer.checkSelect(MixinTransformer.java:548) [mixin-0.7.11-SNAPSHOT.jar:0.7.11-SNAPSHOT+unknown-b0.git-unknown]
+	at org.spongepowered.asm.mixin.transformer.MixinTransformer.transformClassBytes(MixinTransformer.java:451) [mixin-0.7.11-SNAPSHOT.jar:0.7.11-SNAPSHOT+unknown-b0.git-unknown]
+	at org.spongepowered.asm.mixin.transformer.Proxy.transform(Proxy.java:72) [mixin-0.7.11-SNAPSHOT.jar:0.7.11-SNAPSHOT+unknown-b0.git-unknown]
+	at net.minecraft.launchwrapper.LaunchClassLoader.runTransformers(LaunchClassLoader.java:279) [launchwrapper-1.12.jar:?]
+	at net.minecraft.launchwrapper.LaunchClassLoader.findClass(LaunchClassLoader.java:176) [launchwrapper-1.12.jar:?]
+	at java.lang.ClassLoader.loadClass(ClassLoader.java:418) [?:1.8.0_514]
+	at java.lang.ClassLoader.loadClass(ClassLoader.java:351) [?:1.8.0_514]
+	at java.lang.Class.forName0(Native Method) ~[?:1.8.0_514]
+	at java.lang.Class.forName(Class.java:348) [?:1.8.0_514]
+	at net.minecraft.launchwrapper.Launch.launch(Launch.java:131) [launchwrapper-1.12.jar:?]
+	at net.minecraft.launchwrapper.Launch.main(Launch.java:28) [launchwrapper-1.12.jar:?]
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86) [dev-launch-injector-0.2.1+build.8.jar:?]
+Caused by: java.lang.ClassNotFoundException: The specified mixin 'atlas.mixin.viaversion' was not found
+	at org.spongepowered.asm.mixin.transformer.MixinInfo.loadMixinClass(MixinInfo.java:1170) ~[mixin-0.7.11-SNAPSHOT.jar:0.7.11-SNAPSHOT+unknown-b0.git-unknown]
+	at org.spongepowered.asm.mixin.transformer.MixinInfo.<init>(MixinInfo.java:788) ~[mixin-0.7.11-SNAPSHOT.jar:0.7.11-SNAPSHOT+unknown-b0.git-unknown]
+	... 16 more
+[34m[00:43:40][m [33m[main/WARN][m [36m(mixin)[m [0mError loading class: club/sk1er/patcher/util/fov/FovHandler (java.lang.ClassNotFoundException: The specified class 'club.sk1er.patcher.util.fov.FovHandler' was not found)
+[m[34m[00:43:40][m [32m[main/INFO][m [36m(LaunchWrapper)[m [0mLaunching wrapped minecraft {net.minecraft.client.main.Main}
+[m[34m[00:43:43][m [32m[main/INFO][m [36m(STDOUT)[m [0m[net.minecraft.client.main.Main:main:57]: Completely ignored arguments: [--mixin, mixins.atlas.json]
+[m[34m[00:43:43][m [32m[main/INFO][m [36m(Minecraft)[m [0mSetting user: Player54
+[m[34m[00:43:45][m [32m[main/INFO][m [36m(STDOUT)[m [0m[atlas.init.Initializer:<init>:5]: [Atlas] loading
+[m[34m[00:43:45][m [32m[main/INFO][m [36m(Minecraft)[m [0mLWJGL Version: 2.9.4
+[m[34m[00:43:47][m [32m[main/INFO][m [36m(FML)[m [0mCould not load splash.properties, will create a default one
+[m[34m[00:43:47][m [32m[main/INFO][m [36m(STDOUT)[m [0m[net.minecraftforge.fml.client.SplashProgress:start:246]: ---- Minecraft Crash Report ----
+// Hey, that tickles! Hehehe!
+
+Time: 1/2/27 12:43 AM
+Description: Loading screen debug info
+
+This is just a prompt for computer specs to be printed. THIS IS NOT A ERROR
+
+
+A detailed walkthrough of the error, its code path and all known details is as follows:
+---------------------------------------------------------------------------------------
+
+-- System Details --
+Details:
+	Minecraft Version: 1.8.9
+	Operating System: Linux (amd64) version 7.0.0-1020-azure
+	Java Version: 1.8.0_514, Temurin
+	Java VM Version: OpenJDK 64-Bit Server VM (mixed mode), Temurin
+	Memory: 595238992 bytes (567 MB) / 948961280 bytes (905 MB) up to 2863661056 bytes (2731 MB)
+	JVM Flags: 1 total; -Xmx3G
+	IntCache: cache: 0, tcache: 0, allocated: 0, tallocated: 0
+	FML: 
+	Loaded coremods (and transformers): 
+	GL info: ' Vendor: 'Mesa' Version: '4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5' Renderer: 'llvmpipe (LLVM 20.1.2, 256 bits)'
+[m[34m[00:43:47][m [32m[main/INFO][m [36m(FML)[m [0mMinecraftForge v11.15.1.2318 Initialized
+[m[34m[00:43:47][m [32m[main/INFO][m [36m(FML)[m [0mReplaced 229 ore recipies
+[m[34m[00:43:47][m [32m[main/INFO][m [36m(FML)[m [0mFound 0 mods from the command line. Injecting into mod discoverer
+[m[34m[00:43:47][m [32m[main/INFO][m [36m(FML)[m [0mSearching /home/runner/work/Atlas_Client/Atlas_Client/atlas/run/mods for mods
+[m[34m[00:43:49][m [31m[main/ERROR][m [36m(FML)[m [31mUnable to read a class file correctly
+[m java.lang.IllegalArgumentException: null
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:170) ~[asm-debug-all-5.0.3.jar:5.0.3]
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:153) ~[asm-debug-all-5.0.3.jar:5.0.3]
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:424) ~[asm-debug-all-5.0.3.jar:5.0.3]
+	at net.minecraftforge.fml.common.discovery.asm.ASMModParser.<init>(ASMModParser.java:52) [ASMModParser.class:?]
+	at net.minecraftforge.fml.common.discovery.JarDiscoverer.discover(JarDiscoverer.java:69) [JarDiscoverer.class:?]
+	at net.minecraftforge.fml.common.discovery.ContainerType.findMods(ContainerType.java:42) [ContainerType.class:?]
+	at net.minecraftforge.fml.common.discovery.ModCandidate.explore(ModCandidate.java:71) [ModCandidate.class:?]
+	at net.minecraftforge.fml.common.discovery.ModDiscoverer.identifyMods(ModDiscoverer.java:134) [ModDiscoverer.class:?]
+	at net.minecraftforge.fml.common.Loader.identifyMods(Loader.java:363) [Loader.class:?]
+	at net.minecraftforge.fml.common.Loader.loadMods(Loader.java:488) [Loader.class:?]
+	at net.minecraftforge.fml.client.FMLClientHandler.beginMinecraftLoading(FMLClientHandler.java:208) [FMLClientHandler.class:?]
+	at net.minecraft.client.Minecraft.startGame(Minecraft.java:417) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.run(Minecraft.java:329) [Minecraft.class:?]
+	at net.minecraft.client.main.Main.main(Main.java:124) [Main.class:?]
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[?:1.8.0_514]
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62) ~[?:1.8.0_514]
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[?:1.8.0_514]
+	at java.lang.reflect.Method.invoke(Method.java:498) ~[?:1.8.0_514]
+	at net.minecraft.launchwrapper.Launch.launch(Launch.java:135) [launchwrapper-1.12.jar:?]
+	at net.minecraft.launchwrapper.Launch.main(Launch.java:28) [launchwrapper-1.12.jar:?]
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86) [dev-launch-injector-0.2.1+build.8.jar:?]
+[34m[00:43:49][m [31m[main/ERROR][m [36m(FML)[m [31mThere was a problem reading the entry META-INF/versions/9/module-info.class in the jar /home/runner/.gradle/caches/modules-2/files-2.1/com.viaversion/viaversion/4.10.0/dd1b66ec5c13b101bd4b37ae8584172741f5a1ed/viaversion-4.10.0.jar - probably a corrupt zip
+[m net.minecraftforge.fml.common.LoaderException: java.lang.IllegalArgumentException
+
+	at net.minecraftforge.fml.common.discovery.asm.ASMModParser.<init>(ASMModParser.java:58) ~[ASMModParser.class:?]
+	at net.minecraftforge.fml.common.discovery.JarDiscoverer.discover(JarDiscoverer.java:69) [JarDiscoverer.class:?]
+	at net.minecraftforge.fml.common.discovery.ContainerType.findMods(ContainerType.java:42) [ContainerType.class:?]
+	at net.minecraftforge.fml.common.discovery.ModCandidate.explore(ModCandidate.java:71) [ModCandidate.class:?]
+	at net.minecraftforge.fml.common.discovery.ModDiscoverer.identifyMods(ModDiscoverer.java:134) [ModDiscoverer.class:?]
+	at net.minecraftforge.fml.common.Loader.identifyMods(Loader.java:363) [Loader.class:?]
+	at net.minecraftforge.fml.common.Loader.loadMods(Loader.java:488) [Loader.class:?]
+	at net.minecraftforge.fml.client.FMLClientHandler.beginMinecraftLoading(FMLClientHandler.java:208) [FMLClientHandler.class:?]
+	at net.minecraft.client.Minecraft.startGame(Minecraft.java:417) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.run(Minecraft.java:329) [Minecraft.class:?]
+	at net.minecraft.client.main.Main.main(Main.java:124) [Main.class:?]
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[?:1.8.0_514]
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62) ~[?:1.8.0_514]
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[?:1.8.0_514]
+	at java.lang.reflect.Method.invoke(Method.java:498) ~[?:1.8.0_514]
+	at net.minecraft.launchwrapper.Launch.launch(Launch.java:135) [launchwrapper-1.12.jar:?]
+	at net.minecraft.launchwrapper.Launch.main(Launch.java:28) [launchwrapper-1.12.jar:?]
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86) [dev-launch-injector-0.2.1+build.8.jar:?]
+Caused by: java.lang.IllegalArgumentException
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:170) ~[asm-debug-all-5.0.3.jar:5.0.3]
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:153) ~[asm-debug-all-5.0.3.jar:5.0.3]
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:424) ~[asm-debug-all-5.0.3.jar:5.0.3]
+	at net.minecraftforge.fml.common.discovery.asm.ASMModParser.<init>(ASMModParser.java:52) ~[ASMModParser.class:?]
+	... 17 more
+[34m[00:43:49][m [33m[main/WARN][m [36m(FML)[m [0mZip file viaversion-4.10.0.jar failed to read properly, it will be ignored
+[m net.minecraftforge.fml.common.LoaderException: java.lang.IllegalArgumentException
+
+	at net.minecraftforge.fml.common.discovery.asm.ASMModParser.<init>(ASMModParser.java:58) ~[ASMModParser.class:?]
+	at net.minecraftforge.fml.common.discovery.JarDiscoverer.discover(JarDiscoverer.java:69) [JarDiscoverer.class:?]
+	at net.minecraftforge.fml.common.discovery.ContainerType.findMods(ContainerType.java:42) [ContainerType.class:?]
+	at net.minecraftforge.fml.common.discovery.ModCandidate.explore(ModCandidate.java:71) [ModCandidate.class:?]
+	at net.minecraftforge.fml.common.discovery.ModDiscoverer.identifyMods(ModDiscoverer.java:134) [ModDiscoverer.class:?]
+	at net.minecraftforge.fml.common.Loader.identifyMods(Loader.java:363) [Loader.class:?]
+	at net.minecraftforge.fml.common.Loader.loadMods(Loader.java:488) [Loader.class:?]
+	at net.minecraftforge.fml.client.FMLClientHandler.beginMinecraftLoading(FMLClientHandler.java:208) [FMLClientHandler.class:?]
+	at net.minecraft.client.Minecraft.startGame(Minecraft.java:417) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.run(Minecraft.java:329) [Minecraft.class:?]
+	at net.minecraft.client.main.Main.main(Main.java:124) [Main.class:?]
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[?:1.8.0_514]
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62) ~[?:1.8.0_514]
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[?:1.8.0_514]
+	at java.lang.reflect.Method.invoke(Method.java:498) ~[?:1.8.0_514]
+	at net.minecraft.launchwrapper.Launch.launch(Launch.java:135) [launchwrapper-1.12.jar:?]
+	at net.minecraft.launchwrapper.Launch.main(Launch.java:28) [launchwrapper-1.12.jar:?]
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86) [dev-launch-injector-0.2.1+build.8.jar:?]
+Caused by: java.lang.IllegalArgumentException
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:170) ~[asm-debug-all-5.0.3.jar:5.0.3]
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:153) ~[asm-debug-all-5.0.3.jar:5.0.3]
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:424) ~[asm-debug-all-5.0.3.jar:5.0.3]
+	at net.minecraftforge.fml.common.discovery.asm.ASMModParser.<init>(ASMModParser.java:52) ~[ASMModParser.class:?]
+	... 17 more
+[34m[00:43:49][m [31m[main/ERROR][m [36m(FML)[m [31mUnable to read a class file correctly
+[m java.lang.IllegalArgumentException: null
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:170) ~[asm-debug-all-5.0.3.jar:5.0.3]
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:153) ~[asm-debug-all-5.0.3.jar:5.0.3]
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:424) ~[asm-debug-all-5.0.3.jar:5.0.3]
+	at net.minecraftforge.fml.common.discovery.asm.ASMModParser.<init>(ASMModParser.java:52) [ASMModParser.class:?]
+	at net.minecraftforge.fml.common.discovery.JarDiscoverer.discover(JarDiscoverer.java:69) [JarDiscoverer.class:?]
+	at net.minecraftforge.fml.common.discovery.ContainerType.findMods(ContainerType.java:42) [ContainerType.class:?]
+	at net.minecraftforge.fml.common.discovery.ModCandidate.explore(ModCandidate.java:71) [ModCandidate.class:?]
+	at net.minecraftforge.fml.common.discovery.ModDiscoverer.identifyMods(ModDiscoverer.java:134) [ModDiscoverer.class:?]
+	at net.minecraftforge.fml.common.Loader.identifyMods(Loader.java:363) [Loader.class:?]
+	at net.minecraftforge.fml.common.Loader.loadMods(Loader.java:488) [Loader.class:?]
+	at net.minecraftforge.fml.client.FMLClientHandler.beginMinecraftLoading(FMLClientHandler.java:208) [FMLClientHandler.class:?]
+	at net.minecraft.client.Minecraft.startGame(Minecraft.java:417) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.run(Minecraft.java:329) [Minecraft.class:?]
+	at net.minecraft.client.main.Main.main(Main.java:124) [Main.class:?]
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[?:1.8.0_514]
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62) ~[?:1.8.0_514]
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[?:1.8.0_514]
+	at java.lang.reflect.Method.invoke(Method.java:498) ~[?:1.8.0_514]
+	at net.minecraft.launchwrapper.Launch.launch(Launch.java:135) [launchwrapper-1.12.jar:?]
+	at net.minecraft.launchwrapper.Launch.main(Launch.java:28) [launchwrapper-1.12.jar:?]
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86) [dev-launch-injector-0.2.1+build.8.jar:?]
+[34m[00:43:49][m [31m[main/ERROR][m [36m(FML)[m [31mThere was a problem reading the entry META-INF/versions/9/module-info.class in the jar /home/runner/.gradle/caches/modules-2/files-2.1/org.yaml/snakeyaml/2.2/3af797a25458550a16bf89acc8e4ab2b7f2bfce0/snakeyaml-2.2.jar - probably a corrupt zip
+[m net.minecraftforge.fml.common.LoaderException: java.lang.IllegalArgumentException
+
+	at net.minecraftforge.fml.common.discovery.asm.ASMModParser.<init>(ASMModParser.java:58) ~[ASMModParser.class:?]
+	at net.minecraftforge.fml.common.discovery.JarDiscoverer.discover(JarDiscoverer.java:69) [JarDiscoverer.class:?]
+	at net.minecraftforge.fml.common.discovery.ContainerType.findMods(ContainerType.java:42) [ContainerType.class:?]
+	at net.minecraftforge.fml.common.discovery.ModCandidate.explore(ModCandidate.java:71) [ModCandidate.class:?]
+	at net.minecraftforge.fml.common.discovery.ModDiscoverer.identifyMods(ModDiscoverer.java:134) [ModDiscoverer.class:?]
+	at net.minecraftforge.fml.common.Loader.identifyMods(Loader.java:363) [Loader.class:?]
+	at net.minecraftforge.fml.common.Loader.loadMods(Loader.java:488) [Loader.class:?]
+	at net.minecraftforge.fml.client.FMLClientHandler.beginMinecraftLoading(FMLClientHandler.java:208) [FMLClientHandler.class:?]
+	at net.minecraft.client.Minecraft.startGame(Minecraft.java:417) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.run(Minecraft.java:329) [Minecraft.class:?]
+	at net.minecraft.client.main.Main.main(Main.java:124) [Main.class:?]
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[?:1.8.0_514]
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62) ~[?:1.8.0_514]
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[?:1.8.0_514]
+	at java.lang.reflect.Method.invoke(Method.java:498) ~[?:1.8.0_514]
+	at net.minecraft.launchwrapper.Launch.launch(Launch.java:135) [launchwrapper-1.12.jar:?]
+	at net.minecraft.launchwrapper.Launch.main(Launch.java:28) [launchwrapper-1.12.jar:?]
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86) [dev-launch-injector-0.2.1+build.8.jar:?]
+Caused by: java.lang.IllegalArgumentException
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:170) ~[asm-debug-all-5.0.3.jar:5.0.3]
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:153) ~[asm-debug-all-5.0.3.jar:5.0.3]
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:424) ~[asm-debug-all-5.0.3.jar:5.0.3]
+	at net.minecraftforge.fml.common.discovery.asm.ASMModParser.<init>(ASMModParser.java:52) ~[ASMModParser.class:?]
+	... 17 more
+[34m[00:43:49][m [33m[main/WARN][m [36m(FML)[m [0mZip file snakeyaml-2.2.jar failed to read properly, it will be ignored
+[m net.minecraftforge.fml.common.LoaderException: java.lang.IllegalArgumentException
+
+	at net.minecraftforge.fml.common.discovery.asm.ASMModParser.<init>(ASMModParser.java:58) ~[ASMModParser.class:?]
+	at net.minecraftforge.fml.common.discovery.JarDiscoverer.discover(JarDiscoverer.java:69) [JarDiscoverer.class:?]
+	at net.minecraftforge.fml.common.discovery.ContainerType.findMods(ContainerType.java:42) [ContainerType.class:?]
+	at net.minecraftforge.fml.common.discovery.ModCandidate.explore(ModCandidate.java:71) [ModCandidate.class:?]
+	at net.minecraftforge.fml.common.discovery.ModDiscoverer.identifyMods(ModDiscoverer.java:134) [ModDiscoverer.class:?]
+	at net.minecraftforge.fml.common.Loader.identifyMods(Loader.java:363) [Loader.class:?]
+	at net.minecraftforge.fml.common.Loader.loadMods(Loader.java:488) [Loader.class:?]
+	at net.minecraftforge.fml.client.FMLClientHandler.beginMinecraftLoading(FMLClientHandler.java:208) [FMLClientHandler.class:?]
+	at net.minecraft.client.Minecraft.startGame(Minecraft.java:417) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.run(Minecraft.java:329) [Minecraft.class:?]
+	at net.minecraft.client.main.Main.main(Main.java:124) [Main.class:?]
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[?:1.8.0_514]
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62) ~[?:1.8.0_514]
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[?:1.8.0_514]
+	at java.lang.reflect.Method.invoke(Method.java:498) ~[?:1.8.0_514]
+	at net.minecraft.launchwrapper.Launch.launch(Launch.java:135) [launchwrapper-1.12.jar:?]
+	at net.minecraft.launchwrapper.Launch.main(Launch.java:28) [launchwrapper-1.12.jar:?]
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86) [dev-launch-injector-0.2.1+build.8.jar:?]
+Caused by: java.lang.IllegalArgumentException
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:170) ~[asm-debug-all-5.0.3.jar:5.0.3]
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:153) ~[asm-debug-all-5.0.3.jar:5.0.3]
+	at org.objectweb.asm.ClassReader.<init>(ClassReader.java:424) ~[asm-debug-all-5.0.3.jar:5.0.3]
+	at net.minecraftforge.fml.common.discovery.asm.ASMModParser.<init>(ASMModParser.java:52) ~[ASMModParser.class:?]
+	... 17 more
+[34m[00:43:49][m [32m[main/INFO][m [36m(FML)[m [0mForge Mod Loader has identified 3 mods to load
+[m[34m[00:43:50][m [32m[main/INFO][m [36m(FML)[m [0mAttempting connection with missing mods [mcp, FML, Forge] at CLIENT
+[m[34m[00:43:50][m [32m[main/INFO][m [36m(FML)[m [0mAttempting connection with missing mods [mcp, FML, Forge] at SERVER
+[m[34m[00:43:50][m [32m[main/INFO][m [36m(Minecraft)[m [0mReloading ResourceManager: Default, FMLFileResourcePack:Forge Mod Loader, FMLFileResourcePack:Minecraft Forge
+[m[34m[00:43:50][m [32m[main/INFO][m [36m(FML)[m [0mProcessing ObjectHolder annotations
+[m[34m[00:43:50][m [32m[main/INFO][m [36m(FML)[m [0mFound 384 ObjectHolder annotations
+[m[34m[00:43:50][m [32m[main/INFO][m [36m(FML)[m [0mIdentifying ItemStackHolder annotations
+[m[34m[00:43:50][m [32m[main/INFO][m [36m(FML)[m [0mFound 0 ItemStackHolder annotations
+[m[34m[00:43:50][m [32m[main/INFO][m [36m(FML)[m [0mConfigured a dormant chunk cache size of 0
+[m[34m[00:43:50][m [32m[main/INFO][m [36m(FML)[m [0mApplying holder lookups
+[m[34m[00:43:50][m [32m[Forge Version Check/INFO][m [36m(ForgeVersionCheck)[m [0m[Forge] Starting version check at http://files.minecraftforge.net/maven/net/minecraftforge/forge/promotions_slim.json
+[m[34m[00:43:50][m [32m[main/INFO][m [36m(FML)[m [0mHolder lookups applied
+[m[34m[00:43:50][m [32m[main/INFO][m [36m(FML)[m [0mInjecting itemstacks
+[m[34m[00:43:50][m [32m[main/INFO][m [36m(FML)[m [0mItemstack injection complete
+[m[34m[00:43:50][m [32m[main/INFO][m [36m(STDOUT)[m [0m[tv.twitch.StandardCoreAPI:<init>:16]: If on Windows, make sure to provide all of the necessary dll's as specified in the twitchsdk README. Also, make sure to set the PATH environment variable to point to the directory containing the dll's.
+[m[34m[00:43:50][m [31m[main/ERROR][m [36m(Minecraft)[m [31mCouldn't initialize twitch stream
+[m[34m[00:43:50][m [32m[Sound Library Loader/INFO][m [36m(Minecraft)[m [0mStarting up SoundSystem...
+[m[34m[00:43:50][m [32m[Thread-5/INFO][m [36m(Minecraft)[m [0mInitializing LWJGL OpenAL
+[m[34m[00:43:50][m [32m[Thread-5/INFO][m [36m(Minecraft)[m [0m(The LWJGL binding of OpenAL.  For more information, see http://www.lwjgl.org)
+[mALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+AL lib: (EE) alsa_open_playback: Could not open playback device 'default': No such file or directory
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+AL lib: (EE) alsa_open_playback: Could not open playback device 'default': No such file or directory
+[34m[00:43:51][m [31m[Thread-5/ERROR][m [36m(Minecraft)[m [31mError in class 'LibraryLWJGLOpenAL'
+[m[34m[00:43:51][m [31m[Thread-5/ERROR][m [36m(Minecraft)[m [31mUnable to initialize OpenAL.  Probable cause: OpenAL not supported.
+[m[34m[00:43:51][m [33m[Thread-5/WARN][m [36m(Minecraft)[m [0mERROR MESSAGE:
+[m[34m[00:43:51][m [32m[Thread-5/INFO][m [36m(Minecraft)[m [0mCould not locate OpenAL library.
+[m[34m[00:43:51][m [33m[Thread-5/WARN][m [36m(Minecraft)[m [0mSTACK TRACE:
+[m[34m[00:43:51][m [32m[Thread-5/INFO][m [36m(Minecraft)[m [0morg.lwjgl.openal.AL.create(AL.java:156)
+[m[34m[00:43:51][m [32m[Thread-5/INFO][m [36m(Minecraft)[m [0morg.lwjgl.openal.AL.create(AL.java:102)
+[m[34m[00:43:51][m [32m[Thread-5/INFO][m [36m(Minecraft)[m [0morg.lwjgl.openal.AL.create(AL.java:206)
+[m[34m[00:43:51][m [32m[Thread-5/INFO][m [36m(Minecraft)[m [0mpaulscode.sound.libraries.LibraryLWJGLOpenAL.init(LibraryLWJGLOpenAL.java:164)
+[m[34m[00:43:51][m [32m[Thread-5/INFO][m [36m(Minecraft)[m [0mpaulscode.sound.SoundSystem.CommandNewLibrary(SoundSystem.java:1576)
+[m[34m[00:43:51][m [32m[Thread-5/INFO][m [36m(Minecraft)[m [0mpaulscode.sound.SoundSystem.CommandQueue(SoundSystem.java:2572)
+[m[34m[00:43:51][m [32m[Thread-5/INFO][m [36m(Minecraft)[m [0mpaulscode.sound.CommandThread.run(CommandThread.java:121)
+[m[34m[00:43:51][m [33m[Sound Library Loader/WARN][m [36m(Minecraft)[m [0mERROR MESSAGE:
+[m[34m[00:43:51][m [32m[Sound Library Loader/INFO][m [36m(Minecraft)[m [0mCould not locate OpenAL library.
+[m[34m[00:43:51][m [32m[Sound Library Loader/INFO][m [36m(Minecraft)[m [0mStarting up SoundSystem...
+[m[34m[00:43:51][m [32m[Thread-7/INFO][m [36m(Minecraft)[m [0mSwitching to No Sound
+[m[34m[00:43:51][m [32m[Thread-7/INFO][m [36m(Minecraft)[m [0m(Silent Mode)
+[m[34m[00:43:51][m [32m[Sound Library Loader/INFO][m [36m(Minecraft)[m [0mSound engine started
+[m[34m[00:43:53][m [32m[main/INFO][m [36m(FML)[m [0mMax texture size: 16384
+[m[34m[00:43:53][m [32m[main/INFO][m [36m(Minecraft)[m [0mCreated: 16x16 textures-atlas
+[m[34m[00:43:54][m [32m[main/INFO][m [36m(FML)[m [0mInjecting itemstacks
+[m[34m[00:43:54][m [32m[main/INFO][m [36m(FML)[m [0mItemstack injection complete
+[m[34m[00:43:55][m [32m[main/INFO][m [36m(FML)[m [0mForge Mod Loader has successfully loaded 3 mods
+[m[34m[00:43:55][m [32m[main/INFO][m [36m(Minecraft)[m [0mReloading ResourceManager: Default, FMLFileResourcePack:Forge Mod Loader, FMLFileResourcePack:Minecraft Forge
+[m[34m[00:43:55][m [32m[main/INFO][m [36m(Minecraft)[m [0mSoundSystem shutting down...
+[m[34m[00:43:55][m [33m[main/WARN][m [36m(Minecraft)[m [0mAuthor: Paul Lamb, www.paulscode.com
+[m[34m[00:43:55][m [32m[Sound Library Loader/INFO][m [36m(Minecraft)[m [0mStarting up SoundSystem...
+[m[34m[00:43:55][m [32m[Thread-9/INFO][m [36m(Minecraft)[m [0mInitializing LWJGL OpenAL
+[m[34m[00:43:55][m [32m[Thread-9/INFO][m [36m(Minecraft)[m [0m(The LWJGL binding of OpenAL.  For more information, see http://www.lwjgl.org)
+[mALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+AL lib: (EE) alsa_open_playback: Could not open playback device 'default': No such file or directory
+ALSA lib confmisc.c:855:(parse_card) cannot find card '0'
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_card_inum returned error: No such file or directory
+ALSA lib confmisc.c:422:(snd_func_concat) error evaluating strings
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_concat returned error: No such file or directory
+ALSA lib confmisc.c:1342:(snd_func_refer) error evaluating name
+ALSA lib conf.c:5208:(_snd_config_evaluate) function snd_func_refer returned error: No such file or directory
+ALSA lib conf.c:5731:(snd_config_expand) Evaluate error: No such file or directory
+ALSA lib pcm.c:2721:(snd_pcm_open_noupdate) Unknown PCM default
+AL lib: (EE) alsa_open_playback: Could not open playback device 'default': No such file or directory
+[34m[00:43:55][m [31m[Thread-9/ERROR][m [36m(Minecraft)[m [31mError in class 'LibraryLWJGLOpenAL'
+[m[34m[00:43:55][m [31m[Thread-9/ERROR][m [36m(Minecraft)[m [31mUnable to initialize OpenAL.  Probable cause: OpenAL not supported.
+[m[34m[00:43:55][m [33m[Thread-9/WARN][m [36m(Minecraft)[m [0mERROR MESSAGE:
+[m[34m[00:43:55][m [32m[Thread-9/INFO][m [36m(Minecraft)[m [0mCould not locate OpenAL library.
+[m[34m[00:43:55][m [33m[Thread-9/WARN][m [36m(Minecraft)[m [0mSTACK TRACE:
+[m[34m[00:43:55][m [32m[Thread-9/INFO][m [36m(Minecraft)[m [0morg.lwjgl.openal.AL.create(AL.java:156)
+[m[34m[00:43:55][m [32m[Thread-9/INFO][m [36m(Minecraft)[m [0morg.lwjgl.openal.AL.create(AL.java:102)
+[m[34m[00:43:55][m [32m[Thread-9/INFO][m [36m(Minecraft)[m [0morg.lwjgl.openal.AL.create(AL.java:206)
+[m[34m[00:43:55][m [32m[Thread-9/INFO][m [36m(Minecraft)[m [0mpaulscode.sound.libraries.LibraryLWJGLOpenAL.init(LibraryLWJGLOpenAL.java:164)
+[m[34m[00:43:55][m [32m[Thread-9/INFO][m [36m(Minecraft)[m [0mpaulscode.sound.SoundSystem.CommandNewLibrary(SoundSystem.java:1576)
+[m[34m[00:43:55][m [32m[Thread-9/INFO][m [36m(Minecraft)[m [0mpaulscode.sound.SoundSystem.CommandQueue(SoundSystem.java:2572)
+[m[34m[00:43:55][m [32m[Thread-9/INFO][m [36m(Minecraft)[m [0mpaulscode.sound.CommandThread.run(CommandThread.java:121)
+[m[34m[00:43:55][m [33m[Sound Library Loader/WARN][m [36m(Minecraft)[m [0mERROR MESSAGE:
+[m[34m[00:43:55][m [32m[Sound Library Loader/INFO][m [36m(Minecraft)[m [0mCould not locate OpenAL library.
+[m[34m[00:43:55][m [32m[Sound Library Loader/INFO][m [36m(Minecraft)[m [0mStarting up SoundSystem...
+[m[34m[00:43:56][m [32m[Thread-11/INFO][m [36m(Minecraft)[m [0mSwitching to No Sound
+[m[34m[00:43:56][m [32m[Thread-11/INFO][m [36m(Minecraft)[m [0m(Silent Mode)
+[m[34m[00:43:56][m [32m[Sound Library Loader/INFO][m [36m(Minecraft)[m [0mSound engine started
+[m[34m[00:43:56][m [32m[main/INFO][m [36m(FML)[m [0mMax texture size: 16384
+[m[34m[00:43:57][m [32m[main/INFO][m [36m(Minecraft)[m [0mCreated: 512x512 textures-atlas
+[m[34m[00:43:58][m [32m[main/INFO][m [36m(STDOUT)[m [0m[atlas.util.render.MobileSafe:detect:73]: [Atlas] mobile-safe: not detected, desktop GL [llvmpipe (LLVM 20.1.2, 256 bits) | 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5]
+[m[34m[00:44:00][m [31m[main/ERROR][m [36m(FML)[m [31mUnable to determine registrant mod for atlas.nickresolver.NametagRenderer@3bad01ee. This is a critical error and should be impossible
+[m java.lang.Throwable: null
+	at net.minecraftforge.fml.common.eventhandler.EventBus.register(EventBus.java:55) [EventBus.class:?]
+	at atlas.nickresolver.NicknameResolver.installHosted(NicknameResolver.java:80) [NicknameResolver.class:?]
+	at atlas.module.modules.Denick.install(Denick.java:44) [Denick.class:?]
+	at atlas.Atlas.init(Atlas.java:240) [Atlas.class:?]
+	at atlas.Atlas.<init>(Atlas.java:48) [Atlas.class:?]
+	at net.minecraft.client.Minecraft.handler$postStartGame$zbh000(Minecraft.java:3658) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.startGame(Minecraft.java:529) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.run(Minecraft.java:329) [Minecraft.class:?]
+	at net.minecraft.client.main.Main.main(Main.java:124) [Main.class:?]
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[?:1.8.0_514]
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62) ~[?:1.8.0_514]
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[?:1.8.0_514]
+	at java.lang.reflect.Method.invoke(Method.java:498) ~[?:1.8.0_514]
+	at net.minecraft.launchwrapper.Launch.launch(Launch.java:135) [launchwrapper-1.12.jar:?]
+	at net.minecraft.launchwrapper.Launch.main(Launch.java:28) [launchwrapper-1.12.jar:?]
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86) [dev-launch-injector-0.2.1+build.8.jar:?]
+[34m[00:44:00][m [31m[main/ERROR][m [36m(FML)[m [31mUnable to determine registrant mod for atlas.nickresolver.ChatAnnotator@264f5eda. This is a critical error and should be impossible
+[m java.lang.Throwable: null
+	at net.minecraftforge.fml.common.eventhandler.EventBus.register(EventBus.java:55) [EventBus.class:?]
+	at atlas.nickresolver.NicknameResolver.finishInstall(NicknameResolver.java:86) [NicknameResolver.class:?]
+	at atlas.nickresolver.NicknameResolver.installHosted(NicknameResolver.java:82) [NicknameResolver.class:?]
+	at atlas.module.modules.Denick.install(Denick.java:44) [Denick.class:?]
+	at atlas.Atlas.init(Atlas.java:240) [Atlas.class:?]
+	at atlas.Atlas.<init>(Atlas.java:48) [Atlas.class:?]
+	at net.minecraft.client.Minecraft.handler$postStartGame$zbh000(Minecraft.java:3658) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.startGame(Minecraft.java:529) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.run(Minecraft.java:329) [Minecraft.class:?]
+	at net.minecraft.client.main.Main.main(Main.java:124) [Main.class:?]
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[?:1.8.0_514]
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62) ~[?:1.8.0_514]
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[?:1.8.0_514]
+	at java.lang.reflect.Method.invoke(Method.java:498) ~[?:1.8.0_514]
+	at net.minecraft.launchwrapper.Launch.launch(Launch.java:135) [launchwrapper-1.12.jar:?]
+	at net.minecraft.launchwrapper.Launch.main(Launch.java:28) [launchwrapper-1.12.jar:?]
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86) [dev-launch-injector-0.2.1+build.8.jar:?]
+[34m[00:44:00][m [31m[main/ERROR][m [36m(FML)[m [31mUnable to determine registrant mod for atlas.nickresolver.NicknameResolver@31fc2a08. This is a critical error and should be impossible
+[m java.lang.Throwable: null
+	at net.minecraftforge.fml.common.eventhandler.EventBus.register(EventBus.java:55) [EventBus.class:?]
+	at atlas.nickresolver.NicknameResolver.finishInstall(NicknameResolver.java:87) [NicknameResolver.class:?]
+	at atlas.nickresolver.NicknameResolver.installHosted(NicknameResolver.java:82) [NicknameResolver.class:?]
+	at atlas.module.modules.Denick.install(Denick.java:44) [Denick.class:?]
+	at atlas.Atlas.init(Atlas.java:240) [Atlas.class:?]
+	at atlas.Atlas.<init>(Atlas.java:48) [Atlas.class:?]
+	at net.minecraft.client.Minecraft.handler$postStartGame$zbh000(Minecraft.java:3658) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.startGame(Minecraft.java:529) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.run(Minecraft.java:329) [Minecraft.class:?]
+	at net.minecraft.client.main.Main.main(Main.java:124) [Main.class:?]
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[?:1.8.0_514]
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62) ~[?:1.8.0_514]
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[?:1.8.0_514]
+	at java.lang.reflect.Method.invoke(Method.java:498) ~[?:1.8.0_514]
+	at net.minecraft.launchwrapper.Launch.launch(Launch.java:135) [launchwrapper-1.12.jar:?]
+	at net.minecraft.launchwrapper.Launch.main(Launch.java:28) [launchwrapper-1.12.jar:?]
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86) [dev-launch-injector-0.2.1+build.8.jar:?]
+[34m[00:44:00][m [32m[main/INFO][m [36m(NicknameResolver)[m [0mNicknameResolver installed (0 cached identities)
+[m[34m[00:44:00][m [31m[main/ERROR][m [36m(FML)[m [31mUnable to determine registrant mod for atlas.module.modules.MommyIsHere@7bc6a1ae. This is a critical error and should be impossible
+[m java.lang.Throwable: null
+	at net.minecraftforge.fml.common.eventhandler.EventBus.register(EventBus.java:55) [EventBus.class:?]
+	at atlas.module.modules.MommyIsHere.<init>(MommyIsHere.java:80) [MommyIsHere.class:?]
+	at atlas.Atlas.init(Atlas.java:263) [Atlas.class:?]
+	at atlas.Atlas.<init>(Atlas.java:48) [Atlas.class:?]
+	at net.minecraft.client.Minecraft.handler$postStartGame$zbh000(Minecraft.java:3658) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.startGame(Minecraft.java:529) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.run(Minecraft.java:329) [Minecraft.class:?]
+	at net.minecraft.client.main.Main.main(Main.java:124) [Main.class:?]
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[?:1.8.0_514]
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62) ~[?:1.8.0_514]
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[?:1.8.0_514]
+	at java.lang.reflect.Method.invoke(Method.java:498) ~[?:1.8.0_514]
+	at net.minecraft.launchwrapper.Launch.launch(Launch.java:135) [launchwrapper-1.12.jar:?]
+	at net.minecraft.launchwrapper.Launch.main(Launch.java:28) [launchwrapper-1.12.jar:?]
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86) [dev-launch-injector-0.2.1+build.8.jar:?]
+[34m[00:44:01][m [31m[main/ERROR][m [36m(LaunchWrapper)[m [31mThe jar file /home/runner/.gradle/caches/modules-2/files-2.1/net.java.jinput/jinput/2.0.5/39c7796b469a600f72380316f6b1f11db6c2c7c4/jinput-2.0.5.jar has a security seal for path net.java.games.input, but that path is defined and not secure
+[m[34m[00:44:01][m [31m[main/ERROR][m [36m(LaunchWrapper)[m [31mThe jar file /home/runner/.gradle/caches/modules-2/files-2.1/net.java.jinput/jinput/2.0.5/39c7796b469a600f72380316f6b1f11db6c2c7c4/jinput-2.0.5.jar has a security seal for path net.java.games.input, but that path is defined and not secure
+[m[34m[00:44:01][m [31m[main/ERROR][m [36m(LaunchWrapper)[m [31mThe jar file /home/runner/.gradle/caches/modules-2/files-2.1/net.java.jinput/jinput/2.0.5/39c7796b469a600f72380316f6b1f11db6c2c7c4/jinput-2.0.5.jar has a security seal for path net.java.games.input, but that path is defined and not secure
+[m[34m[00:44:01][m [31m[main/ERROR][m [36m(FML)[m [31mUnable to determine registrant mod for atlas.script.ScriptDispatcher@5f9b4406. This is a critical error and should be impossible
+[m java.lang.Throwable: null
+	at net.minecraftforge.fml.common.eventhandler.EventBus.register(EventBus.java:55) [EventBus.class:?]
+	at atlas.Atlas.init(Atlas.java:387) [Atlas.class:?]
+	at atlas.Atlas.<init>(Atlas.java:48) [Atlas.class:?]
+	at net.minecraft.client.Minecraft.handler$postStartGame$zbh000(Minecraft.java:3658) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.startGame(Minecraft.java:529) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.run(Minecraft.java:329) [Minecraft.class:?]
+	at net.minecraft.client.main.Main.main(Main.java:124) [Main.class:?]
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[?:1.8.0_514]
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62) ~[?:1.8.0_514]
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[?:1.8.0_514]
+	at java.lang.reflect.Method.invoke(Method.java:498) ~[?:1.8.0_514]
+	at net.minecraft.launchwrapper.Launch.launch(Launch.java:135) [launchwrapper-1.12.jar:?]
+	at net.minecraft.launchwrapper.Launch.main(Launch.java:28) [launchwrapper-1.12.jar:?]
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86) [dev-launch-injector-0.2.1+build.8.jar:?]
+[34m[00:44:01][m [32m[main/INFO][m [36m(Minecraft)[m [0mCreated: default.json
+[mSuccessfully created atlas.accounts.json![34m[00:44:02][m [32m[Via-Mappingloader-0/INFO][m [36m(ViaLoadingBase)[m [0mLoading block connection mappings ...
+[m[34m[00:44:03][m [32m[main/INFO][m [36m(ViaLoadingBase)[m [0mLoaded Platform ViaVersion
+[m[34m[00:44:03][m [32m[main/INFO][m [36m(ViaLoadingBase)[m [0mLoading translations...
+[m[34m[00:44:03][m [32m[main/INFO][m [36m(ViaLoadingBase)[m [0mRegistering protocols...
+[m[34m[00:44:03][m [32m[main/INFO][m [36m(ViaLoadingBase)[m [0mLoaded Platform ViaBackwards
+[m[34m[00:44:03][m [32m[main/INFO][m [36m(ViaLoadingBase)[m [0mRegistering protocols...
+[m[34m[00:44:04][m [32m[main/INFO][m [36m(ViaLoadingBase)[m [0mLoaded Platform ViaRewind
+[m[34m[00:44:04][m [32m[main/INFO][m [36m(ViaLoadingBase)[m [0mViaVersion detected lowest supported version by the proxy: 1.7.2-1.7.5 (4)
+[m[34m[00:44:04][m [32m[main/INFO][m [36m(ViaLoadingBase)[m [0mHighest supported version by the proxy: 1.20.5-1.20.6 (766)
+[m[34m[00:44:04][m [33m[Via Async Task 1/WARN][m [36m(ViaLoadingBase)[m [0mCould not check for updates, check your connection.
+[m[34m[00:44:04][m [33m[main/WARN][m [36m(ViaLoadingBase)[m [0mYou are running an outdated Java version, please update it to at least Java 17 (your version is 1.8.0_514).
+[m[34m[00:44:04][m [33m[main/WARN][m [36m(ViaLoadingBase)[m [0mStarting with Minecraft 1.21, ViaVersion will no longer officially be compatible with this version of Java, only offering unsupported compatibility builds.
+[m[34m[00:44:04][m [32m[Via Async Scheduler 0/INFO][m [36m(ViaLoadingBase)[m [0mFinished mapping loading, shutting down loader executor!
+[m[34m[00:44:04][m [32m[main/INFO][m [36m(ViaLoadingBase)[m [0mViaLoadingBase has loaded 3/3 platforms
+[m[34m[00:44:04][m [31m[main/ERROR][m [36m(FML)[m [31mUnable to determine registrant mod for atlas.ui.impl.clickgui.atlas.ShotDriver@282f18d1. This is a critical error and should be impossible
+[m java.lang.Throwable: null
+	at net.minecraftforge.fml.common.eventhandler.EventBus.register(EventBus.java:55) [EventBus.class:?]
+	at atlas.ui.impl.clickgui.atlas.ShotDriver.install(ShotDriver.java:58) [ShotDriver.class:?]
+	at atlas.Atlas.init(Atlas.java:443) [Atlas.class:?]
+	at atlas.Atlas.<init>(Atlas.java:48) [Atlas.class:?]
+	at net.minecraft.client.Minecraft.handler$postStartGame$zbh000(Minecraft.java:3658) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.startGame(Minecraft.java:529) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.run(Minecraft.java:329) [Minecraft.class:?]
+	at net.minecraft.client.main.Main.main(Main.java:124) [Main.class:?]
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[?:1.8.0_514]
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62) ~[?:1.8.0_514]
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[?:1.8.0_514]
+	at java.lang.reflect.Method.invoke(Method.java:498) ~[?:1.8.0_514]
+	at net.minecraft.launchwrapper.Launch.launch(Launch.java:135) [launchwrapper-1.12.jar:?]
+	at net.minecraft.launchwrapper.Launch.main(Launch.java:28) [launchwrapper-1.12.jar:?]
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86) [dev-launch-injector-0.2.1+build.8.jar:?]
+[34m[00:44:04][m [31m[main/ERROR][m [36m(FML)[m [31mUnable to determine registrant mod for atlas.ui.impl.clickgui.atlas.ShotDriver@373bfbf6. This is a critical error and should be impossible
+[m java.lang.Throwable: null
+	at net.minecraftforge.fml.common.eventhandler.EventBus.register(EventBus.java:55) [EventBus.class:?]
+	at atlas.ui.impl.clickgui.atlas.ShotDriver.install(ShotDriver.java:59) [ShotDriver.class:?]
+	at atlas.Atlas.init(Atlas.java:443) [Atlas.class:?]
+	at atlas.Atlas.<init>(Atlas.java:48) [Atlas.class:?]
+	at net.minecraft.client.Minecraft.handler$postStartGame$zbh000(Minecraft.java:3658) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.startGame(Minecraft.java:529) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.run(Minecraft.java:329) [Minecraft.class:?]
+	at net.minecraft.client.main.Main.main(Main.java:124) [Main.class:?]
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[?:1.8.0_514]
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62) ~[?:1.8.0_514]
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[?:1.8.0_514]
+	at java.lang.reflect.Method.invoke(Method.java:498) ~[?:1.8.0_514]
+	at net.minecraft.launchwrapper.Launch.launch(Launch.java:135) [launchwrapper-1.12.jar:?]
+	at net.minecraft.launchwrapper.Launch.main(Launch.java:28) [launchwrapper-1.12.jar:?]
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86) [dev-launch-injector-0.2.1+build.8.jar:?]
+[34m[00:44:04][m [31m[main/ERROR][m [36m(Minecraft)[m [31m########## GL ERROR ##########
+[m[34m[00:44:04][m [31m[main/ERROR][m [36m(Minecraft)[m [31m@ Pre render
+[m[34m[00:44:04][m [31m[main/ERROR][m [36m(Minecraft)[m [31m1281: Invalid value
+[m[34m[00:44:05][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:say:112]: [shot] renderer llvmpipe (LLVM 20.1.2, 256 bits) / 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5
+[m[34m[00:44:06][m [32m[Server thread/INFO][m [36m(Minecraft)[m [0mStarting integrated minecraft server version 1.8.9
+[m[34m[00:44:06][m [32m[Server thread/INFO][m [36m(Minecraft)[m [0mGenerating keypair
+[m[34m[00:44:06][m [32m[Server thread/INFO][m [36m(Minecraft)[m [0mConverting map!
+[m[34m[00:44:06][m [32m[Server thread/INFO][m [36m(Minecraft)[m [0mScanning folders...
+[m[34m[00:44:06][m [32m[Server thread/INFO][m [36m(Minecraft)[m [0mTotal conversion count is 0
+[m[34m[00:44:06][m [32m[Server thread/INFO][m [36m(FML)[m [0mInjecting existing block and item data into this server instance
+[m[34m[00:44:06][m [32m[Server thread/INFO][m [36m(FML)[m [0mApplying holder lookups
+[m[34m[00:44:06][m [32m[Server thread/INFO][m [36m(FML)[m [0mHolder lookups applied
+[m[34m[00:44:06][m [32m[Server thread/INFO][m [36m(FML)[m [0mLoading dimension 0 (shot) (net.minecraft.server.integrated.IntegratedServer@6a7c3f93)
+[m[34m[00:44:07][m [32m[Server thread/INFO][m [36m(FML)[m [0mLoading dimension 1 (shot) (net.minecraft.server.integrated.IntegratedServer@6a7c3f93)
+[m[34m[00:44:07][m [32m[Server thread/INFO][m [36m(FML)[m [0mLoading dimension -1 (shot) (net.minecraft.server.integrated.IntegratedServer@6a7c3f93)
+[m[34m[00:44:07][m [32m[Server thread/INFO][m [36m(Minecraft)[m [0mPreparing start region for level 0
+[m[34m[00:44:07][m [32m[Server thread/INFO][m [36m(Minecraft)[m [0mChanging view distance to 3, from 10
+[m[34m[00:44:08][m [33m[main/WARN][m [36m(Minecraft)[m [0mCouldn't look up profile properties for com.mojang.authlib.GameProfile@48b9b060[id=588419cf-d7d5-3f7b-8fe7-89996b3b7551,name=Player54,properties={},legacy=false]
+[m com.mojang.authlib.exceptions.AuthenticationUnavailableException: Cannot contact authentication server
+	at com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService.makeRequest(YggdrasilAuthenticationService.java:71) ~[YggdrasilAuthenticationService.class:?]
+	at com.mojang.authlib.yggdrasil.YggdrasilMinecraftSessionService.fillGameProfile(YggdrasilMinecraftSessionService.java:175) [YggdrasilMinecraftSessionService.class:?]
+	at com.mojang.authlib.yggdrasil.YggdrasilMinecraftSessionService.fillProfileProperties(YggdrasilMinecraftSessionService.java:168) [YggdrasilMinecraftSessionService.class:?]
+	at net.minecraft.client.Minecraft.launchIntegratedServer(Minecraft.java:2230) [Minecraft.class:?]
+	at atlas.ui.impl.clickgui.atlas.ShotDriver$18.run(ShotDriver.java:358) [ShotDriver$18.class:?]
+	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:511) [?:1.8.0_514]
+	at java.util.concurrent.FutureTask.run(FutureTask.java:266) [?:1.8.0_514]
+	at net.minecraft.util.Util.runTask(Util.java:44) [Util.class:?]
+	at net.minecraft.client.Minecraft.runGameLoop(Minecraft.java:1014) [Minecraft.class:?]
+	at net.minecraft.client.Minecraft.run(Minecraft.java:349) [Minecraft.class:?]
+	at net.minecraft.client.main.Main.main(Main.java:124) [Main.class:?]
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method) ~[?:1.8.0_514]
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62) ~[?:1.8.0_514]
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43) ~[?:1.8.0_514]
+	at java.lang.reflect.Method.invoke(Method.java:498) ~[?:1.8.0_514]
+	at net.minecraft.launchwrapper.Launch.launch(Launch.java:135) [launchwrapper-1.12.jar:?]
+	at net.minecraft.launchwrapper.Launch.main(Launch.java:28) [launchwrapper-1.12.jar:?]
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86) [dev-launch-injector-0.2.1+build.8.jar:?]
+Caused by: java.net.UnknownHostException: sessionserver.mojang.com
+	at java.net.AbstractPlainSocketImpl.connect(AbstractPlainSocketImpl.java:184) ~[?:1.8.0_514]
+	at java.net.SocksSocketImpl.connect(SocksSocketImpl.java:405) ~[?:1.8.0_514]
+	at java.net.Socket.connect(Socket.java:607) ~[?:1.8.0_514]
+	at sun.security.ssl.SSLSocketImpl.connect(SSLSocketImpl.java:303) ~[?:1.8.0_514]
+	at sun.net.NetworkClient.doConnect(NetworkClient.java:175) ~[?:1.8.0_514]
+	at sun.net.www.http.HttpClient.openServer(HttpClient.java:473) ~[?:1.8.0_514]
+	at sun.net.www.http.HttpClient.openServer(HttpClient.java:568) ~[?:1.8.0_514]
+	at sun.net.www.protocol.https.HttpsClient.<init>(HttpsClient.java:264) ~[?:1.8.0_514]
+	at sun.net.www.protocol.https.HttpsClient.New(HttpsClient.java:367) ~[?:1.8.0_514]
+	at sun.net.www.protocol.https.AbstractDelegateHttpsURLConnection.getNewHttpClient(AbstractDelegateHttpsURLConnection.java:203) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection.plainConnect0(HttpURLConnection.java:1227) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection$6.run(HttpURLConnection.java:1066) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection$6.run(HttpURLConnection.java:1064) ~[?:1.8.0_514]
+	at java.security.AccessController.doPrivileged(Native Method) ~[?:1.8.0_514]
+	at java.security.AccessController.doPrivilegedWithCombiner(AccessController.java:784) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection.plainConnect(HttpURLConnection.java:1063) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection.connect(HttpURLConnection.java:1010) ~[?:1.8.0_514]
+	at sun.net.www.protocol.https.AbstractDelegateHttpsURLConnection.connect(AbstractDelegateHttpsURLConnection.java:189) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection.getInputStream0(HttpURLConnection.java:1591) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection.access$200(HttpURLConnection.java:94) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection$9.run(HttpURLConnection.java:1512) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection$9.run(HttpURLConnection.java:1510) ~[?:1.8.0_514]
+	at java.security.AccessController.doPrivileged(Native Method) ~[?:1.8.0_514]
+	at java.security.AccessController.doPrivilegedWithCombiner(AccessController.java:784) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection.getInputStream(HttpURLConnection.java:1509) ~[?:1.8.0_514]
+	at sun.net.www.protocol.https.HttpsURLConnectionImpl.getInputStream(HttpsURLConnectionImpl.java:268) ~[?:1.8.0_514]
+	at com.mojang.authlib.HttpAuthenticationService.performGetRequest(HttpAuthenticationService.java:126) ~[HttpAuthenticationService.class:?]
+	at com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService.makeRequest(YggdrasilAuthenticationService.java:54) ~[YggdrasilAuthenticationService.class:?]
+	... 17 more
+[34m[00:44:08][m [32m[Netty Local Client IO #0/INFO][m [36m(FML)[m [0mServer protocol version 2
+[m[34m[00:44:08][m [32m[Netty Server IO #1/INFO][m [36m(FML)[m [0mClient protocol version 2
+[m[34m[00:44:08][m [32m[Netty Server IO #1/INFO][m [36m(FML)[m [0mClient attempting to join with 3 mods : FML@8.0.99.99,Forge@11.15.1.2318,mcp@9.19
+[m[34m[00:44:08][m [32m[Netty Local Client IO #0/INFO][m [36m(FML)[m [0m[Netty Local Client IO #0] Client side modded connection established
+[m[34m[00:44:08][m [32m[Server thread/INFO][m [36m(FML)[m [0m[Server thread] Server side modded connection established
+[m[34m[00:44:08][m [32m[Server thread/INFO][m [36m(Minecraft)[m [0mPlayer54[local:E:512660b8] logged in with entity id 0 at (1225.5, 4.0, 829.5)
+[m[34m[00:44:08][m [32m[Server thread/INFO][m [36m(Minecraft)[m [0mPlayer54 joined the game
+[m[34m[00:44:09][m [32m[Server thread/INFO][m [36m(Minecraft)[m [0mSaving and pausing game...
+[m[34m[00:44:09][m [32m[Server thread/INFO][m [36m(Minecraft)[m [0mSaving chunks for level 'shot'/Overworld
+[m[34m[00:44:09][m [32m[main/INFO][m [36m(Minecraft)[m [0m[CHAT] [Atlas] Help train SpeedBlocker's prediction? Atlas would send anonymous movement numbers (distance, speed, direction keys, how far the prediction was off) of players near you. No names, no server, no coordinates, no account. The relay sees your IP, as any website does, and uses it only to limit how often data is sent. [Agree] [No]
+[m[34m[00:44:09][m [33m[pool-5-thread-1/WARN][m [36m(Minecraft)[m [0mCouldn't look up profile properties for com.mojang.authlib.GameProfile@1a42615b[id=588419cf-d7d5-3f7b-8fe7-89996b3b7551,name=Player54,properties={},legacy=false]
+[m com.mojang.authlib.exceptions.AuthenticationUnavailableException: Cannot contact authentication server
+	at com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService.makeRequest(YggdrasilAuthenticationService.java:71) ~[YggdrasilAuthenticationService.class:?]
+	at com.mojang.authlib.yggdrasil.YggdrasilMinecraftSessionService.fillGameProfile(YggdrasilMinecraftSessionService.java:175) [YggdrasilMinecraftSessionService.class:?]
+	at com.mojang.authlib.yggdrasil.YggdrasilMinecraftSessionService$1.load(YggdrasilMinecraftSessionService.java:59) [YggdrasilMinecraftSessionService$1.class:?]
+	at com.mojang.authlib.yggdrasil.YggdrasilMinecraftSessionService$1.load(YggdrasilMinecraftSessionService.java:56) [YggdrasilMinecraftSessionService$1.class:?]
+	at com.google.common.cache.LocalCache$LoadingValueReference.loadFuture(LocalCache.java:3524) [guava-17.0.jar:?]
+	at com.google.common.cache.LocalCache$Segment.loadSync(LocalCache.java:2317) [guava-17.0.jar:?]
+	at com.google.common.cache.LocalCache$Segment.lockedGetOrLoad(LocalCache.java:2280) [guava-17.0.jar:?]
+	at com.google.common.cache.LocalCache$Segment.get(LocalCache.java:2195) [guava-17.0.jar:?]
+	at com.google.common.cache.LocalCache.get(LocalCache.java:3934) [guava-17.0.jar:?]
+	at com.google.common.cache.LocalCache.getOrLoad(LocalCache.java:3938) [guava-17.0.jar:?]
+	at com.google.common.cache.LocalCache$LocalLoadingCache.get(LocalCache.java:4821) [guava-17.0.jar:?]
+	at com.google.common.cache.LocalCache$LocalLoadingCache.getUnchecked(LocalCache.java:4827) [guava-17.0.jar:?]
+	at com.mojang.authlib.yggdrasil.YggdrasilMinecraftSessionService.fillProfileProperties(YggdrasilMinecraftSessionService.java:165) [YggdrasilMinecraftSessionService.class:?]
+	at net.minecraft.client.Minecraft.getProfileProperties(Minecraft.java:2778) [Minecraft.class:?]
+	at net.minecraft.client.resources.SkinManager$3.run(SkinManager.java:106) [SkinManager$3.class:?]
+	at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:511) [?:1.8.0_514]
+	at java.util.concurrent.FutureTask.run(FutureTask.java:266) [?:1.8.0_514]
+	at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1149) [?:1.8.0_514]
+	at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624) [?:1.8.0_514]
+	at java.lang.Thread.run(Thread.java:750) [?:1.8.0_514]
+Caused by: java.net.UnknownHostException: sessionserver.mojang.com
+	at java.net.AbstractPlainSocketImpl.connect(AbstractPlainSocketImpl.java:184) ~[?:1.8.0_514]
+	at java.net.SocksSocketImpl.connect(SocksSocketImpl.java:405) ~[?:1.8.0_514]
+	at java.net.Socket.connect(Socket.java:607) ~[?:1.8.0_514]
+	at sun.security.ssl.SSLSocketImpl.connect(SSLSocketImpl.java:303) ~[?:1.8.0_514]
+	at sun.net.NetworkClient.doConnect(NetworkClient.java:175) ~[?:1.8.0_514]
+	at sun.net.www.http.HttpClient.openServer(HttpClient.java:473) ~[?:1.8.0_514]
+	at sun.net.www.http.HttpClient.openServer(HttpClient.java:568) ~[?:1.8.0_514]
+	at sun.net.www.protocol.https.HttpsClient.<init>(HttpsClient.java:264) ~[?:1.8.0_514]
+	at sun.net.www.protocol.https.HttpsClient.New(HttpsClient.java:367) ~[?:1.8.0_514]
+	at sun.net.www.protocol.https.AbstractDelegateHttpsURLConnection.getNewHttpClient(AbstractDelegateHttpsURLConnection.java:203) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection.plainConnect0(HttpURLConnection.java:1227) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection$6.run(HttpURLConnection.java:1066) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection$6.run(HttpURLConnection.java:1064) ~[?:1.8.0_514]
+	at java.security.AccessController.doPrivileged(Native Method) ~[?:1.8.0_514]
+	at java.security.AccessController.doPrivilegedWithCombiner(AccessController.java:784) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection.plainConnect(HttpURLConnection.java:1063) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection.connect(HttpURLConnection.java:1010) ~[?:1.8.0_514]
+	at sun.net.www.protocol.https.AbstractDelegateHttpsURLConnection.connect(AbstractDelegateHttpsURLConnection.java:189) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection.getInputStream0(HttpURLConnection.java:1591) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection.access$200(HttpURLConnection.java:94) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection$9.run(HttpURLConnection.java:1512) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection$9.run(HttpURLConnection.java:1510) ~[?:1.8.0_514]
+	at java.security.AccessController.doPrivileged(Native Method) ~[?:1.8.0_514]
+	at java.security.AccessController.doPrivilegedWithCombiner(AccessController.java:784) ~[?:1.8.0_514]
+	at sun.net.www.protocol.http.HttpURLConnection.getInputStream(HttpURLConnection.java:1509) ~[?:1.8.0_514]
+	at sun.net.www.protocol.https.HttpsURLConnectionImpl.getInputStream(HttpsURLConnectionImpl.java:268) ~[?:1.8.0_514]
+	at com.mojang.authlib.HttpAuthenticationService.performGetRequest(HttpAuthenticationService.java:126) ~[HttpAuthenticationService.class:?]
+	at com.mojang.authlib.yggdrasil.YggdrasilAuthenticationService.makeRequest(YggdrasilAuthenticationService.java:54) ~[YggdrasilAuthenticationService.class:?]
+	... 19 more
+[34m[00:44:09][m [32m[Server thread/INFO][m [36m(Minecraft)[m [0mSaving chunks for level 'shot'/Nether
+[m[34m[00:44:09][m [32m[Server thread/INFO][m [36m(Minecraft)[m [0mSaving chunks for level 'shot'/The End
+[m[34m[00:44:10][m [32m[main/INFO][m [36m(Minecraft)[m [0m[CHAT] §7[§cSim§7] §7no module §8(the prediction may be off) §7off §f0.1960 §8(keys none)
+[m[34m[00:44:13][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:say:112]: [shot] size 1280x720 gui 2 factor 2
+[m[34m[00:44:24][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello-accent,HUD,color-speed,false,110066,106563,106551,106770,146034,75.7,153181
+[m[34m[00:44:26][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello-accent,HUD,color-saturation,false,0,0,392,0,392,99.1,392
+[m[34m[00:44:28][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello-accent,HUD,color-brightness,false,0,0,3869,0,3869,55.3,3869
+[m[34m[00:44:30][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello-accent,HUD,color-dist,false,0,0,3841,0,3841,55.6,3841
+[m[34m[00:44:32][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello-accent,HUD,background,false,0,0,0,3656,3656,53.5,3656
+[m[34m[00:44:34][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello-accent,HUD,corner-radius,false,3656,0,0,3670,101,110.0,101
+[m[34m[00:44:36][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello-accent,HUD,padding,true,41310,44840,53871,67791,71083,76.6,101
+[m[34m[00:44:38][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello-accent,HUD,blur-radius,false,101,0,0,191,185,123.5,185
+[m[34m[00:44:40][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello-accent,HUD,glow-alpha,false,291,0,0,294,68,95.7,68
+[m[34m[00:44:42][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello-accent,HUD,glow-radius,false,0,0,0,0,0,0.0,0
+[m[34m[00:44:44][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello-accent,HUDStyle,panel-opacity,true,99060,99104,101479,99163,102194,122.4,5353
+[m[34m[00:44:46][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello-accent,HUDStyle,card-corners,true,856,2112,9517,4097,11474,49.4,6400
+[m[34m[00:44:48][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello-accent,HUDStyle,small-corners,true,3681,17297,27047,18526,37257,25.5,5262
+[m[34m[00:44:50][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello-accent,HUDStyle,shadow,true,150691,149207,150251,148667,161809,72.6,2674
+[m[34m[00:44:52][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello-accent,HUDStyle,shadow-size,true,136933,151517,178829,212791,232010,36.5,2698
+[m[34m[00:44:54][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello-accent,HUDStyle,outline-opacity,true,19681,14786,14623,14760,19797,131.3,5245
+[m[34m[00:44:57][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello,HUD,color-speed,true,882,858,4732,890,4721,54.7,3841
+[m[34m[00:44:59][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello,HUD,color-saturation,true,801,891,888,966,972,125.8,81
+[m[34m[00:45:01][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello,HUD,color-brightness,true,891,884,891,4557,4567,69.1,3675
+[m[34m[00:45:03][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello,HUD,color-dist,false,3673,0,0,0,3673,54.5,3673
+[m[34m[00:45:05][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello,HUD,background,false,68,0,0,81,72,76.6,72
+[m[34m[00:45:07][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello,HUD,corner-radius,false,3670,0,0,0,3670,54.3,81
+[m[34m[00:45:09][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello,HUD,padding,true,37640,48510,53871,64135,74652,75.5,0
+[m[34m[00:45:11][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello,HUD,blur-radius,false,0,3658,0,0,3658,54.2,81
+[m[34m[00:45:13][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello,HUD,glow-alpha,false,0,81,0,0,81,101.8,81
+[m[34m[00:45:15][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:sweep:245]: [sweep] hud-jello,HUD,glow-radius,false,0,0,93,0,93,89.0,93
+[m[34m[00:45:15][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:say:112]: [shot] part hud0 ok 56s
+[m[34m[00:45:15][m [32m[shot driver/INFO][m [36m(STDOUT)[m [0m[atlas.ui.impl.clickgui.atlas.ShotDriver:say:112]: [shot] DONE
+[m[34m[00:45:15][m [32m[shot driver/INFO][m [36m(FML)[m [0mJava has been asked to exit (code 0) by net.minecraftforge.fml.common.FMLCommonHandler.exitJava(FMLCommonHandler.java:648).
+[m[34m[00:45:15][m [32m[shot driver/INFO][m [36m(FML)[m [0mThis is an abortive exit and could cause world corruption or other things
+[m[34m[00:45:15][m [32m[shot driver/INFO][m [36m(FML)[m [0mIf this was an unexpected exit, use -Dfml.debugExit=true as a JVM argument to find out where it was called
+[mgradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1798850593062.json
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.8/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 2m 6s
+5 actionable tasks: 4 executed, 1 up-to-date

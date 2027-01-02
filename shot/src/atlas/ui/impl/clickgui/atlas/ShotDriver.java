@@ -174,7 +174,12 @@ public final class ShotDriver {
         else p.setValue(Integer.valueOf(Math.round(v)));
     }
 
-    private static Module m(Class<? extends Module> c) { return Atlas.moduleManager.modules.get(c); }
+    private static Module m(Class<? extends Module> c) {
+        Module found = Atlas.moduleManager.modules.get(c);
+        if (found == null) found = atlas.module.ModuleBundle.of(c);
+        if (found == null) throw new IllegalArgumentException("no module " + c);
+        return found;
+    }
 
     private static Property<?> prop(Module m, String name) {
         for (Property<?> p : ThemeFiles.propertiesOf(m)) if (p.getName().equalsIgnoreCase(name)) return p;
@@ -318,7 +323,7 @@ public final class ShotDriver {
         }
         csv.close();
         log.close();
-        Runtime.getRuntime().halt(0);
+        net.minecraftforge.fml.common.FMLCommonHandler.instance().exitJava(0, true);
     }
 
     private static void part(String name, Callable<Object> c) {
@@ -486,7 +491,7 @@ public final class ShotDriver {
     private static void huds(final HUD hud, int part) throws Exception {
         screen(null);
         look(0.5, 4.0, 0.5, 0.0F, -90.0F);
-        final Class<?>[] on = {HUD.class, Chams.class, ESP.class, NameTags.class, Tracers.class, FullBright.class, ChestESP.class, KeyStrokes.class, TargetHUD.class, Hotbar.class};
+        final Class<?>[] on = {BlockESP.class, HUD.class, Chams.class, ESP.class, NameTags.class, Tracers.class, FullBright.class, ChestESP.class, KeyStrokes.class, TargetHUD.class, Hotbar.class};
         run(new Runnable() { public void run() { try {
             theme().reset();
             for (Class<?> c : on) m((Class<? extends Module>) c).setEnabled(true);
@@ -534,7 +539,7 @@ public final class ShotDriver {
     private static void groups(final HUD hud, int part) throws Exception {
         screen(null);
         look(0.5, 4.0, 0.5, 0.0F, 0.0F);
-        final Class<?>[] on = {ESP.class, Tracers.class, ChestESP.class, BedESP.class, ItemESP.class, BlockOverlay.class, Trajectories.class, Chams.class, NameTags.class, Radar.class, Hotbar.class, TargetHUD.class, HUD.class};
+        final Class<?>[] on = {BlockESP.class, ESP.class, Tracers.class, ChestESP.class, BedESP.class, ItemESP.class, BlockOverlay.class, Trajectories.class, Chams.class, NameTags.class, Radar.class, Hotbar.class, TargetHUD.class, HUD.class};
         run(new Runnable() { public void run() {
             theme().reset();
             theme().accentEverywhere.setValue(false);
@@ -570,7 +575,7 @@ public final class ShotDriver {
     private static void texts(final HUD hud, final AtlasClickGui gui, final int only) throws Exception {
         screen(null);
         look(0.5, 4.0, 0.5, 0.0F, -90.0F);
-        final Class<?>[] on = {HUD.class, Chams.class, ESP.class, NameTags.class, Tracers.class, FullBright.class, ChestESP.class, TargetHUD.class, WaterMark.class};
+        final Class<?>[] on = {BlockESP.class, HUD.class, Chams.class, ESP.class, NameTags.class, Tracers.class, FullBright.class, ChestESP.class, TargetHUD.class, WaterMark.class};
         run(new Runnable() { public void run() { try {
             theme().reset();
             m(Hotbar.class).setEnabled(false); m(Radar.class).setEnabled(false); m(KeyStrokes.class).setEnabled(false);

@@ -1,0 +1,68 @@
+renderer llvmpipe (LLVM 20.1.2, 256 bits) / 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5
+size 1280x720 gui 2 factor 2
+size 1280x720 gui 2 factor 2
+==== look previous window at 320,180
+Chat[Chat (no messages)] 0.0,238.0 329.0x98.0; Scoreboard[Scoreboard (none here)] 517.0,77.0 120.0x153.0; Hotbar[Hotbar] 229.0,336.0 182.0x22.0; HUD.list[Module list] 1.0,0.0 95.0x79.0; KeyStrokes[KeyStrokes] 4.0,177.0 70.0x86.0; 
+PASS previous: an empty chat has a box
+PASS previous: a missing scoreboard has a box
+FAIL previous: the empty scoreboard box moves, chat 0,0 board 0,0
+FAIL previous: the empty chat box moves, chat 0,0 board 0,0
+previous-3-default-open link seen [8, 630, 81, 643] clickable [6, 630, 84, 647]
+PASS previous-3-default-open: the link is clickable where it is drawn
+FAIL previous-3-default-open: a real click on it works, input is ''
+Chat[Chat] 0.0,238.0 329.0x98.0; Scoreboard[Scoreboard] 531.0,113.0 106.0x99.0; Hotbar[Hotbar] 229.0,336.0 182.0x22.0; HUD.list[Module list] 1.0,0.0 95.0x79.0; KeyStrokes[KeyStrokes] 4.0,177.0 70.0x86.0; 
+chat 0,0 board 0,0 | Chat[Chat] 0.0,238.0 329.0x98.0; Scoreboard[Scoreboard] 531.0,113.0 106.0x99.0; Hotbar[Hotbar] 229.0,336.0 182.0x22.0; HUD.list[Module list] 1.0,0.0 95.0x79.0; KeyStrokes[KeyStrokes] 4.0,177.0 70.0x86.0; 
+FAIL previous: the chat moved
+FAIL previous: the scoreboard moved
+previous-7-moved-open link seen [8, 630, 81, 643] clickable [6, 630, 84, 647]
+PASS previous-7-moved-open: the link is clickable where it is drawn
+FAIL previous-7-moved-open: a real click on it works, input is ''
+FAIL previous: opening the chat leaves it in place, [4, 630, 81, 643] [8, 630, 81, 643]
+PASS previous: with the chat open the scoreboard is still dragged, chat 0,0 board 40,40 was 0
+size 1920x1080 gui 2 factor 2
+PASS previous: on the screen at 1920, chat 0,0 board 3,40 chat [0.0, 418.0, 329.0, 98.0] board [854.0, 243.0, 106.0, 99.0]
+size 854x480 gui 2 factor 2
+PASS previous: on the screen at 854, chat 0,0 board 3,40 chat [0.0, 118.0, 329.0, 98.0] board [321.0, 93.0, 106.0, 99.0]
+size 1280x720 gui 2 factor 2
+PASS previous: on the screen at 1280, chat 0,0 board 3,40 chat [0.0, 238.0, 329.0, 98.0] board [534.0, 153.0, 106.0, 99.0]
+FAIL previous: back at the first size everything is where it was
+chat 0,0 board 3,40 | Chat[Chat] 0.0,238.0 329.0x98.0; Scoreboard[Scoreboard] 534.0,153.0 106.0x99.0; Hotbar[Hotbar] 229.0,336.0 182.0x22.0; HUD.list[Module list] 1.0,0.0 95.0x79.0; KeyStrokes[KeyStrokes] 4.0,177.0 70.0x86.0; 
+FAIL previous: the chat goes to the corner
+part chat FAILED java.util.concurrent.ExecutionException: java.lang.IllegalArgumentException: The player name 'A much longer line than before, diamonds 1' is too long!
+java.util.concurrent.ExecutionException: java.lang.IllegalArgumentException: The player name 'A much longer line than before, diamonds 1' is too long!
+	at java.util.concurrent.FutureTask.report(FutureTask.java:122)
+	at java.util.concurrent.FutureTask.get(FutureTask.java:206)
+	at atlas.ui.impl.clickgui.atlas.ShotDriver.at(ShotDriver.java:91)
+	at atlas.ui.impl.clickgui.atlas.ShotDriver.run(ShotDriver.java:95)
+	at atlas.ui.impl.clickgui.atlas.ShotDriver.board(ShotDriver.java:766)
+	at atlas.ui.impl.clickgui.atlas.ShotDriver.one(ShotDriver.java:932)
+	at atlas.ui.impl.clickgui.atlas.ShotDriver.chats(ShotDriver.java:840)
+	at atlas.ui.impl.clickgui.atlas.ShotDriver.access$700(ShotDriver.java:47)
+	at atlas.ui.impl.clickgui.atlas.ShotDriver$21.call(ShotDriver.java:398)
+	at atlas.ui.impl.clickgui.atlas.ShotDriver.part(ShotDriver.java:333)
+	at atlas.ui.impl.clickgui.atlas.ShotDriver.work(ShotDriver.java:398)
+	at atlas.ui.impl.clickgui.atlas.ShotDriver.go(ShotDriver.java:316)
+	at atlas.ui.impl.clickgui.atlas.ShotDriver.access$000(ShotDriver.java:47)
+	at atlas.ui.impl.clickgui.atlas.ShotDriver$1.run(ShotDriver.java:60)
+	at java.lang.Thread.run(Thread.java:750)
+Caused by: java.lang.IllegalArgumentException: The player name 'A much longer line than before, diamonds 1' is too long!
+	at net.minecraft.scoreboard.Scoreboard.getValueFromObjective(Scoreboard.java:81)
+	at atlas.ui.impl.clickgui.atlas.ShotDriver$60.run(ShotDriver.java:773)
+	at atlas.ui.impl.clickgui.atlas.ShotDriver$2.call(ShotDriver.java:95)
+	at java.util.concurrent.FutureTask.run(FutureTask.java:266)
+	at atlas.ui.impl.clickgui.atlas.ShotDriver.onRender(ShotDriver.java:81)
+	at net.minecraftforge.fml.common.eventhandler.ASMEventHandler_37_ShotDriver_onRender_RenderTickEvent.invoke(.dynamic)
+	at net.minecraftforge.fml.common.eventhandler.ASMEventHandler.invoke(ASMEventHandler.java:49)
+	at net.minecraftforge.fml.common.eventhandler.EventBus.post(EventBus.java:140)
+	at net.minecraftforge.fml.common.FMLCommonHandler.onRenderTickEnd(FMLCommonHandler.java:347)
+	at net.minecraft.client.Minecraft.runGameLoop(Minecraft.java:1053)
+	at net.minecraft.client.Minecraft.run(Minecraft.java:349)
+	at net.minecraft.client.main.Main.main(Main.java:124)
+	at sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
+	at sun.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)
+	at sun.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
+	at java.lang.reflect.Method.invoke(Method.java:498)
+	at net.minecraft.launchwrapper.Launch.launch(Launch.java:135)
+	at net.minecraft.launchwrapper.Launch.main(Launch.java:28)
+	at net.fabricmc.devlaunchinjector.Main.main(Main.java:86)
+DONE

@@ -10,12 +10,16 @@ on:
         default: '["menu","hud","world","text"]'
       pictures:
         default: 'false'
+      collect:
+        description: only collect the pictures of this earlier run
+        default: ''
 
 permissions:
   contents: read
 
 jobs:
   shots:
+    if: inputs.collect == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 55
     strategy:
@@ -48,7 +52,16 @@ jobs:
         run: bash harness/shot/apply.sh "$PWD/atlas"
       - name: Compile
         working-directory: atlas
-        run: gradle classes downloadAssets configureLaunch --no-daemon --stacktrace 2>&1 | tail -80
+        run: |
+          gradle classes --no-daemon 2>&1 | tail -40
+          L=~/.gradle/caches/essential-loom; ls $L $L/1.8.9 | head -60
+          I=$L/assets/indexes/1.8.9-1.8.json
+          if [ ! -f $I ]; then
+            J=$(find $L -name 'minecraft-info.json' | head -1); U=$([ -n "$J" ] && jq -r .assetIndex.url "$J")
+            [ -n "$U" ] || U=$(curl -fsSL "$(curl -fsSL https://piston-meta.mojang.com/mc/game/version_manifest_v2.json | jq -r '.versions[]|select(.id=="1.8.9").url')" | jq -r .assetIndex.url)
+            mkdir -p $(dirname $I); curl -fsSL "$U" -o $I; ls -la $I
+          fi
+          gradle downloadAssets configureLaunch --no-daemon 2>&1 | tail -40
       # No network from here on: the game must not reach the relay, Mojang or anybody else.
       - name: Play
         working-directory: atlas
@@ -68,3 +81,26 @@ jobs:
           name: shots-${{ matrix.part }}
           path: out
           retention-days: 3
+
+  # Puts the pictures on a branch of their own, which is deleted once they have been looked at.
+  collect:
+    needs: shots
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          path: out
+          run-id: ${{ inputs.collect || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Push
+        run: |
+          cd out; ls -R | head -50
+          git init -q -b tmp/ui-shots-out
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A; git commit -qm "Temporary: pictures of run ${{ inputs.collect || github.run_id }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tmp/ui-shots-out
